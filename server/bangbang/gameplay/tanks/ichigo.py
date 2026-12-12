@@ -10,6 +10,7 @@ from bangbang.network.combat_codecs import props,scene
 from bangbang.gameplay.tanks._melee_common import enemies,in_strip,piercing_step
 
 SLOTS={0:339100,1:339201,2:339301,10:339401}
+E_RECHARGE=8000  # User rule: each E charge takes 8 s (native 6 s).
 
 
 class IchigoActions(TankActions):
@@ -122,7 +123,7 @@ class IchigoActions(TankActions):
         packets=[]
         while self.e_next_charge and self.e_next_charge<=now:
             self.e_count=min(3,self.e_count+1)
-            self.e_next_charge=self.e_next_charge+self.skill_cooldown(6000) if self.e_count<3 else 0
+            self.e_next_charge=self.e_next_charge+self.skill_cooldown(E_RECHARGE) if self.e_count<3 else 0
             packets.append(self._cooldown(1))
         return packets+super().update(now)
 
@@ -154,12 +155,14 @@ class IchigoActions(TankActions):
             pos=target.position_at(now)
             if not in_strip(pos,start,dest,408,72) or rect_contact(start,pos,self.arena.water_rects(now)) is not None:continue
             # User rule: the closer to the far edge, the higher the odds:
-            # crit 0->100% (x2 damage), stun 0->70% for 0.75 s (Kiem Sieu Ap: 0->100%).
+            # crit 0->100% (x2 damage), stun 0->70% for 0.75 s.
+            # Kiem Sieu Ap (every Bankai charge): stun 50->100% for 1 s.
             edge=max(0,min(1,((pos[0]-start[0])*(dest[0]-start[0])+(pos[1]-start[1])*(dest[1]-start[1]))/span/408))
             crit=self.arena.rng.random()<edge
             hit,lost=self.damage(power*(crit_mult if crit else 1),now,target=target,basic=True,critical_display=crit)
             packets.extend(hit);landed|=lost
-            if target.alive and self.arena.rng.random()<edge*(1 if sup else .7):packets.extend(self._buff(339122,now,target.id,duration=750))
+            stun=.5+.5*edge if sup else .7*edge
+            if target.alive and self.arena.rng.random()<stun:packets.extend(self._buff(339122,now,target.id,duration=1000 if sup else 750))
             if target.buff_sources.get(339210)==self.id:packets.extend(target.remove_buff(339210,now))
             packets.extend(self._buff(339127,now,target.id))
         if landed:packets.extend(self.restore_hp(power*heal_mult,now)+self._resource(energy))
@@ -206,10 +209,14 @@ class IchigoActions(TankActions):
             cast,=data
             if self.ready is not cast or not self.alive:return []
             self.ready=None;packets=self.cleanse(now)+self._resource(75)
+            # User rule: Bankai refreshes R and restores one E charge (not all of them).
             self.cooldowns[10]=0
+            if self.e_count<3:
+                self.e_count+=1
+                if self.e_count>=3:self.e_next_charge=0
             for template in (339301,339302,339303,339308,339309):packets.extend(self._buff(template,now))
             packets.extend(self._empower(now))
-            return packets+[self._cooldown(s,True) for s in (0,2,10)]+[self._cooldown(10)]
+            return packets+[self._cooldown(s,True) for s in (0,2,10)]+[self._cooldown(10),self._cooldown(1)]
         if kind=='ichigo_cut':
             cast,index=data
             if self.vanish is not cast or not self.alive:return []
@@ -226,7 +233,7 @@ class IchigoActions(TankActions):
 
     def _start_step(self,start,dest,target,now,power):
         self.e_count-=1
-        if not self.e_next_charge:self.e_next_charge=now+self.skill_cooldown(6000)
+        if not self.e_next_charge:self.e_next_charge=now+self.skill_cooldown(E_RECHARGE)
         self.cooldowns[1]=now+self.skill_cooldown(1500, 1)
         self.ready=dict(slot=1,target=target.id,target_generation=target.generation,power=power)
         self._queue(now+50,'ichigo_step',self.ready)
