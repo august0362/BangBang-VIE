@@ -1,0 +1,11 @@
+# Cài trên HOST thành /etc/systemd/system/bangbang-vie-update.service
+# Chạy: systemctl start bangbang-vie-update.service  (Server Manager -> nút Cập nhật)
+[Unit]
+Description=Bang Bang VIE: cập nhật code từ GitHub vào container bangbang
+After=network-online.target incus.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bangbang-vie-update
+TimeoutStartSec=900
