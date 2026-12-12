@@ -1,0 +1,24 @@
+[Unit]
+Description=Bang Bang VIE public UDP relay
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+RuntimeDirectory=bangbang-vie-udp-relay
+RuntimeDirectoryMode=0700
+LoadCredential=agent.toml:/etc/bangbang-vie-udp-relay/agent.toml
+ExecStart=/opt/bangbang-vie-udp-relay/playitd --secret-path ${CREDENTIALS_DIRECTORY}/agent.toml --socket-path /run/bangbang-vie-udp-relay/playitd.sock --cert-dir /run/bangbang-vie-udp-relay/certs
+UMask=0077
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

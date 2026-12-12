@@ -1,0 +1,32 @@
+[Unit]
+Description=Bang Bang VIE game server
+
+[Service]
+Type=simple
+User=bangbang-vie
+Group=bangbang-vie-data
+WorkingDirectory=/opt/bangbang-vie
+RuntimeDirectory=bangbang-vie-game
+RuntimeDirectoryMode=0750
+Environment=BB_DATABASE=/opt/bangbang-vie/data/bangbang.sqlite3
+Environment=BB_ACCESS_KEY_SECRET_FILE=/etc/bangbang-vie/access.key
+Environment=BB_GAME_CONTROL_SOCKET=/run/bangbang-vie-game/control.sock
+Environment=BB_PUBLIC_GAME_ORIGIN=https://august.tail451544.ts.net
+Environment=BB_ACCELERATION=auto
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/bin/sh -c "export BB_LAUNCH_ID=$$INVOCATION_ID; exec /usr/bin/python3 -B -X utf8 server/app.py --html5-local --bind 127.0.0.1 --port 19200 --native-port 49200 --require-access-key --trust-proxy --log-level WARNING"
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+TimeoutStopSec=15
+KillSignal=SIGINT
+UMask=0007
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/bangbang-vie/data
+TasksMax=512
+
+[Install]
+WantedBy=multi-user.target

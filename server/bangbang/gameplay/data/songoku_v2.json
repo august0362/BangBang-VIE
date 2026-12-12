@@ -1,0 +1,17 @@
+{
+  "template_overlays": {
+    "SkillTemplate_table.xml": [
+      {"nId": 316104, "iBulletEffectId": 490, "iFlyRange": 348, "iLifeTime": 621},
+      {"nId": 316105, "iBulletEffectId": 490, "iFlyRange": 360, "iLifeTime": 643},
+      {"nId": 316106, "iBulletEffectId": 490, "iFlyRange": 372, "iLifeTime": 664},
+      {"nId": 316107, "iBulletEffectId": 490, "iFlyRange": 384, "iLifeTime": 686},
+      {"nId": 316401, "nType": 2, "iStackCount": -1, "iCoolTime": 1000,
+       "iSkillEffectId": 491, "szName": "Saiyan Evolution",
+       "szDesc": "Advance one eligible form for the rest of the match and repel nearby enemies."},
+      {"nId": 316402, "nType": 2, "iStackCount": -1, "iCoolTime": 5000,
+       "iSType": 0, "iRange": 168, "iSelectRange": 168, "iSkillEffectId": 0,
+       "szName": "Ki Burst",
+       "szDesc": "Release a circular burst of Saiyan ki that knocks back nearby enemies."}
+    ]
+  }
+}

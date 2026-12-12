@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "tanks": [
+    {
+      "slug": "aegis_vanguard",
+      "tankId": 10000991,
+      "manifest": "aegis_vanguard/tank_manifest.json",
+      "devOnly": true,
+      "enabledByDefault": false
+    },
+    {
+      "slug": "volt_striker",
+      "tankId": 10000992,
+      "manifest": "volt_striker/tank_manifest.json",
+      "devOnly": true,
+      "enabledByDefault": false
+    }
+  ]
+}

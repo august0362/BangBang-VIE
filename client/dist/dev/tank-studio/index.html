@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Bang Bang Tank Studio (Dev Only)</title>
+  <script type="module" crossorigin src="../../bundles/tankStudio-x52ebf467a60.js"></script>
+  <link rel="modulepreload" crossorigin href="../../bundles/ui_asset_registry-xaea911b380b.js">
+  <link rel="modulepreload" crossorigin href="../../bundles/visual_fixes-xfc1e17a3637.js">
+  <link rel="stylesheet" crossorigin href="../../bundles/tankStudio-uUUWovH7.css">
+</head>
+<body>
+  <div id="studio-app" class="studio-shell">
+    <header class="studio-header">
+      <div class="studio-title-wrap">
+        <span class="dev-pill">STUDIO</span>
+        <div class="header-tank-chip">
+          <img id="selected-portrait" class="selected-portrait" alt="" src="">
+          <div class="header-tank-meta">
+            <div class="selected-name-row">
+              <h1 id="selected-name">Tank Studio</h1>
+              <span id="selected-badge" class="badge-chip"></span>
+            </div>
+            <div id="selected-meta" class="selected-meta">—</div>
+          </div>
+        </div>
+        <span id="studio-summary" class="studio-summary" title="Loaded tank roster">—</span>
+        <span id="studio-catalog-status" class="status-pill" title="Asset catalog status">● lazy</span>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Preview Modes">
+        <button type="button" class="mode-tab active" data-mode="sprite" role="tab" aria-selected="true">Preview</button>
+        <button type="button" class="mode-tab" data-mode="effects" role="tab" aria-selected="false">VFX</button>
+        <button type="button" class="mode-tab" data-mode="practice" role="tab" aria-selected="false">Arena</button>
+      </nav>
+
+      <div class="studio-header-actions">
+        <button id="btn-sound-toggle" type="button" class="btn-icon active" title="Toggle Sound FX" aria-pressed="true">🔊 SFX</button>
+        <button id="btn-refresh-roster" type="button" class="btn-icon" title="Reload Tank Roster">↻</button>
+        <button id="btn-toggle-inspector" type="button" class="btn-icon" title="Toggle Stats &amp; Assets Drawer" aria-expanded="false">Inspector</button>
+      </div>
+    </header>
+
+    <main id="studio-grid" class="studio-grid">
+      <!-- Left Panel: Compact Visual Portrait Grid -->
+      <aside class="panel panel-browser" aria-label="Tank Browser">
+        <div class="browser-filters">
+          <div class="search-wrap">
+            <input id="tank-search" type="search" placeholder="Search…" autocomplete="off" aria-label="Search tanks">
+            <span id="browser-count" class="muted-count">0</span>
+          </div>
+          <div class="filter-row">
+            <select id="role-filter" aria-label="Filter by role">
+              <option value="all">All Roles</option>
+              <option value="fighter">Fighter</option>
+              <option value="frontline">Frontline</option>
+              <option value="skirmisher">Skirmisher</option>
+              <option value="artillery">Artillery</option>
+              <option value="support">Support</option>
+            </select>
+            <select id="status-filter" aria-label="Filter by status">
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="retired">Retired</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+        </div>
+        <div id="tank-list" class="tank-list" role="listbox" aria-label="Tanks"></div>
+      </aside>
+
+      <!-- Center Panel: Full-Viewport Visual Stage -->
+      <section class="panel panel-center" aria-label="Interactive Preview">
+        <div class="stage-wrap">
+          <canvas id="studio-canvas" width="960" height="620"></canvas>
+
+          <!-- Floating Preview Mode Overlays -->
+          <div id="controls-sprite" class="stage-hud">
+            <div class="hud-top-row">
+              <div class="glass-bar">
+                <div id="appearance-pills" class="seg-group" aria-label="Appearances"></div>
+                <select id="appearance-select" class="sr-only" aria-hidden="true"></select>
+
+                <span class="bar-sep"></span>
+                <div id="motion-pills" class="seg-group" role="group" aria-label="Motion State">
+                  <button type="button" class="seg-btn active" data-motion="idle">Idle</button>
+                  <button type="button" class="seg-btn" data-motion="move">Move</button>
+                  <button type="button" class="seg-btn" data-motion="fire">Fire</button>
+                </div>
+                <select id="motion-state" class="sr-only" aria-hidden="true">
+                  <option value="idle" selected>Idle</option>
+                  <option value="move">Move</option>
+                  <option value="fire">Fire</option>
+                </select>
+
+                <span class="bar-sep"></span>
+                <div id="part-pills" class="seg-group" role="group" aria-label="Visible Layers">
+                  <button type="button" class="seg-btn active" data-part="combined">All</button>
+                  <button type="button" class="seg-btn" data-part="body">Body</button>
+                  <button type="button" class="seg-btn" data-part="cannon">Cannon</button>
+                </div>
+                <select id="part-filter" class="sr-only" aria-hidden="true">
+                  <option value="combined" selected>All</option>
+                  <option value="body">Body</option>
+                  <option value="cannon">Cannon</option>
+                </select>
+
+                <span class="bar-sep"></span>
+                <div id="backdrop-swatches" class="seg-group" role="group" aria-label="Backdrop">
+                  <button type="button" class="swatch-btn swatch-grid active" data-backdrop="grid" title="Tech Grid"></button>
+                  <button type="button" class="swatch-btn swatch-neutral" data-backdrop="neutral" title="Dark Slate"></button>
+                  <button type="button" class="swatch-btn swatch-checker" data-backdrop="transparent" title="Checker"></button>
+                </div>
+                <select id="backdrop-select" class="sr-only" aria-hidden="true">
+                  <option value="grid" selected>Grid</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="transparent">Transparent</option>
+                </select>
+              </div>
+
+              <div class="glass-bar tune-wrap">
+                <label class="chip-chk"><input id="chk-auto-rotate" type="checkbox"><span>Spin</span></label>
+                <label class="chip-chk"><input id="chk-pivot" type="checkbox" checked><span>Pivot</span></label>
+                <label class="chip-chk"><input id="chk-collision" type="checkbox" checked><span>36px</span></label>
+                <label class="chip-chk"><input id="chk-bbox" type="checkbox"><span>BBox</span></label>
+                <button id="btn-tune-toggle" type="button" class="btn-mini" title="Angles &amp; Zoom">Tune ▾</button>
+
+                <div id="sprite-tune-popover" class="tune-popover hidden">
+                  <label class="tune-row">
+                    <span>Body <strong id="body-angle-val">0°</strong></span>
+                    <input id="body-angle" type="range" min="0" max="359" value="0">
+                  </label>
+                  <label class="tune-row">
+                    <span>Cannon <strong id="cannon-angle-val">0°</strong></span>
+                    <input id="cannon-angle" type="range" min="0" max="359" value="0">
+                  </label>
+                  <label class="tune-row">
+                    <span>Zoom <strong id="zoom-val">1.25x</strong></span>
+                    <input id="zoom-slider" type="range" min="50" max="400" step="5" value="125">
+                  </label>
+                  <div class="tune-footer">
+                    <label class="chip-chk"><input id="chk-mouse-aim" type="checkbox" checked><span>Mouse Aim</span></label>
+                    <button id="btn-reset-view" type="button" class="btn-mini">Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hud-bottom-dock">
+              <div id="sprite-skill-bar" class="skill-preview-bar" aria-label="Skill &amp; Aura Preview"></div>
+            </div>
+          </div>
+
+          <!-- Floating VFX Transport Controls -->
+          <div id="controls-effects" class="stage-hud hidden">
+            <div class="hud-top-row">
+              <div class="glass-bar fx-transport-bar">
+                <button id="btn-fx-play" type="button" class="btn-mini" title="Play / Pause">⏸</button>
+                <button id="btn-fx-prev" type="button" class="btn-mini" title="Previous Frame">⏮</button>
+                <button id="btn-fx-next" type="button" class="btn-mini" title="Next Frame">⏭</button>
+                <button id="btn-fx-restart" type="button" class="btn-mini" title="Restart">↻</button>
+                <input id="fx-scrubber" class="fx-scrubber" type="range" min="0" max="0" value="0" aria-label="Scrub frame">
+                <span id="fx-frame-readout" class="frame-readout">0 / 0</span>
+                <select id="effect-speed" aria-label="Playback Speed">
+                  <option value="0.25">0.25x</option>
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="2">2x</option>
+                </select>
+                <label class="chip-chk"><input id="chk-fx-loop" type="checkbox" checked><span>Loop</span></label>
+                <label class="chip-chk"><input id="chk-fx-tank-under" type="checkbox" checked><span>Tank</span></label>
+              </div>
+              <div class="glass-bar fx-note-bar">
+                <span id="fx-status-note" class="fx-note"></span>
+                <audio id="fx-audio-player" controls class="hidden"></audio>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Arena Controls -->
+          <div id="controls-practice" class="stage-hud hidden">
+            <div class="hud-top-row">
+              <div class="glass-bar">
+                <button id="btn-practice-start" type="button" class="btn-primary-mini" title="Restart Arena">↻ Reset</button>
+                <button id="btn-spawn-enemy" type="button" class="btn-mini">+ Enemy</button>
+                <button id="btn-spawn-ally" type="button" class="btn-mini">+ Ally</button>
+                <button id="btn-clear-dummies" type="button" class="btn-mini">Clear</button>
+                <button id="btn-practice-pause" type="button" class="btn-mini">Pause</button>
+              </div>
+              <div class="glass-bar">
+                <label class="chip-chk"><input id="chk-ov-range" type="checkbox" checked><span>Range</span></label>
+                <label class="chip-chk"><input id="chk-ov-aoe" type="checkbox" checked><span>AoE</span></label>
+                <label class="chip-chk"><input id="chk-ov-proj" type="checkbox" checked><span>Paths</span></label>
+                <label class="chip-chk"><input id="chk-ov-hitbox" type="checkbox"><span>Hitbox</span></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Game-Style Arena HUD -->
+          <div id="practice-hud" class="practice-hud hidden">
+            <div class="practice-dock-center">
+              <div id="practice-buffs" class="practice-buffs"></div>
+              <div id="practice-vitals" class="practice-vitals"></div>
+              <div id="practice-hotbar" class="practice-hotbar"></div>
+            </div>
+            <div class="practice-log-corner">
+              <button id="btn-toggle-events" type="button" class="btn-mini" title="Toggle Event Log" aria-expanded="false">Log</button>
+              <div id="practice-events" class="practice-events hidden"></div>
+            </div>
+          </div>
+
+          <div id="stage-overlay-msg" class="stage-overlay-msg hidden"></div>
+        </div>
+
+        <!-- Bottom Visual VFX Filmstrip (only shown in VFX mode) -->
+        <div id="fx-gallery-wrap" class="fx-gallery-wrap hidden">
+          <div id="fx-category-pills" class="seg-group fx-cat-pills" role="group" aria-label="Effect Categories">
+            <button type="button" class="seg-btn active" data-cat="all">All</button>
+            <button type="button" class="seg-btn" data-cat="skills">Skills</button>
+            <button type="button" class="seg-btn" data-cat="projectiles">Bullets</button>
+            <button type="button" class="seg-btn" data-cat="buffs">Auras</button>
+            <button type="button" class="seg-btn" data-cat="body">Body</button>
+            <button type="button" class="seg-btn" data-cat="audio">Audio</button>
+          </div>
+          <select id="effect-category-filter" class="sr-only" aria-hidden="true">
+            <option value="all" selected>All</option>
+            <option value="skills">Skills</option>
+            <option value="projectiles">Projectiles</option>
+            <option value="buffs">Buffs</option>
+            <option value="body">Body</option>
+            <option value="audio">Audio</option>
+          </select>
+          <select id="effect-select" class="sr-only" aria-hidden="true"></select>
+          <div id="fx-gallery-strip" class="fx-gallery-strip" role="listbox" aria-label="Visual Effects"></div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Collapsible Inspector Drawer (collapsed by default) -->
+      <aside id="panel-inspector" class="panel panel-inspector collapsed" aria-label="Inspector">
+        <div class="inspector-tabs" role="tablist">
+          <button type="button" class="insp-tab active" data-tab="overview">Stats</button>
+          <button type="button" class="insp-tab" data-tab="assets">Assets</button>
+          <button type="button" class="insp-tab" data-tab="diagnostics">Check</button>
+        </div>
+        <div id="inspector-body" class="inspector-body">
+          <p class="empty-hint">Select a tank to inspect stats and assets.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+</body>
+</html>

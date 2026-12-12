@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Bang Bang · Server Control</title>
+  <link rel="stylesheet" href="./admin.css?v=m13-sc3">
+  <link rel="stylesheet" href="./accounts.css?v=m13-sc2">
+</head>
+<body>
+  <main id="unlock-panel" class="login-shell" aria-labelledby="unlock-title">
+    <form id="unlock-form" class="login-card">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+        </span>
+        <div>
+          <span class="brand-name">Bang Bang Control</span>
+          <p id="unlock-mode" class="small muted">Quản trị cục bộ · 127.0.0.1</p>
+        </div>
+      </div>
+
+      <div>
+        <h1 id="unlock-title">Mở khóa quản trị</h1>
+        <p class="muted small">Bảng này mở trên máy của bạn để điều khiển game, quản lý tài khoản và xem thống kê.</p>
+      </div>
+
+      <div>
+        <label for="secret">Khóa quản trị</label>
+        <div class="secret-input-wrap">
+          <input id="secret" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa 64 ký tự" required aria-describedby="unlock-help">
+          <button id="unlock-toggle-vis" type="button" class="quiet toggle-vis-btn" aria-pressed="false">Hiện</button>
+        </div>
+      </div>
+
+      <p id="unlock-message" role="status" class="notice"></p>
+
+      <button id="unlock-submit" type="submit" class="btn btn-primary btn-wide">Mở khóa bảng điều khiển</button>
+
+      <div id="unlock-help" class="unlock-steps">
+        <span id="unlock-key-instructions">Mở tệp khóa theo đường dẫn trong cửa sổ khởi động bảng quản trị.</span>
+        <code id="unlock-key-path" hidden></code>
+      </div>
+    </form>
+  </main>
+
+  <div id="workspace" class="app" hidden>
+    <header class="topbar">
+      <button id="menu-toggle" class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Mở menu">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l8 4v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-4z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-name">Bang Bang Control</span>
+        <span id="profile-badge" class="role-pill">TEST</span>
+      </div>
+      <div class="topbar-right">
+        <span id="session-status" class="badge badge-warn"><span class="badge-dot" aria-hidden="true"></span>Đang kiểm tra</span>
+        <a id="topbar-game-link" class="btn btn-sm" href="/html5/" target="_blank" rel="noopener">Mở Game ↗</a>
+        <button id="logout" class="btn btn-sm" type="button">Khóa trang</button>
+      </div>
+    </header>
+
+    <aside id="sidebar" class="sidebar">
+      <nav id="admin-tabs" aria-label="Điều hướng quản trị">
+        <div class="nav-group">
+          <p class="nav-group-title">Tổng quan</p>
+          <button type="button" class="nav-link is-active" data-tab="dashboard">Dashboard</button>
+          <button type="button" class="nav-link" data-tab="winrates">Tỉ lệ thắng</button>
+        </div>
+        <div class="nav-group">
+          <p class="nav-group-title">Quản trị</p>
+          <button type="button" id="tab-mail" class="nav-link" data-tab="mail">Tiếp tế qua thư</button>
+          <button type="button" id="tab-accounts" class="nav-link" data-tab="accounts">Tài khoản</button>
+          <button type="button" id="tab-keys" class="nav-link" data-tab="keys">Access Key Online</button>
+        </div>
+        <div class="nav-group">
+          <p class="nav-group-title">Hệ thống</p>
+          <button type="button" id="tab-system" class="nav-link" data-tab="system">Điều khiển Server</button>
+        </div>
+      </nav>
+
+      <div class="health-card">
+        <p class="nav-group-title">Game Server</p>
+        <span id="sidebar-server-badge" class="badge"><span class="badge-dot" aria-hidden="true"></span>Chưa rõ</span>
+        <dl><dt>Online</dt><dd id="sidebar-online" class="mono">0</dd></dl>
+        <dl><dt>Uptime</dt><dd id="sidebar-uptime" class="mono">—</dd></dl>
+        <dl><dt>Chế độ</dt><dd id="sidebar-key-mode" class="mono">—</dd></dl>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle" class="page-sub">Giám sát server, người chơi và cân bằng tank.</p>
+        </div>
+        <div class="page-actions">
+          <span id="head-server-badge" class="badge"><span class="badge-dot" aria-hidden="true"></span>Đang tải…</span>
+          <button id="refresh-overview" type="button" class="btn">Làm mới</button>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard-panel" class="tab-panel stack" data-panel="dashboard">
+        <section class="kpi-strip" aria-label="Chỉ số hệ thống">
+          <article class="card card-s1">
+            <div class="card-head"><h2>Trạng thái Server</h2></div>
+            <div id="kpi-server-state" class="kpi-value">—</div>
+            <p id="kpi-server-detail" class="kpi-detail">Kiểm tra tiến trình game</p>
+          </article>
+          <article class="card card-s2">
+            <div class="card-head"><h2>Người chơi Online</h2></div>
+            <div id="kpi-online" class="kpi-value mono">0</div>
+            <p id="kpi-online-detail" class="kpi-detail">Đỉnh phiên / Lịch sử</p>
+          </article>
+          <article class="card card-s3">
+            <div class="card-head"><h2>Tài khoản</h2></div>
+            <div id="kpi-accounts" class="kpi-value mono">—</div>
+            <p id="kpi-accounts-detail" class="kpi-detail">—</p>
+          </article>
+          <article class="card card-s4">
+            <div class="card-head"><h2>Access Key &amp; Trận</h2></div>
+            <div id="kpi-keys" class="kpi-value mono">—</div>
+            <p id="kpi-mode" class="kpi-detail">—</p>
+          </article>
+        </section>
+
+        <div class="grid">
+          <article class="card card-s1 span-2">
+            <div class="card-head">
+              <h2>Biểu đồ người chơi (Hiện tại &amp; Lịch sử)</h2>
+              <div id="chart-windows" class="window-pills" role="group" aria-label="Khoảng thời gian">
+                <button type="button" class="pill-btn is-active" data-window="3600">1 giờ</button>
+                <button type="button" class="pill-btn" data-window="86400">24 giờ</button>
+                <button type="button" class="pill-btn" data-window="604800">7 ngày</button>
+                <button type="button" class="pill-btn" data-window="2592000">30 ngày</button>
+              </div>
+            </div>
+            <div id="player-chart-meta" class="chart-summary small muted">Đang tải dữ liệu…</div>
+            <div id="player-chart-host"></div>
+          </article>
+
+          <article class="card card-s4">
+            <div class="card-head">
+              <h2>Điều khiển Game Server</h2>
+              <span id="dash-power-badge" class="badge"><span class="badge-dot" aria-hidden="true"></span>—</span>
+            </div>
+            <div class="stack">
+              <p id="dash-power-summary" class="muted small">Quản trị viên có thể bật/tắt Game Server hoặc đưa về chế độ bảo trì (Server OFF cho người chơi) ngay tại đây.</p>
+              <div class="action-row">
+                <button id="srv-start-btn" type="button" class="btn btn-good">Bật Server Game</button>
+                <button id="srv-stop-btn" type="button" class="btn btn-danger">Tắt Server Game</button>
+                <button id="srv-restart-btn" type="button" class="btn">Khởi động lại</button>
+                <button id="srv-maint-btn" type="button" class="btn btn-warn">Chuyển chế độ Server OFF</button>
+              </div>
+              <div id="dash-power-confirm" class="confirm" hidden>
+                <p id="dash-power-confirm-text"></p>
+                <div class="action-row">
+                  <button id="dash-power-yes" type="button" class="btn btn-danger">Xác nhận</button>
+                  <button id="dash-power-no" type="button" class="btn">Hủy</button>
+                </div>
+              </div>
+              <p id="dash-power-notice" class="notice" role="status"></p>
+            </div>
+          </article>
+
+          <article class="card card-s2">
+            <div class="card-head">
+              <h2>Tỉ lệ thắng nổi bật</h2>
+              <button id="goto-winrates" type="button" class="btn btn-sm">Xem toàn bộ →</button>
+            </div>
+            <div id="dash-winrates-list" class="stack"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- WINRATES -->
+      <section id="winrates-panel" class="tab-panel stack" data-panel="winrates" hidden>
+        <article class="card card-s2">
+          <div class="card-head">
+            <h2>Phân tích tỉ lệ thắng &amp; cân bằng Tank</h2>
+            <span id="wr-summary-badge" class="badge">0 trận</span>
+          </div>
+          <div class="action-row">
+            <input id="wr-query" type="search" placeholder="Tìm theo tên hoặc mã tank…" maxlength="100">
+            <select id="wr-days" aria-label="Khoảng thời gian">
+              <option value="0">Toàn thời gian</option>
+              <option value="7">7 ngày qua</option>
+              <option value="30">30 ngày qua</option>
+            </select>
+            <select id="wr-ranked" aria-label="Chế độ trận">
+              <option value="0">Mọi trận đấu</option>
+              <option value="1">Chỉ trận Ranked</option>
+            </select>
+            <select id="wr-bots" aria-label="Đối tượng">
+              <option value="0">Chỉ người chơi</option>
+              <option value="1">Gồm cả Bot</option>
+            </select>
+            <button id="wr-refresh" type="button" class="btn btn-primary">Lọc</button>
+          </div>
+        </article>
+        <article class="card card-s1">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tank</th>
+                  <th>Số trận</th>
+                  <th>Thắng / Thua / Hòa</th>
+                  <th>Tỉ lệ thắng</th>
+                  <th>Tỉ lệ chọn</th>
+                  <th>K / D / A TB</th>
+                  <th>Đánh giá</th>
+                </tr>
+              </thead>
+              <tbody id="wr-tbody"></tbody>
+            </table>
+          </div>
+          <p id="wr-empty" class="empty" hidden>Chưa có dữ liệu trận đấu để thống kê.</p>
+        </article>
+      </section>
+
+      <!-- MAIL REWARDS -->
+      <section id="mail-panel" class="tab-panel stack" data-panel="mail" hidden>
+        <p id="global-message" class="notice" role="status" aria-live="polite"></p>
+        <section id="pending-banner" class="pending-banner" hidden aria-labelledby="pending-title">
+          <div>
+            <h3 id="pending-title">Cần xác nhận kết quả gửi</h3>
+            <p id="pending-message"></p>
+            <code id="pending-key"></code>
+          </div>
+          <div class="pending-actions">
+            <button id="retry-send" type="button" class="primary">Kiểm tra / gửi lại cùng mã</button>
+            <button id="renew-preview" type="button" class="quiet" hidden>Làm mới xác nhận, giữ mã gửi</button>
+          </div>
+        </section>
+
+        <div class="mail-grid">
+          <section class="card card-s1" aria-labelledby="recipient-title">
+            <div class="card-head"><h2 id="recipient-title">01 · Người nhận</h2></div>
+            <form id="recipient-search" class="search-row">
+              <label for="recipient-query" class="sr-only">Tìm người nhận</label>
+              <input id="recipient-query" placeholder="Tên hoặc ID nhân vật" autocomplete="off" maxlength="100">
+              <button type="submit">Tìm</button>
+            </form>
+            <div class="bulk-select-bar">
+              <button id="recipient-select-page" type="button" class="btn btn-sm">Chọn trang này</button>
+              <button id="recipient-clear-selection" type="button" class="btn btn-sm" hidden>Bỏ chọn</button>
+              <span id="recipient-selected-count" class="badge">0 đã chọn</span>
+            </div>
+            <div id="recipient-results" class="recipient-results" aria-live="polite"></div>
+            <div class="pager"><button id="recipient-prev" type="button" class="quiet">←</button><span id="recipient-count"></span><button id="recipient-next" type="button" class="quiet">→</button></div>
+            <div id="recipient-selected" class="selected-person"><span class="muted">Chưa chọn người nhận</span></div>
+          </section>
+
+          <section class="card card-s2" aria-labelledby="catalog-title">
+            <div class="card-head">
+              <h2 id="catalog-title">02 · Kho tiếp tế (Tiền tệ, Nguyên liệu, Tank, Skin)</h2>
+            </div>
+
+            <div id="currency-quick-bar" class="currency-strip" aria-label="Cấp nhanh tiền tệ"></div>
+
+            <div id="catalog-cat-pills" class="cat-pills" role="tablist" aria-label="Danh mục vật phẩm"></div>
+
+            <form id="catalog-search" class="search-row">
+              <label for="catalog-category" class="sr-only">Loại vật phẩm</label>
+              <select id="catalog-category" hidden><option value="all">Tất cả</option></select>
+              <label for="catalog-query" class="sr-only">Tìm vật phẩm</label>
+              <input id="catalog-query" placeholder="Tìm theo tên hoặc mã vật phẩm…" autocomplete="off" maxlength="100">
+              <button type="submit">Tìm</button>
+            </form>
+
+            <div id="catalog-results" class="catalog-results" aria-live="polite"></div>
+            <div class="pager"><button id="catalog-prev" type="button" class="quiet">←</button><span id="catalog-count"></span><button id="catalog-next" type="button" class="quiet">→</button></div>
+          </section>
+
+          <section class="card card-s4" aria-labelledby="compose-title">
+            <div class="card-head">
+              <h2 id="compose-title">03 · Soạn thư</h2>
+              <span id="cart-count" class="badge">0 / 16</span>
+            </div>
+            <div id="cart" class="cart"><p class="empty">Chọn vật phẩm ở kho để thêm vào thư.</p></div>
+            <form id="compose-form" class="stack">
+              <div><label for="subject">Tiêu đề thư</label><input id="subject" value="Quà tiếp tế Bang Bang" maxlength="80" required></div>
+              <div><label for="body">Lời nhắn</label><textarea id="body" rows="3" maxlength="2000" placeholder="Nội dung thư gửi trong game…"></textarea></div>
+              <button id="preview-button" type="submit" class="primary wide">Kiểm tra trước khi gửi →</button>
+            </form>
+            <div id="receipt" class="receipt" hidden aria-live="polite"></div>
+          </section>
+        </div>
+
+        <section id="preview-panel" class="preview-panel" hidden aria-labelledby="preview-title">
+          <div><p class="small muted">XÁC NHẬN CUỐI</p><h2 id="preview-title">Đúng tài khoản, đúng phần quà?</h2><p id="preview-recipient"></p><h3 id="preview-subject"></h3><p id="preview-body"></p></div>
+          <div><ul id="preview-rewards"></ul><ul id="preview-warnings" class="warning-list"></ul><p id="preview-policy" class="muted small">Gửi xong chỉ tạo thư. Quà cộng khi người chơi mở hòm thư nhận.</p><div class="preview-actions"><button id="cancel-preview" type="button" class="quiet">Sửa lại</button><button id="confirm-send" type="button" class="primary">Xác nhận gửi thư</button></div></div>
+        </section>
+      </section>
+
+      <!-- ACCOUNTS -->
+      <section id="account-panel" class="tab-panel stack" data-panel="accounts" hidden>
+        <p id="account-message" class="notice" role="status" aria-live="polite"></p>
+        <section id="account-pending" class="pending-banner" hidden>
+          <div><h3>Thao tác tài khoản đang chờ</h3><p id="account-pending-label"></p><code id="account-pending-id"></code></div>
+          <div class="pending-actions"><button id="account-check" type="button">Kiểm tra kết quả</button><button id="account-cancel" type="button" class="quiet">Hủy thao tác</button></div>
+        </section>
+        <div class="account-grid">
+          <section class="card card-s1" aria-labelledby="account-list-title">
+            <div class="card-head">
+              <h2 id="account-list-title">Danh sách tài khoản</h2>
+              <button id="account-new" type="button" class="btn btn-sm">+ Tạo mới</button>
+            </div>
+            <form id="account-search" class="search-row">
+              <label class="sr-only" for="account-query">Tài khoản, nhân vật, ID hoặc email</label>
+              <input id="account-query" maxlength="128" placeholder="Tài khoản, nhân vật, ID hoặc email">
+              <button type="submit">Tìm</button>
+            </form>
+            <div id="account-filter-pills" class="cat-pills" role="tablist">
+              <button type="button" class="pill-btn is-active" data-acct-status="active">Hoạt động</button>
+              <button type="button" class="pill-btn" data-acct-status="banned">Đang bị Ban</button>
+              <button type="button" class="pill-btn" data-acct-status="deleted">Xóa mềm</button>
+              <button type="button" class="pill-btn" data-acct-status="all">Tất cả</button>
+            </div>
+            <label class="sr-only" for="account-status">Trạng thái tài khoản</label>
+            <select id="account-status" hidden><option value="active">Đang hoạt động</option><option value="banned">Đang bị Ban</option><option value="deleted">Đã xóa mềm</option><option value="all">Tất cả</option></select>
+            <div class="bulk-select-bar">
+              <button id="account-select-page" type="button" class="btn btn-sm">Chọn trang này</button>
+              <button id="account-clear-selection" type="button" class="btn btn-sm" hidden>Bỏ chọn</button>
+              <span id="account-selected-count" class="badge">0 đã chọn</span>
+            </div>
+            <div id="account-results" class="recipient-results" aria-live="polite"></div>
+            <div class="pager"><button id="account-prev" type="button" class="quiet">←</button><span id="account-count"></span><button id="account-next" type="button" class="quiet">→</button></div>
+          </section>
+
+          <section class="card card-s3 account-editor" aria-labelledby="account-edit-title">
+            <div class="card-head"><h2 id="account-edit-title">Tạo tài khoản mới</h2></div>
+            <p id="account-selected" class="muted small">Chọn tài khoản bên trái hoặc tích nhiều ô để thao tác hàng loạt / gửi quà.</p>
+            <details id="account-details" hidden>
+              <summary>Hồ sơ, kho và lịch sử trận</summary>
+              <div id="account-detail-data" class="stack" aria-live="polite"></div>
+            </details>
+            <div id="account-multi-box" class="selected-multi-box" hidden>
+              <div class="selected-multi-head">
+                <strong id="account-multi-title">Đã chọn 0 tài khoản</strong>
+                <div class="selected-multi-actions">
+                  <button id="account-send-mail-btn" type="button" class="btn btn-sm btn-primary">Gửi quà / thư →</button>
+                  <button id="account-multi-clear" type="button" class="btn btn-sm">Bỏ chọn</button>
+                </div>
+              </div>
+              <div id="account-multi-chips" class="selected-chips"></div>
+            </div>
+            <form id="account-form">
+              <div>
+                <label for="account-action">Thao tác</label>
+                <select id="account-action">
+                  <option value="create">Tạo tài khoản</option>
+                  <option value="password">Đổi mật khẩu</option>
+                  <option value="reset_email">Gửi email đặt lại mật khẩu</option>
+                  <option value="revoke_sessions">Thu hồi phiên đăng nhập</option>
+                  <option value="ban">Khóa tài khoản (Ban)</option>
+                  <option value="unban">Gỡ khóa tài khoản (Unban)</option>
+                  <option value="delete">Xóa mềm (giữ dữ liệu)</option>
+                  <option value="restore">Khôi phục tài khoản</option>
+                  <option value="hard_delete">Xóa vĩnh viễn tài khoản</option>
+                </select>
+              </div>
+              <div id="account-username-field">
+                <label for="account-username">Tên đăng nhập</label>
+                <input id="account-username" maxlength="32" autocomplete="off" spellcheck="false" required>
+              </div>
+              <div id="account-password-fields" class="stack">
+                <div><label for="account-password">Mật khẩu mới</label><input id="account-password" type="password" maxlength="256" autocomplete="new-password"></div>
+                <div><label for="account-password-repeat">Nhập lại mật khẩu mới</label><input id="account-password-repeat" type="password" maxlength="256" autocomplete="new-password"></div>
+              </div>
+              <div id="account-ban-fields" class="account-ban-fields" hidden>
+                <div><label for="account-ban-reason">Lý do khóa (hiển thị cho người chơi)</label><input id="account-ban-reason" maxlength="200" placeholder="Ví dụ: Sử dụng phần mềm thứ 3 / Phá trận"></div>
+                <div>
+                  <label for="account-ban-hours">Thời hạn khóa</label>
+                  <select id="account-ban-hours">
+                    <option value="0">Vĩnh viễn</option>
+                    <option value="1">1 giờ</option>
+                    <option value="24">24 giờ</option>
+                    <option value="168">7 ngày</option>
+                    <option value="720">30 ngày</option>
+                  </select>
+                </div>
+              </div>
+              <button id="account-preview" type="submit" class="primary wide">Kiểm tra trước khi thực hiện</button>
+            </form>
+            <section id="account-confirm-panel" class="account-confirm" hidden aria-labelledby="account-confirm-title">
+              <h3 id="account-confirm-title"></h3>
+              <p id="account-confirm-target"></p>
+              <ul id="account-warnings" class="warning-list"></ul>
+              <label id="account-delete-label" for="account-delete-confirm" hidden></label>
+              <input id="account-delete-confirm" autocomplete="off" spellcheck="false" hidden>
+              <button id="account-confirm" type="button" class="primary wide">Xác nhận thực hiện</button>
+            </section>
+            <div id="account-bulk-results" class="bulk-results" hidden aria-live="polite"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ACCESS KEYS -->
+      <section id="access-keys-panel" class="tab-panel stack" data-panel="keys" hidden>
+        <div class="card card-s3">
+          <div class="card-head">
+            <h2>Cổng truy cập Online 1:1</h2>
+            <span id="access-key-mode" class="badge">Đang kiểm tra…</span>
+          </div>
+          <p class="muted small">Mỗi Access Key gắn 1:1 cho một tài khoản khi bật <code>--require-access-key</code>.</p>
+          <p id="access-key-message" class="notice" role="status" aria-live="polite"></p>
+        </div>
+
+        <section id="access-key-created" class="access-key-reveal" hidden aria-live="polite">
+          <div><p class="small">ACCESS KEY MỚI (CHỈ HIỆN 1 LẦN)</p><code id="access-key-plaintext"></code><p class="muted small">Sao chép và gửi riêng cho người chơi.</p></div>
+          <div class="pending-actions"><button id="access-key-copy" type="button" class="primary">Sao chép key</button></div>
+        </section>
+
+        <div class="account-grid">
+          <section class="card card-s1" aria-labelledby="access-key-list-title">
+            <div class="card-head"><h2 id="access-key-list-title">Danh sách Access Key</h2></div>
+            <form id="access-key-search" class="search-row">
+              <label class="sr-only" for="access-key-query">Tìm key, ghi chú hoặc tài khoản</label>
+              <input id="access-key-query" maxlength="100" placeholder="Prefix key, ghi chú hoặc tài khoản">
+              <button type="submit">Tìm</button>
+            </form>
+            <div class="search-row">
+              <label class="sr-only" for="access-key-status">Trạng thái Access Key</label>
+            <select id="access-key-status"><option value="all">Tất cả</option><option value="active">Đang hoạt động</option><option value="unused">Chưa gắn tài khoản</option><option value="bound">Đã gắn tài khoản</option><option value="expired">Đã hết hạn</option><option value="revoked">Đã thu hồi</option></select>
+            </div>
+            <div id="access-key-results" class="recipient-results" aria-live="polite"></div>
+            <div class="pager"><button id="access-key-prev" type="button" class="quiet">←</button><span id="access-key-count"></span><button id="access-key-next" type="button" class="quiet">→</button></div>
+          </section>
+
+          <section class="card card-s2 account-editor" aria-labelledby="access-key-issue-title">
+            <div class="card-head"><h2 id="access-key-issue-title">Cấp Access Key mới</h2></div>
+            <p class="muted small">Để trống tên tài khoản nếu muốn người chơi tự tạo tài khoản mới bằng key này.</p>
+            <form id="access-key-issue-form">
+              <div><label for="access-key-label">Ghi chú (tên người nhận)</label><input id="access-key-label" maxlength="80" autocomplete="off" placeholder="Ví dụ: Minh · bạn test"></div>
+              <div><label for="access-key-bind-user">Gắn sẵn vào tài khoản đã có (tùy chọn)</label><input id="access-key-bind-user" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Để trống nếu phát key mới"></div>
+              <label><input type="checkbox" id="access-key-replace"> Thay mã hiện có và thu hồi các phiên của tài khoản</label>
+              <button id="access-key-issue-submit" type="submit" class="primary wide">Tạo Access Key mới</button>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <!-- SYSTEM & SERVER CONTROL -->
+      <section id="system-panel" class="tab-panel stack" data-panel="system" hidden>
+        <div class="grid">
+          <section class="card card-s4">
+            <div class="card-head">
+              <h2>Chế độ Server &amp; Bảo trì (Server OFF)</h2>
+              <span id="sys-maint-badge" class="badge"><span class="badge-dot" aria-hidden="true"></span>Đang mở</span>
+            </div>
+            <form id="maint-form" class="stack">
+              <div>
+                <label for="maint-message">Thông báo khi Server OFF / Bảo trì</label>
+                <input id="maint-message" maxlength="300" value="Server đang bảo trì tạm thời. Vui lòng quay lại sau.">
+              </div>
+              <div class="action-row">
+                <label><input id="maint-allow-admin" type="checkbox" checked> Cho phép tài khoản <code>admin</code> đăng nhập khi bảo trì</label>
+                <label><input id="maint-kick-active" type="checkbox" checked> Ngắt kết nối người chơi đang online ngay khi bật</label>
+              </div>
+              <div class="action-row">
+                <button id="maint-enable-btn" type="button" class="btn btn-warn">Chuyển Server OFF (Bảo trì)</button>
+                <button id="maint-disable-btn" type="button" class="btn btn-good">Mở lại Server cho người chơi</button>
+              </div>
+              <p id="maint-notice" class="notice" role="status"></p>
+            </form>
+          </section>
+
+          <section class="card card-s1">
+            <div class="card-head"><h2>Thông tin Server Game</h2></div>
+            <table class="kv-table">
+              <tbody>
+                <tr><th>Phiên bản / Profile</th><td id="sys-profile" class="mono">—</td></tr>
+                <tr><th>Cổng Game URL</th><td id="sys-game-url" class="mono">—</td></tr>
+                <tr><th>PID / Uptime</th><td id="sys-pid-uptime" class="mono">—</td></tr>
+                <tr><th>Access Key</th><td id="sys-key-mode" class="mono">—</td></tr>
+                <tr><th>Cơ sở dữ liệu</th><td id="sys-db-path" class="mono">—</td></tr>
+                <tr><th>CPU / RAM game</th><td id="sys-compute" class="mono">—</td></tr>
+                <tr><th>Phòng / trận / TPS</th><td id="sys-game-load" class="mono">—</td></tr>
+                <tr><th>Độ trễ</th><td id="sys-latency" class="mono">—</td></tr>
+                <tr><th>Tài nguyên và cache</th><td id="sys-assets" class="mono">—</td></tr>
+                <tr><th>Kết nối quản trị</th><td id="sys-monitoring" role="status">—</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card card-s3" aria-label="Chẩn đoán server">
+            <div class="card-head"><h2>Ghi log chẩn đoán</h2></div>
+            <div class="stack">
+              <p id="logging-status" role="status" aria-live="polite">Đang kiểm tra…</p>
+              <div class="action-row"><button id="logging-toggle" type="button" disabled>Bật ghi log</button></div>
+              <p class="muted small">Log của bảng quản trị nằm ở <code>data/packet_log</code> trên máy mở bảng.</p>
+            </div>
+          </section>
+
+          <section class="card card-s2">
+            <div class="card-head"><h2>Vận hành &amp; Bang Bang VIE</h2></div>
+            <ul class="muted small stack">
+              <li><strong>Mở Admin tách biệt:</strong> chạy <code>run_admin.bat</code> (tự bật/tắt Game Server từ giao diện này).</li>
+              <li><strong>Xuất bản gốc Bang Bang VIE:</strong> chạy <code>.\runtime\python\python.exe -I -B -X utf8 tools\export_bangbang_vie.py --force</code> để tạo thư mục server sạch cho người chơi mới.</li>
+              <li><strong>Quản lý Access Key CLI:</strong> <code>python tools/manage_access_keys.py list</code> / <code>issue</code>.</li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <footer class="page-footer">Bang Bang Control · Chỉ mở trên loopback (127.0.0.1) · Không tự gửi lại khi mất kết nối</footer>
+    </main>
+  </div>
+
+  <script type="module" src="./chart.js?v=m13-sc2"></script>
+  <script type="module" src="./dashboard.js?v=account1"></script>
+  <script type="module" src="./accounts.js?v=account1"></script>
+  <script type="module" src="./access_keys.js?v=m13-sc2"></script>
+  <script type="module" src="./admin.js?v=account1"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "template_overlays": {
+    "SkillTemplate_table.xml": [
+      {"nId": 320931, "iBulletEffectId": 509, "iFlyRange": 408, "iLifeTime": 700},
+      {"nId": 320932, "iBulletEffectId": 509, "iFlyRange": 408, "iLifeTime": 700},
+      {"nId": 320933, "iBulletEffectId": 509, "iFlyRange": 408, "iLifeTime": 700},
+      {"nId": 320934, "iBulletEffectId": 509, "iFlyRange": 408, "iLifeTime": 700},
+      {"nId": 320935, "iBulletEffectId": 509, "iFlyRange": 408, "iLifeTime": 700},
+      {"nId": 320936, "iBulletEffectId": 509, "iFlyRange": 408, "iLifeTime": 700},
+      {"nId": 320937, "iBulletEffectId": 509, "iFlyRange": 408, "iLifeTime": 700},
+      {"nId": 320901, "nType": 2, "iStackCount": -1, "iCoolTime": 8000, "iSType": 1, "iSelectRange": 336, "iRange": 336},
+      {"nId": 320902, "nType": 2, "iStackCount": -1, "iCoolTime": 0, "iSType": 0, "iSelectRange": 0, "iRange": 0},
+      {"nId": 320903, "nType": 2, "iStackCount": -1, "iCoolTime": 18000, "iSType": 0, "iSelectRange": 0, "iRange": 0}
+    ],
+    "BuffTemplate_table.xml": [
+      {"nBuffId": 320911, "nEffectType": 0, "iPersistTime": -1, "iStackCount": 1},
+      {"nBuffId": 320912, "nEffectType": 0, "iPersistTime": -1, "iStackCount": 1},
+      {"nBuffId": 320913, "nEffectType": 0, "iPersistTime": -1, "iStackCount": 1},
+      {"nBuffId": 320921, "nEffectType": 0, "iPersistTime": 6000, "iStackCount": 1},
+      {"nBuffId": 320922, "nEffectType": 0, "iPersistTime": 6000, "iStackCount": 1},
+      {"nBuffId": 320923, "nEffectType": 0, "iPersistTime": 6000, "iStackCount": 1},
+      {"nBuffId": 320924, "nEffectType": 0, "iPersistTime": 6000, "iStackCount": 1},
+      {"nBuffId": 320925, "nEffectType": 30, "iPersistTime": 750, "iStackCount": 1},
+      {"nBuffId": 320926, "nEffectType": 0, "iPersistTime": 1000, "iStackCount": 1},
+      {"nBuffId": 320927, "szBuffName": "Gatling (Làm chậm)", "nEffectType": 201, "nTypeParam": 11, "iValType": 2, "fEffectValA": "-0.35", "iPersistTime": 800, "iStackCount": 1, "iAspect": -1, "isShow": 1, "iUseNum": -1, "szBuffIcon": "buff_xiangpijiguanqiang.jpg", "szBuffDesc": "Giảm 35% tốc độ di chuyển."}
+    ]
+  }
+}

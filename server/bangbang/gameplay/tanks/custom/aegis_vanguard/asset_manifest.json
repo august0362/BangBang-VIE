@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "slug": "aegis_vanguard",
+  "tankId": 10000991,
+  "externalId": 951000,
+  "assets": {
+    "body": {
+      "logical": "custom/aegis_vanguard/body.png",
+      "path": "assets/body.png",
+      "bytes": 23936,
+      "sha256": "9a81f59ca4142acd2eeb7033ca5bfbaf6d9c807b3de5e2ef65c1ca05465c69d0",
+      "exists": true,
+      "status": "ready",
+      "width": 800,
+      "height": 1600,
+      "framesPerDirection": 4,
+      "gridWidth": 200,
+      "gridHeight": 200
+    },
+    "bullet": {
+      "logical": "custom/aegis_vanguard/bullet.png",
+      "path": "assets/bullet.png",
+      "bytes": 264,
+      "sha256": "b8023dd31a18fb7a1d45f3df2991b0a9a5aedd1201759e967a8a11f2dfab5b9f",
+      "exists": true,
+      "status": "ready",
+      "width": 64,
+      "height": 64
+    },
+    "cannon": {
+      "logical": "custom/aegis_vanguard/cannon.png",
+      "path": "assets/cannon.png",
+      "bytes": 583,
+      "sha256": "b509110935602dde4ea59a5180ebf51daa24bc47f3bc5f5ac8562bcf0ff224f8",
+      "exists": true,
+      "status": "ready",
+      "width": 200,
+      "height": 200,
+      "framesPerDirection": 1,
+      "gridWidth": 200,
+      "gridHeight": 200
+    },
+    "explode": {
+      "logical": "custom/aegis_vanguard/explode.png",
+      "path": "assets/explode.png",
+      "bytes": 534,
+      "sha256": "12da5b68f728a1513294c083208ef149833ebe97079b0a7c7402c9e0211b4e27",
+      "exists": true,
+      "status": "ready",
+      "width": 128,
+      "height": 64
+    },
+    "fire": {
+      "logical": "custom/aegis_vanguard/fire.wav",
+      "path": "assets/fire.wav",
+      "bytes": 8864,
+      "sha256": "3871d8df389bf98dd632bb94491a41d4a7a513914757d6b38886f1e0c444234b",
+      "exists": true,
+      "status": "ready"
+    },
+    "hit": {
+      "logical": "custom/aegis_vanguard/hit.wav",
+      "path": "assets/hit.wav",
+      "bytes": 12392,
+      "sha256": "33f040a0a5d21116037e184cf4f613acde7fbb8d1bd40654d6ae42f39ea31e87",
+      "exists": true,
+      "status": "ready"
+    },
+    "micro": {
+      "logical": "custom/aegis_vanguard/micro.png",
+      "path": "assets/micro.png",
+      "bytes": 163,
+      "sha256": "e5406f1a195396eff3e5ffe68b12ae633a17992f6b7a18d7baf34b56a65af426",
+      "exists": true,
+      "status": "ready",
+      "width": 24,
+      "height": 24
+    },
+    "portrait": {
+      "logical": "custom/aegis_vanguard/portrait.png",
+      "path": "assets/portrait.png",
+      "bytes": 1650,
+      "sha256": "6c53ac5ca022e48efbcd2fcc27fe3398bb70eef73f1394755d249c1b0fb545e4",
+      "exists": true,
+      "status": "ready",
+      "width": 200,
+      "height": 200
+    },
+    "skill_basic": {
+      "logical": "custom/aegis_vanguard/skill_basic.png",
+      "path": "assets/skill_basic.png",
+      "bytes": 255,
+      "sha256": "a9fd22aeae986832abddda751b7448309ab5164e4f961026f4e3e57b46af1b78",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_e": {
+      "logical": "custom/aegis_vanguard/skill_e.png",
+      "path": "assets/skill_e.png",
+      "bytes": 245,
+      "sha256": "4aa5f9667b83777428c3a69b7172d8809ff71e54bd27da0c01e08f808ab61a1b",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_passive": {
+      "logical": "custom/aegis_vanguard/skill_passive.png",
+      "path": "assets/skill_passive.png",
+      "bytes": 219,
+      "sha256": "41042d241571524ea660c76dcd728b9afb2bdf60bdda38451c3d53ac3ab6a8a5",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_r": {
+      "logical": "custom/aegis_vanguard/skill_r.png",
+      "path": "assets/skill_r.png",
+      "bytes": 229,
+      "sha256": "84b31bb35c47fef7ce659a7b3bae94b70b1271e3ce700e2466dd622d9feeb1a0",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_space": {
+      "logical": "custom/aegis_vanguard/skill_space.png",
+      "path": "assets/skill_space.png",
+      "bytes": 230,
+      "sha256": "9266b875758bcac9aa71fe42cf6bafef8607ce7bb7c294d58fea311acc9b7ebf",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    }
+  }
+}

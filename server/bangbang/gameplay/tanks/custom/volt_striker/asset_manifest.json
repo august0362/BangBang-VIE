@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "slug": "volt_striker",
+  "tankId": 10000992,
+  "externalId": 951050,
+  "assets": {
+    "body": {
+      "logical": "custom/volt_striker/body.png",
+      "path": "assets/body.png",
+      "bytes": 23934,
+      "sha256": "7030ef30d7aab2c23c45626660f06b7af2abdebcc3d2e82d9367c92b689bc93d",
+      "exists": true,
+      "status": "ready",
+      "width": 800,
+      "height": 1600,
+      "framesPerDirection": 4,
+      "gridWidth": 200,
+      "gridHeight": 200
+    },
+    "bullet": {
+      "logical": "custom/volt_striker/bullet.png",
+      "path": "assets/bullet.png",
+      "bytes": 262,
+      "sha256": "794f5c1fe1e485fa10ee49d9321d43f3f196239d59738156d661f27a728cf85d",
+      "exists": true,
+      "status": "ready",
+      "width": 64,
+      "height": 64
+    },
+    "cannon": {
+      "logical": "custom/volt_striker/cannon.png",
+      "path": "assets/cannon.png",
+      "bytes": 583,
+      "sha256": "ad779cce7be71aecddcdef0f5bceef866d8011eccee6a86b854f37672cc274f3",
+      "exists": true,
+      "status": "ready",
+      "width": 200,
+      "height": 200,
+      "framesPerDirection": 1,
+      "gridWidth": 200,
+      "gridHeight": 200
+    },
+    "explode": {
+      "logical": "custom/volt_striker/explode.png",
+      "path": "assets/explode.png",
+      "bytes": 532,
+      "sha256": "dbd2618fd0b396f483683b5710aacb1bfffd66b2322a7e79034c5854d54a3134",
+      "exists": true,
+      "status": "ready",
+      "width": 128,
+      "height": 64
+    },
+    "fire": {
+      "logical": "custom/volt_striker/fire.wav",
+      "path": "assets/fire.wav",
+      "bytes": 8864,
+      "sha256": "3871d8df389bf98dd632bb94491a41d4a7a513914757d6b38886f1e0c444234b",
+      "exists": true,
+      "status": "ready"
+    },
+    "hit": {
+      "logical": "custom/volt_striker/hit.wav",
+      "path": "assets/hit.wav",
+      "bytes": 12392,
+      "sha256": "33f040a0a5d21116037e184cf4f613acde7fbb8d1bd40654d6ae42f39ea31e87",
+      "exists": true,
+      "status": "ready"
+    },
+    "micro": {
+      "logical": "custom/volt_striker/micro.png",
+      "path": "assets/micro.png",
+      "bytes": 162,
+      "sha256": "ff51b8ea9b23af7d73d64d1268b3f1f0166ed34bd362a28505544aab05a25b43",
+      "exists": true,
+      "status": "ready",
+      "width": 24,
+      "height": 24
+    },
+    "portrait": {
+      "logical": "custom/volt_striker/portrait.png",
+      "path": "assets/portrait.png",
+      "bytes": 1650,
+      "sha256": "2a7c48cffcf7ffc8302635acfddaeb4f25ab81f9a52d07d97f87729dadac304a",
+      "exists": true,
+      "status": "ready",
+      "width": 200,
+      "height": 200
+    },
+    "skill_basic": {
+      "logical": "custom/volt_striker/skill_basic.png",
+      "path": "assets/skill_basic.png",
+      "bytes": 255,
+      "sha256": "f8dadc936585469e1869d301ae34be796cec85746d8f958cf70aebf5cb0586a4",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_e": {
+      "logical": "custom/volt_striker/skill_e.png",
+      "path": "assets/skill_e.png",
+      "bytes": 245,
+      "sha256": "d58fa87cf40a3fbf7103ecacd2a3e2e8c63c22c4b90d59b0da1cae71197250f4",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_passive": {
+      "logical": "custom/volt_striker/skill_passive.png",
+      "path": "assets/skill_passive.png",
+      "bytes": 222,
+      "sha256": "022e21fc508ed75ab9fef239532ff6fe0325b574fa063713d573881dd0372454",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_r": {
+      "logical": "custom/volt_striker/skill_r.png",
+      "path": "assets/skill_r.png",
+      "bytes": 230,
+      "sha256": "0ac89ab84a6fbc79dc5cd07ea88157cdd67e41a2809b303f328805fcb896ca8b",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    },
+    "skill_space": {
+      "logical": "custom/volt_striker/skill_space.png",
+      "path": "assets/skill_space.png",
+      "bytes": 230,
+      "sha256": "93e6db6f020de69b90fc40fd3a05b16c5cbcf1056484659823f3296e4c129c9e",
+      "exists": true,
+      "status": "ready",
+      "width": 50,
+      "height": 50
+    }
+  }
+}

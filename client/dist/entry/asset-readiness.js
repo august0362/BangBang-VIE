@@ -1,0 +1,367 @@
+/*
+ * B2 battle-readiness bridge.
+ *
+ * The compiled game bundle owns the authenticated GATE WebSocket and the
+ * prepareScene -> enterScene -> objectsReady lifecycle. This sidecar sits in
+ * front of the native transport and speaks the rooms-v1 readiness messages on
+ * the same authenticated connection:
+ *
+ *   client -> server  asset_hello {protocol:1}
+ *   server -> client  assets_required / snapshot.assets {manifest, config, prep, ...}
+ *   client -> server  battle_ready {manifest, config, ready}
+ *
+ * It is a classic script so it patches WebSocket before the deferred module
+ * bundle runs. It never sends combat input and never bypasses server authority.
+ */
+(function () {
+  'use strict';
+  if (window.__bbReadiness) return;
+
+  var REQUEST = 60006;
+  var REPLY = 60007;
+  var VERSION_FRAME = 52;
+  var DEFAULT_DEADLINE_MS = 12000;
+  var ACK_MARGIN_MS = 1200;
+  var MAX_CONCURRENCY = 8;
+  var MAX_STREAM_BYTES = 1048576;
+
+  var encoder = new TextEncoder();
+  var decoder = new TextDecoder();
+  var state = {
+    cdn_base: '',
+    cdn_fallbacks: 0,
+    version: 'b2-readiness/1',
+    attached: 0,
+    hello_sent: 0,
+    preparations: 0,
+    ready_sent: 0,
+    failed_acks: 0,
+    last: null,
+    error: null,
+    events: [],
+    inbound: { messages: 0, replies: 0, assets: 0, resyncs: 0, resets: 0 },
+  };
+  window.__bbReadiness = state;
+  // B3 instrumentation only: lets the acceptance harness exercise the exact
+  // readiness download path without a second GATE session. No game state.
+  window.__bbReadinessTest = { loadOne: loadOne, manifestURL: manifestURL, assetURL: assetURL };
+
+  function note(kind, detail) {
+    var entry = { at: Date.now(), kind: kind, detail: detail || null };
+    state.events.push(entry);
+    if (state.events.length > 64) state.events.shift();
+    state.last = entry;
+  }
+
+  function u16(view, offset, value) { view.setUint16(offset, value, true); }
+
+  function encodeFrame(mid, body) {
+    var out = new Uint8Array(8 + body.length);
+    var view = new DataView(out.buffer);
+    u16(view, 0, out.length);
+    u16(view, 2, mid);
+    view.setUint32(4, 0, true);
+    out.set(body, 8);
+    return out;
+  }
+
+  function encodeRoom(message) {
+    var json = encoder.encode(JSON.stringify(message));
+    var out = new Uint8Array(2 + json.length);
+    new DataView(out.buffer).setUint16(0, json.length, true);
+    out.set(json, 2);
+    return out;
+  }
+
+  function decodeRoom(payload) {
+    if (payload.length < 2) return null;
+    var size = new DataView(payload.buffer, payload.byteOffset, payload.byteLength).getUint16(0, true);
+    if (payload.length < 2 + size) return null;
+    return JSON.parse(decoder.decode(payload.subarray(2, 2 + size)));
+  }
+
+  function deploymentPrefix() {
+    var match = /^\/[^/]+\//.exec(location.pathname || '');
+    var first = match ? match[0].replace(/\/$/, '') : '';
+    return first === '/html5' || first === '' ? '' : first;
+  }
+
+  function assetBase(assets) {
+    var base = String((assets && assets.base) || '').replace(/\/$/, '');
+    return base || deploymentPrefix();
+  }
+
+  function manifestURL(assets) {
+    var base = assetBase(assets);
+    return base + '/assets/manifest/manifest-' + encodeURIComponent(assets.manifest) + '.json';
+  }
+
+  function assetURL(assets, path) {
+    var base = assetBase(assets);
+    if (/^https?:\/\//i.test(path)) return path;
+    return base && path.charAt(0) === '/' ? base + path : path;
+  }
+
+  var nextId = 0;
+  function requestId(tag) {
+    nextId += 1;
+    return 'bb-' + tag + '-' + Date.now().toString(36) + '-' + nextId.toString(36);
+  }
+
+  function loadOne(assets, record, signal) {
+    var url = assetURL(assets, record.u);
+    // B3/R-CLIENT-004: address battle assets by content identity. The M6
+    // loader requests exactly this URL (legacy path + ?v=<sha256>), so the
+    // readiness pass and the scene load share one cache entry / in-flight
+    // request instead of downloading every asset twice.
+    var sha = String(record.s || '');
+    if (/^[a-f0-9]{64}$/i.test(sha)) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + sha;
+    function get(target, cors) {
+      return fetch(target, {
+        cache: 'force-cache',
+        credentials: 'same-origin',
+        mode: cors ? 'cors' : 'same-origin',
+        signal: signal,
+      }).then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status + ' ' + target);
+        return response.arrayBuffer();
+      }).then(function () { return target; });
+    }
+    var cdn = !!(assets && assets.base);
+    if (!cdn) return get(url, false);
+    var local = deploymentPrefix() + record.u + url.slice(url.indexOf(record.u) + record.u.length);
+    return get(url, true).catch(function (error) {
+      if (signal && signal.aborted) throw error;
+      state.cdn_fallbacks += 1;
+      return get(local, false);
+    });
+  }
+
+  function mergeRequired(assets) {
+    var groups = (assets && assets.groups) || {};
+    var seen = Object.create(null);
+    var ids = [];
+    ['tank', 'map', 'mode'].forEach(function (name) {
+      (groups[name] || []).forEach(function (id) {
+        if (!seen[id]) { seen[id] = true; ids.push(id); }
+      });
+    });
+    return ids;
+  }
+
+  function prepareAndAck(socket, assets) {
+    var key = String(assets.manifest) + ':' + String(assets.config);
+    if (socket.__bbReadinessKey === key) return;
+    socket.__bbReadinessKey = key;
+    state.preparations += 1;
+    var remaining = Number(assets.deadline_remaining_ms || 0);
+    var budget = remaining > 0 ? remaining : Number(assets.deadline_ms || DEFAULT_DEADLINE_MS);
+    var deadline = performance.now() + Math.max(1000, budget - ACK_MARGIN_MS);
+    var controller = new AbortController();
+    if (socket.__bbReadinessController) {
+      try { socket.__bbReadinessController.abort(); } catch (_) { /* ignore */ }
+    }
+    socket.__bbReadinessController = controller;
+    var timer = setTimeout(function () { controller.abort(); }, Math.max(1000, budget - ACK_MARGIN_MS));
+    var info = {
+      key: key, manifest: assets.manifest, config: assets.config, prep: assets.prep || '',
+      started_at: Date.now(), deadline_ms: budget, required: mergeRequired(assets).length,
+      fetched: 0, failed: 0, aborted: false, ready: false,
+    };
+    socket.__bbReadinessActive = info;
+    state.current = info;
+    note('prepare', info);
+
+    fetch(manifestURL(assets), { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal })
+      .then(function (response) {
+        if (!response.ok) throw new Error('manifest HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (manifest) {
+        var records = mergeRequired(assets).map(function (id) {
+          return (manifest.assets || {})[id];
+        }).filter(Boolean);
+        info.records = records.length;
+        var cursor = 0;
+        function worker() {
+          if (cursor >= records.length) return Promise.resolve();
+          var record = records[cursor++];
+          return loadOne(assets, record, controller.signal).then(function () {
+            info.fetched += 1;
+          }, function (error) {
+            if (controller.signal.aborted) { info.aborted = true; return; }
+            info.failed += 1;
+            note('asset_error', { url: record.u, error: String(error) });
+          }).then(worker);
+        }
+        var workers = [];
+        for (var i = 0; i < Math.min(MAX_CONCURRENCY, records.length); i += 1) workers.push(worker());
+        return Promise.all(workers);
+      })
+      .catch(function (error) {
+        info.aborted = controller.signal.aborted;
+        state.error = String(error);
+        note('prepare_error', String(error));
+      })
+      .then(function () {
+        clearTimeout(timer);
+        if (socket.__bbReadinessActive !== info) return;
+        var complete = !info.aborted && info.failed === 0 && info.records === info.fetched;
+        info.ready = complete;
+        info.finished_at = Date.now();
+        if (complete) state.ready_sent += 1; else state.failed_acks += 1;
+        note(complete ? 'battle_ready' : 'battle_not_ready', {
+          manifest: info.manifest, required: info.required, fetched: info.fetched,
+          failed: info.failed, aborted: info.aborted,
+        });
+        send(socket, encodeFrame(REQUEST, encodeRoom({
+          v: 1, request_id: requestId('ready'), action: 'battle_ready',
+          manifest: info.manifest, config: info.config, ready: complete,
+        })));
+      });
+  }
+
+  function send(socket, bytes) {
+    try {
+      if (socket.readyState === 1) socket.send(bytes);
+    } catch (error) {
+      state.error = String(error);
+    }
+  }
+
+  function sendHelloOnce(socket, attempt) {
+    state.hello_sent += 1;
+    send(socket, encodeFrame(REQUEST, encodeRoom({
+      v: 1, request_id: requestId('hello'), action: 'asset_hello', protocol: 1,
+    })));
+    note('asset_hello', { protocol: 1, attempt: attempt });
+  }
+
+  function armHello(socket) {
+    if (socket.__bbReadinessHelloArmed) return;
+    socket.__bbReadinessHelloArmed = true;
+    var attempt = 0;
+    (function fire() {
+      if (attempt >= 3) return;
+      attempt += 1;
+      sendHelloOnce(socket, attempt);
+      setTimeout(fire, attempt === 1 ? 500 : 1500);
+    })();
+  }
+
+  function attach(socket) {
+    if (!socket || socket.__bbReadinessAttached) return;
+    socket.__bbReadinessAttached = true;
+    state.attached += 1;
+    var buffer = new Uint8Array(0);
+    var originalSend = socket.send;
+    socket.send = function (data) {
+      var result;
+      try {
+        result = originalSend.apply(this, arguments);
+      } finally {
+        try {
+          if (data && data.byteLength >= 10) {
+            var bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+            var mid = new DataView(bytes.buffer, bytes.byteOffset, 8).getUint16(2, true);
+            if (mid === 165) {
+              socket.__bbReadinessSawSync = true;
+              setTimeout(function () {
+                if (socket.__bbReadinessSawSync) armHello(socket);
+              }, 8000);
+            }
+            if (mid === REQUEST && socket.__bbReadinessSawSync) {
+              var message = null;
+              try { message = decodeRoom(bytes.subarray(8)); } catch (_) { message = null; }
+              var action = message && message.action;
+              // Trigger on the app's own post-sync room request. This matches
+              // the native _register() timing and avoids closing the GATE early.
+              if (action && action !== 'asset_hello' && action !== 'battle_ready') {
+                note('room_action', { action: action });
+                armHello(socket);
+              }
+            }
+          }
+        } catch (_) { /* observation only */ }
+      }
+      return result;
+    };
+    socket.addEventListener('close', function (event) {
+      note('gate_close', { code: event.code, reason: event.reason || '' });
+    });
+    socket.addEventListener('message', function (event) {
+      if (typeof event.data === 'string' || !(event.data instanceof ArrayBuffer)) return;
+      state.inbound.messages += 1;
+      var chunk = new Uint8Array(event.data);
+      if (buffer.length + chunk.length > MAX_STREAM_BYTES) {
+        buffer = new Uint8Array(0);
+        state.inbound.resets += 1;
+      }
+      var joined = new Uint8Array(buffer.length + chunk.length);
+      joined.set(buffer, 0);
+      joined.set(chunk, buffer.length);
+      buffer = joined;
+      var offset = 0;
+      while (buffer.length - offset >= 2) {
+        var view = new DataView(buffer.buffer, buffer.byteOffset + offset, buffer.length - offset);
+        var length = view.getUint16(0, true);
+        if (length < 8) {
+          // The native relay can preface a frame with a 2-byte keepalive
+          // (00 00). Resynchronise instead of stalling the whole stream.
+          offset += 2;
+          state.inbound.resyncs += 1;
+          continue;
+        }
+        if (buffer.length - offset < length) break;
+        var mid = view.getUint16(2, true);
+        var payload = buffer.subarray(offset + 8, offset + length);
+        offset += length;
+        if (mid !== REPLY) continue;
+        state.inbound.replies += 1;
+        var message;
+        try { message = decodeRoom(payload); } catch (_) { continue; }
+        if (message && message.assets && message.assets.manifest && message.assets.config) {
+          state.inbound.assets += 1;
+          var assets = message.assets;
+          if (assets.phase === 'preparing' || assets.phase === 'ready_check') {
+            prepareAndAck(socket, assets);
+          }
+        }
+      }
+      buffer = buffer.slice(offset);
+    });
+  }
+
+  var CDN_PATH = /^\/(?:rez|html5\/assets[^/]*|entertainment-assets)\//;
+  window.__bbAssetCdn = function (path) {
+    if (!state.cdn_base || typeof path !== 'string') return '';
+    var prefix = deploymentPrefix();
+    if (prefix && path.indexOf(prefix + '/') === 0) path = path.slice(prefix.length);
+    return CDN_PATH.test(path) ? state.cdn_base + path : '';
+  };
+  window.__bbAssetCdnFail = function () { state.cdn_fallbacks += 1; };
+  try {
+    fetch(deploymentPrefix() + '/api/assets/contract.json', { cache: 'no-cache', credentials: 'same-origin' })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (contract) {
+        var base = String((contract && contract.base) || '').replace(/\/$/, '');
+        if (/^https:\/\//i.test(base)) state.cdn_base = base;
+      }, function () { /* local origin only */ });
+  } catch (_) { /* local origin only */ }
+
+  var NativeWebSocket = window.WebSocket;
+  if (typeof NativeWebSocket === 'function') {
+    var Patched = function (url, protocols) {
+      var socket = protocols === undefined
+        ? new NativeWebSocket(url)
+        : new NativeWebSocket(url, protocols);
+      try {
+        if (String(url).indexOf('role=GATE') !== -1) attach(socket);
+      } catch (_) { /* never break the game socket */ }
+      return socket;
+    };
+    Patched.prototype = NativeWebSocket.prototype;
+    Object.setPrototypeOf(Patched, NativeWebSocket);
+    window.WebSocket = Patched;
+  }
+})();

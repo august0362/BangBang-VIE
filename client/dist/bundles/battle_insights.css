@@ -1,0 +1,137 @@
+.battle-insights {
+  position: absolute;
+  z-index: 35;
+  inset: 0;
+  color: #e9f3f9;
+  font: 500 14px/1.45 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.battle-insights [hidden], .battle-insights[hidden] { display: none !important; }
+
+.battle-insight-actions {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.battle-insight-button, .battle-recap-skill {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.battle-insight-button {
+  background: #112534;
+  padding: 5px 11px;
+  border: 1px solid #527287;
+  border-radius: 4px;
+}
+
+.battle-insight-button:hover, .battle-insight-button[aria-expanded="true"] { background: #264e61; }
+.battle-insight-button.has-new-recap { color: #ffde97; border-color: #c99e58; }
+.battle-insights button:focus-visible { outline: 2px solid #9de6ff; outline-offset: 2px; }
+
+.battle-insight-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(5 15 24 / 64%);
+  pointer-events: auto;
+}
+
+.battle-insight-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 680px);
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #42677d;
+  border-radius: 8px;
+  background: #101f2b;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 55%);
+}
+
+.battle-insight-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 17px;
+  border-bottom: 1px solid #2b4354;
+  background: #142c3d;
+}
+
+.battle-insight-title { margin: 0; font-size: clamp(16px, 2vw, 22px); }
+.battle-insight-content { padding: 12px 17px 16px; overflow: auto; }
+.battle-kda-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.battle-kda-table :is(th, td) { padding: 6px 9px; border-bottom: 1px solid #2b4354; text-align: center; }
+.battle-kda-table :is(th, td):first-child { text-align: left; }
+.battle-kda-table thead { color: #a8c8d8; }
+.battle-kda-team { color: #a8c8d8; background: #172f40; }
+.battle-kda-team[data-camp="1"] { color: #a5ddff; }
+.battle-kda-team[data-camp="2"] { color: #ffb3a5; }
+.battle-kda-self { background: #1d3d50; }
+
+.battle-recap-total {
+  margin: 0 0 10px;
+  color: #ffd18e;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.battle-recap-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.battle-recap-group { min-width: 0; }
+.battle-recap-group h3 { margin: 4px 0; color: #adcbd9; font-size: 14px; }
+.battle-recap-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #294353;
+}
+
+.battle-recap-skill {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 700;
+  text-decoration: underline dotted #82c6e7;
+  text-underline-offset: 3px;
+}
+
+.battle-recap-skill:hover { color: #a5ddff; }
+.battle-recap-value { white-space: nowrap; color: #ffce8e; }
+.battle-recap-source, .battle-recap-count, .battle-recap-empty { color: #a8c8d8; font-size: 12px; }
+.battle-recap-count { text-align: right; }
+
+.battle-insight-tooltip {
+  position: absolute;
+  z-index: 1;
+  width: min(340px, calc(100% - 16px));
+  padding: 10px 12px;
+  border: 1px solid #638ea3;
+  border-radius: 6px;
+  background: #08131d;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 48%);
+  overflow-wrap: anywhere;
+}
+
+.battle-insight-tooltip strong { color: #ffde97; }
+.battle-insight-tooltip p { margin: 5px 0 0; white-space: pre-line; font-size: 13px; }
+
+@media (max-width: 560px) {
+  .battle-insight-actions { top: 48px; right: 8px; }
+  .battle-insight-backdrop { padding: 8px; }
+  .battle-insight-header, .battle-insight-content { padding-inline: 10px; }
+  .battle-kda-table :is(th, td) { padding-inline: 5px; }
+  .battle-recap-rows { grid-template-columns: 1fr; gap: 8px; }
+}

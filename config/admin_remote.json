@@ -1,0 +1,4 @@
+{
+  "ssh_target": "ubuntu@100.91.2.29",
+  "local_admin_port": 19211
+}

@@ -1,0 +1,96 @@
+
+.m8-selection-board {
+  background: linear-gradient(#112b46de, #06172ec9);
+  border: 1px solid #3b6889;
+  border-radius: 5px;
+}
+.m8-selection-board [hidden] {
+  display: none;
+}
+.m8-selection-board .m8-selection-tabs {
+  z-index: 1;
+}
+.m8-selection-board .m8-selection-tabs .m8-button {
+  min-height: 0;
+  padding: 0 6px;
+}
+.m8-selection-skins {
+  overflow: hidden;
+  border-top: 1px solid #365873;
+  color: #fff;
+}
+.m81-selection-info {
+  background: linear-gradient(#173b60, #081a30);
+  border: 1px solid #69a0c8;
+  border-radius: 5px;
+  padding: 12px;
+  overflow: auto;
+  pointer-events: auto;
+}
+.m81-selection-info > .m81-selection-info-bg {
+  display: none;
+}
+.m81-selection-info > .m81-selection-info-name,
+.m81-selection-info > .m81-selection-info-intro,
+.m81-selection-info > .m81-selection-info-skill,
+.m81-selection-info .m81-selection-info-skill-name,
+.m81-selection-info .m81-selection-info-description,
+.m81-selection-info .m81-selection-info-icon {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+.m81-selection-info > .m81-selection-info-name {
+  white-space: normal;
+  font-size: 17px;
+  line-height: 22px;
+}
+.m81-selection-info > .m81-selection-info-intro {
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+.m81-selection-info > .m81-selection-info-skill {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr);
+  gap: 5px 7px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid #406484;
+  margin-top: 7px;
+}
+.m81-selection-info .m81-selection-info-skill-name {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: left;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: normal;
+}
+.m81-selection-info .m81-selection-info-icon {
+  grid-column: 1;
+  grid-row: 1;
+  width: 25px;
+  height: 25px;
+}
+.m81-selection-info .m81-selection-info-description {
+  grid-column: 1 / -1;
+  font-weight: normal;
+}
+
+.m8-selection-roster {
+  display: grid;
+  gap: 4px;
+}
+.m8-selection-roster > .m8-selection-player {
+  width: 100%;
+}
+.m8-selection-player > strong {
+  inset: auto 8px 2px;
+  line-height: 19px;
+}
+.m8-selection-player > .m81-selection-locked {
+  inset: 36px 8px auto;
+  line-height: 24px;
+}

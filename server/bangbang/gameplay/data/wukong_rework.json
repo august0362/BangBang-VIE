@@ -1,0 +1,10 @@
+{
+  "template_overlays": {
+    "SkillTemplate_table.xml": [
+      {"nId": 310251, "szName": "Ẩn Thân Chi Thuật", "nType": 2, "iSType": 1, "iSRangeType": 3, "iSelectLimit": 3, "iRange": 384, "iFlyRange": 384, "iCoolTime": 0, "iStackCount": -1, "szIconPath1": "skill_wukong_clone.jpg", "szDesc": "Tiêu hao 5 Linh Hầu: để lại phân thân tại chỗ, Ngộ Không lướt 96 đơn vị về hướng con trỏ (không xuyên tường) và tàng hình 2 giây."}
+    ],
+    "BuffTemplate_table.xml": [
+      {"nBuffId": 310151, "szBuffName": "Linh Hầu", "nEffectType": 0, "iPersistTime": -1, "iStackCount": 255, "iAspect": 1, "isShow": 1, "iUseNum": -1, "szBuffIcon": "buff_wukong_linh_hau.jpg", "szBuffDesc": "Điểm Linh Hầu hiện có (số cộng dồn)."}
+    ]
+  }
+}

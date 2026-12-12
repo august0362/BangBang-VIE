@@ -1,0 +1,27 @@
+{
+  "CORSRules": [
+    {
+      "AllowedOrigins": [
+        "https://august.tail451544.ts.net"
+      ],
+      "AllowedMethods": [
+        "GET",
+        "HEAD"
+      ],
+      "AllowedHeaders": [
+        "Accept",
+        "Accept-Encoding",
+        "Range",
+        "If-None-Match"
+      ],
+      "ExposeHeaders": [
+        "ETag",
+        "Content-Length",
+        "Content-Type",
+        "Content-Encoding"
+      ],
+      "MaxAgeSeconds": 86400
+    }
+  ]
+}
+

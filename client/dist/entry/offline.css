@@ -1,0 +1,124 @@
+.vie-offline-page {
+  margin: 0;
+  background: #070f20;
+}
+
+.vie-game-offline #m8-shell,
+.vie-game-offline .shell {
+  visibility: hidden;
+}
+
+.vie-offline-screen {
+  position: fixed;
+  z-index: 2147483640;
+  inset: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 0 clamp(20px, 5.5vw, 100px);
+  color: #eeF5ff;
+  background:
+    radial-gradient(ellipse at 66% 55%, #19456399, transparent 60%),
+    linear-gradient(135deg, #0d2037, #070f20 61%);
+  font: 16px/1.55 "Segoe UI", system-ui, sans-serif;
+  overscroll-behavior: contain;
+}
+
+.vie-offline-screen *,
+.vie-offline-screen *::before,
+.vie-offline-screen *::after { box-sizing: border-box; }
+
+.vie-offline-frame {
+  max-width: 1320px;
+  min-height: 100%;
+  margin: auto;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.vie-offline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(20px, 4vw, 40px) 0 16px;
+  border-bottom: 1px solid #9dd9f037;
+}
+
+.vie-offline-brand {
+  color: #f6f8ff;
+  font: italic 900 clamp(20px, 4vw, 38px)/.95 Bahnschrift, "Arial Black", system-ui, sans-serif;
+  letter-spacing: -.065em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vie-offline-brand span {
+  color: #80ddff;
+  font-size: .45em;
+  letter-spacing: .05em;
+  vertical-align: top;
+}
+
+.vie-offline-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border: 1px solid #f4bd685c;
+  border-radius: 4px;
+  background: #ed9d2515;
+  color: #ffd794;
+  font-weight: 650;
+  font-size: 13px;
+}
+
+.vie-offline-status i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #f8b959;
+  box-shadow: 0 0 10px #ed9d25a0;
+}
+
+.vie-offline-content {
+  display: grid;
+  grid-template-columns: minmax(250px, .75fr) minmax(0, 1.55fr);
+  align-items: center;
+  gap: clamp(22px, 5vw, 90px);
+  padding: clamp(26px, 5vw, 70px) 0;
+}
+
+.vie-offline-copy h1 {
+  margin: 0 0 .3em;
+  color: #f4f8ff;
+  font: 900 clamp(44px, 7.1vw, 110px)/.92 Bahnschrift, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.06em;
+  text-shadow: 0 5px 30px #04081399;
+}
+
+.vie-offline-copy p {
+  margin: 0;
+  color: #d0e1f4;
+  max-width: 35ch;
+  font-size: clamp(15px, 1.5vw, 18px);
+}
+
+.vie-offline-copy .vie-offline-return {
+  margin-top: 19px;
+  padding-left: 12px;
+  border-left: 2px solid #73d5f4;
+  color: #a9c5e1;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .vie-offline-content {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .vie-offline-copy br { display: none; }
+  .vie-offline-copy .vie-offline-return { margin-top: 10px; }
+  .vie-offline-content .vie-exhibit-stage { min-height: 200px; }
+}

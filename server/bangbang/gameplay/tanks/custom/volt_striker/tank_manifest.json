@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "slug": "volt_striker",
+  "tankId": 10000992,
+  "name": "Volt Striker",
+  "origin": "original",
+  "modulePath": "bangbang.gameplay.tanks.custom.volt_striker.actions",
+  "className": "VoltStrikerActions",
+  "role": "artillery",
+  "loadoutRole": "artillery",
+  "school": "energy",
+  "defaultExternalId": 951050,
+  "cosmeticExternals": [
+    951050
+  ],
+  "selectable": true,
+  "botCompatible": true,
+  "acquirable": false,
+  "devOnly": true,
+  "borrowableE": true,
+  "basicSkillId": 951060,
+  "skillSelectionTypes": {
+    "951060": 1,
+    "951061": 1,
+    "951062": 1,
+    "951063": 1,
+    "951064": 1
+  },
+  "stunSkillIds": [],
+  "assets": {
+    "body": "assets/body.png",
+    "cannon": "assets/cannon.png",
+    "portrait": "assets/portrait.png",
+    "micro": "assets/micro.png",
+    "skill_basic": "assets/skill_basic.png",
+    "skill_e": "assets/skill_e.png",
+    "skill_r": "assets/skill_r.png",
+    "skill_space": "assets/skill_space.png",
+    "skill_passive": "assets/skill_passive.png",
+    "bullet": "assets/bullet.png",
+    "explode": "assets/explode.png",
+    "fire": "assets/fire.wav",
+    "hit": "assets/hit.wav"
+  },
+  "templates": {
+    "TankBaseTemplate_table.xml": [
+      {
+        "nTankId": "10000992",
+        "szName": "Volt Striker",
+        "szMicroHead": "volt_striker_micro.png",
+        "nClassification": "1",
+        "nType": "2",
+        "nPosition": "1",
+        "nBullet": "951060",
+        "nBulletFlag": "296",
+        "nSkill1": "951061",
+        "nSkill2": "951062",
+        "nSkill3": "951063",
+        "nSkill4": "951064",
+        "nSkill5": "",
+        "nLvLimit": "6",
+        "nTankMinLv": "1",
+        "szDescription": "artillery (energy)",
+        "szDesc": "Original M11 custom tank package: Volt Striker",
+        "szTips": "Uses ComposableTankActions primitives with custom Python passives."
+      }
+    ],
+    "TankUpTemplate_table.xml": [
+      {
+        "nTankId": "10000992",
+        "nLevel": "1",
+        "iHp": "2780",
+        "iAttack": "156",
+        "iEgAtk": "278",
+        "iArmor": "124",
+        "iEgArmor": "124",
+        "iCentesis": "14",
+        "iEgCtsis": "14",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951050",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000992",
+        "nLevel": "2",
+        "iHp": "2960",
+        "iAttack": "172",
+        "iEgAtk": "296",
+        "iArmor": "133",
+        "iEgArmor": "133",
+        "iCentesis": "16",
+        "iEgCtsis": "16",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951050",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000992",
+        "nLevel": "3",
+        "iHp": "3140",
+        "iAttack": "188",
+        "iEgAtk": "314",
+        "iArmor": "142",
+        "iEgArmor": "142",
+        "iCentesis": "18",
+        "iEgCtsis": "18",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951050",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000992",
+        "nLevel": "4",
+        "iHp": "3320",
+        "iAttack": "204",
+        "iEgAtk": "332",
+        "iArmor": "151",
+        "iEgArmor": "151",
+        "iCentesis": "20",
+        "iEgCtsis": "20",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951050",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000992",
+        "nLevel": "5",
+        "iHp": "3500",
+        "iAttack": "220",
+        "iEgAtk": "350",
+        "iArmor": "160",
+        "iEgArmor": "160",
+        "iCentesis": "22",
+        "iEgCtsis": "22",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951050",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000992",
+        "nLevel": "6",
+        "iHp": "3680",
+        "iAttack": "236",
+        "iEgAtk": "368",
+        "iArmor": "169",
+        "iEgArmor": "169",
+        "iCentesis": "24",
+        "iEgCtsis": "24",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951050",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      }
+    ],
+    "SkillTemplate_table.xml": [
+      {
+        "nId": "951060",
+        "szName": "Volt Striker Shot",
+        "nType": "1",
+        "nProperty": "1",
+        "iSType": "1",
+        "iRange": "580",
+        "iFlyRange": "580",
+        "iLifeTime": "520",
+        "iWidth": "44",
+        "iBulletEffectId": "951085",
+        "szDesc": "Basic projectile attack."
+      },
+      {
+        "nId": "951061",
+        "szName": "Volt Striker E",
+        "nType": "2",
+        "nProperty": "2",
+        "iSType": "1",
+        "iRange": "640",
+        "iFlyRange": "640",
+        "iLifeTime": "560",
+        "iWidth": "52",
+        "iCoolTime": "6000",
+        "iMpCost": "15",
+        "iBulletEffectId": "951086",
+        "szDesc": "Reusable projectile burst."
+      },
+      {
+        "nId": "951062",
+        "szName": "Volt Striker R",
+        "nType": "2",
+        "nProperty": "2",
+        "iSType": "1",
+        "iRange": "240",
+        "iCoolTime": "8000",
+        "iMpCost": "20",
+        "szDesc": "Tactical mobility ability."
+      },
+      {
+        "nId": "951063",
+        "szName": "Volt Striker Ultimate",
+        "nType": "3",
+        "nProperty": "2",
+        "iSType": "1",
+        "iRange": "420",
+        "iCoolTime": "16000",
+        "iMpCost": "30",
+        "szDesc": "High-impact signature ultimate."
+      },
+      {
+        "nId": "951064",
+        "szName": "Volt Striker Passive",
+        "nType": "4",
+        "nProperty": "3",
+        "iSType": "0",
+        "szDesc": "Custom combat passive hook."
+      }
+    ],
+    "BuffTemplate_table.xml": [
+      {
+        "nBuffId": "951070",
+        "szBuffName": "Volt Striker Mark",
+        "nEffectType": "201",
+        "nTypeParam": "11",
+        "fEffectValA": "-0.20",
+        "iPersistTime": "2500",
+        "iStackCount": "1",
+        "iAspect": "-1",
+        "isShow": "1",
+        "szBuffDesc": "Slows target movement speed by 20%."
+      },
+      {
+        "nBuffId": "951071",
+        "szBuffName": "Volt Striker Ward",
+        "nEffectType": "0",
+        "iPersistTime": "3000",
+        "iStackCount": "1",
+        "iAspect": "1",
+        "isShow": "1",
+        "szBuffDesc": "Protective energy barrier."
+      }
+    ],
+    "BulletExhibit_table.xml": [
+      {
+        "nBulletId": "951085",
+        "nBulletImageFrame": "1",
+        "nBulletRefreshFrame": "1",
+        "nExplodeTotalFrame": "2",
+        "nExplodeRefreshFrame": "2",
+        "iExplodeCenterX": "32",
+        "iExplodeCenterY": "32",
+        "nEffectLayer": "2"
+      },
+      {
+        "nBulletId": "951086",
+        "nBulletImageFrame": "1",
+        "nBulletRefreshFrame": "1",
+        "nExplodeTotalFrame": "2",
+        "nExplodeRefreshFrame": "2",
+        "iExplodeCenterX": "32",
+        "iExplodeCenterY": "32",
+        "nEffectLayer": "2",
+        "iIsNeedDirection": "1",
+        "iIsSkill": "1"
+      }
+    ],
+    "TankExternalTemplate_table.xml": [
+      {
+        "nId": "951050",
+        "nBodyId": "951051",
+        "nCrenelId": "951052",
+        "deadFlyRange": "48",
+        "nSortWeight": "3",
+        "iReuseA": "951085"
+      }
+    ],
+    "CrystalTankRmdTemplate_table.xml": [
+      {
+        "nTankId": "10000992",
+        "nCrystalLevel": "1",
+        "szRmdCrystal": "5610105|5610205|5610309"
+      }
+    ],
+    "ItemTemplate_table.xml": [
+      {
+        "nItemId": "951090",
+        "szItemName": "Volt Striker Emblem",
+        "nContType": "3",
+        "nAutoUse": "0"
+      }
+    ]
+  }
+}

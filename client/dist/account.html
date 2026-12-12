@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Tài khoản · Bang Bang VIE</title>
+  <link rel="stylesheet" href="entry/account.css?v=1">
+  <script type="module" src="entry/account.js?v=3"></script>
+</head>
+<body>
+  <main>
+    <a href="./" id="game-link" hidden>Vào game</a>
+    <h1>Tài khoản Bang Bang VIE</h1>
+    <p id="account-status" role="status"></p>
+    <nav aria-label="Thao tác tài khoản" id="actions">
+      <button data-action="login">Đăng nhập</button>
+      <button data-action="register">Đăng ký</button>
+      <button data-action="forgot">Quên mật khẩu</button>
+      <button data-action="resend">Gửi lại xác minh</button>
+      <button data-action="recover-legacy" hidden>Khôi phục tài khoản cũ</button>
+      <button data-action="change" hidden>Đổi hoặc tạo mật khẩu</button>
+      <button data-action="link" hidden>Liên kết email</button>
+      <button data-action="logout" hidden>Đăng xuất</button>
+    </nav>
+    <form id="account-form" hidden>
+      <h2 id="action-title"></h2>
+      <label data-field="username">Tên tài khoản<input name="username" autocomplete="username" maxlength="32"></label>
+      <label data-field="email">Email<input name="email" type="email" autocomplete="email" maxlength="254"></label>
+      <label data-field="accessKey"><span id="access-key-label">Mã truy cập</span><input name="accessKey" type="password" autocomplete="off" spellcheck="false" maxlength="32"></label>
+      <label data-field="currentPassword">Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" maxlength="256"></label>
+      <label data-field="password"><span id="password-label">Mật khẩu</span><input name="password" type="password" maxlength="128"></label>
+      <button type="submit" id="submit-action">Tiếp tục</button>
+    </form>
+    <p id="feedback" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

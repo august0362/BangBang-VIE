@@ -1,0 +1,17 @@
+[Unit]
+Description=BangBang Game Server (HTTP + WebSocket + Sixcube + C++ Native Accel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/bangbang
+Environment=BB_DATABASE=/opt/bangbang/data/bangbang.sqlite3
+Environment=BB_ACCELERATION=auto
+ExecStart=/usr/bin/python3 -B -X utf8 /opt/bangbang/server/app.py --bind 127.0.0.1 --port 18083 --native-port 49119 --log-level WARNING
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

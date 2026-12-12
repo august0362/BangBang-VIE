@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"./bundles/ui_asset_registry-xaea911b380b.js":"./bundles/ui_asset_registry-x881f97ff7ab.js"}}</script>
+<style>html,body{margin:0;background:#000}</style></head><body><div id="g" style="position:relative"></div><pre id="out" style="color:#fff;position:absolute;top:500px">x</pre>
+<script type="module">
+import {be as Reg, aq as img} from "./bundles/ui_asset_registry-xaea911b380b.js";
+const A=new Reg(); await A.load();
+const a=A.get("m85.tank.booth"); const e=img(a,""); Object.assign(e.style,{position:"absolute",left:"0px",top:"0px",width:a.width+"px",height:a.height+"px"});
+document.getElementById("g").append(e);
+document.getElementById("out").textContent="BOOTH "+JSON.stringify({w:a.width,h:a.height,a:Object.keys(a)});
+</script></body></html>

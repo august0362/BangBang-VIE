@@ -1,0 +1,11 @@
+{
+  "name": "Bang Bang VIE (Test)",
+  "mode": "online",
+  "require_login": false,
+  "require_access_key": false,
+  "auto_login_user": "admin",
+  "http_port": 19200,
+  "native_port": 39200,
+  "admin_port": 19210,
+  "cookie_prefix": "bb_vie_"
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Bang Bang VIE",
+  "mode": "fresh_test",
+  "player_level": 1,
+  "bot_tank_level": 1,
+  "bot_char_level": 1,
+  "competitive_tank_level": 1,
+  "currency": [0, 5000, 2000, 0, 0, 0],
+  "unlock_all_active_tanks_lv1": true,
+  "starter_tank_ids": [10000019, 10000042, 10000046, 10000031, 10000034],
+  "starter_skin_item_ids": [
+    2904211,
+    2904611,
+    2904401,
+    2909313,
+    2907713,
+    2901902,
+    2904701,
+    2909513,
+    2903602,
+    2909002,
+    2905601,
+    2907513
+  ],
+  "admin_account": {
+    "username": "admin",
+    "unlock_all_ready_skins": true
+  }
+}

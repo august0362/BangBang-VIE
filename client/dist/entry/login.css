@@ -1,0 +1,210 @@
+#m8-shell[data-screen="login"] {
+  --entry-ink: #081526;
+  --entry-panel: #101e32;
+  --entry-text: #f6f8ff;
+  --entry-muted: #b5c7df;
+  --entry-cyan: #66dafa;
+  --entry-amber: #ffca65;
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--entry-text);
+  background: radial-gradient(ellipse at 24% 55%, #1c4362 0, #102b43 31%, var(--entry-ink) 70%);
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+#m8-shell[data-screen="login"] .m8-viewport,
+#m8-shell[data-screen="login"] .m8-stage {
+  position: relative;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100dvh;
+  transform: none !important;
+  overflow: clip;
+  box-shadow: none;
+}
+
+#m8-shell[data-screen="login"] .m8-stage {
+  display: grid;
+  align-content: center;
+}
+
+#m8-shell[data-screen="login"] .m8-content {
+  position: relative !important;
+  inset: auto !important;
+  width: min(100%, 1220px) !important;
+  height: auto !important;
+  margin: 0 auto;
+  padding: clamp(26px, 6vw, 84px) clamp(20px, 5vw, 72px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 390px);
+  gap: clamp(24px, 5vw, 76px);
+  align-items: center;
+}
+
+#m8-shell[data-screen="login"] .m8-art,
+#m8-shell[data-screen="login"] .m83-world-background {
+  display: none;
+}
+
+.vie-entry-hero {
+  min-width: 0;
+}
+
+.vie-entry-wordmark {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  color: #f6f8ff;
+  font: italic 900 clamp(38px, 7vw, 95px)/.92 Bahnschrift, "Arial Black", system-ui, sans-serif;
+  letter-spacing: -.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 .07em #11263b, 0 .12em .25em #020912c9;
+}
+
+.vie-entry-wordmark span {
+  display: block;
+  margin: .32em 0 0 .1em;
+  color: #77d7f6;
+  font: 800 .25em/1 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .24em;
+  text-shadow: none;
+}
+
+.vie-entry-hero vie-tank-showcase {
+  margin-top: 8px;
+}
+
+#m8-shell[data-screen="login"] .m8-login {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid #34536f;
+  border-top: 3px solid var(--entry-cyan);
+  border-radius: 12px;
+  background: var(--entry-panel);
+  box-shadow: 0 22px 64px #02081180;
+}
+
+#m8-shell[data-screen="login"] .m8-login h1 {
+  margin-bottom: 23px;
+  color: var(--entry-text);
+  text-align: left;
+  font-size: clamp(25px, 3vw, 33px);
+  line-height: 1.15;
+  text-shadow: none;
+}
+
+#m8-shell[data-screen="login"] .m8-subtitle {
+  display: none;
+}
+
+#m8-shell[data-screen="login"] .m8-field {
+  margin: 0 0 16px;
+  color: var(--entry-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#m8-shell[data-screen="login"] .m8-field input {
+  height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #4a6582;
+  border-radius: 6px;
+  color: var(--entry-text);
+  background: #09172a;
+  font-family: inherit;
+  font-size: 16px;
+}
+
+#m8-shell[data-screen="login"] .m8-field input::placeholder {
+  color: #8fa9c6;
+}
+
+#m8-shell[data-screen="login"] .m8-login .primary {
+  min-height: 48px;
+  margin-top: 3px;
+  border: 1px solid #ffe0a0;
+  border-radius: 6px;
+  color: #251800;
+  background: var(--entry-amber);
+  font: 800 16px/1.2 "Segoe UI", system-ui, sans-serif;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+#m8-shell[data-screen="login"] .m8-login .primary:hover:not(:disabled) {
+  background: #ffda91;
+  filter: none;
+}
+
+#m8-shell[data-screen="login"] .m8-login .primary:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+#m8-shell[data-screen="login"] .m8-login :focus-visible {
+  outline: 2px solid var(--entry-cyan);
+  outline-offset: 3px;
+}
+
+#m8-shell[data-screen="login"] .m8-login :is(.m8-status, .m8-error) {
+  position: static;
+  margin-top: 14px;
+  padding: 0;
+  color: var(--entry-muted);
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+}
+
+#m8-shell[data-screen="login"] .m8-login .m8-error {
+  color: #ffb4b4;
+}
+
+#m8-shell[data-asset-loading] .m8-login > :not(.vie-asset-loading),
+#m8-shell[data-asset-loading] .m8-stage > .m8-status {
+  display: none;
+}
+
+.vie-asset-loading p {
+  margin: 0 0 18px;
+  color: var(--entry-muted);
+}
+
+.vie-asset-loading progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  accent-color: var(--entry-amber);
+}
+
+.vie-asset-loading-count {
+  display: block;
+  min-height: 1.5em;
+  margin-top: 9px;
+  color: var(--entry-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 800px) {
+  #m8-shell[data-screen="login"] .m8-content {
+    grid-template-columns: minmax(0, 500px);
+    justify-content: center;
+  }
+
+  .vie-entry-hero .vie-exhibit-stage {
+    aspect-ratio: 1.76;
+    min-height: 190px;
+  }
+}
+
+@media (max-width: 420px) {
+  .vie-entry-wordmark {
+    font-size: clamp(32px, 10vw, 42px);
+  }
+}

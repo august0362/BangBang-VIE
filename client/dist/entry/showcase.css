@@ -1,0 +1,265 @@
+vie-tank-showcase {
+  display: block;
+  min-width: 0;
+  color: #edf6ff;
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+.vie-exhibit {
+  --tank-color: #80dfff;
+  --tank-light: color-mix(in srgb, var(--tank-color) 83%, white);
+  --tank-mid: color-mix(in srgb, var(--tank-color) 46%, transparent);
+  --tank-dim: color-mix(in srgb, var(--tank-color) 13%, transparent);
+}
+
+.vie-exhibit-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 220px;
+  aspect-ratio: 1.62;
+  background: radial-gradient(ellipse at 50% 67%, var(--tank-dim), transparent 68%);
+}
+
+.vie-exhibit-stage > div {
+  pointer-events: none;
+  position: absolute;
+}
+
+.vie-exhibit-halo {
+  inset: 4% 18% 19%;
+  background:
+    repeating-radial-gradient(ellipse at center, transparent 0 27px, var(--tank-dim) 28px 29px, transparent 30px 44px),
+    radial-gradient(ellipse, var(--tank-dim), transparent 71%);
+  mask-image: radial-gradient(ellipse, black 15%, transparent 69%);
+  animation: vie-halo-breathe 6s ease-in-out infinite alternate;
+}
+
+.vie-exhibit-lights {
+  inset: 0 7% 15%;
+  background:
+    conic-gradient(from 148deg at 1% -15%, transparent 0deg, var(--tank-mid) 19deg, transparent 41deg),
+    conic-gradient(from 179deg at 99% -15%, transparent 0deg, var(--tank-mid) 17deg, transparent 48deg);
+  mask-image: linear-gradient(transparent, black 18%, #0007 66%, transparent);
+  opacity: .66;
+  transform-origin: top center;
+  animation: vie-light-sweep 9s ease-in-out infinite alternate;
+}
+
+.vie-exhibit-platform {
+  inset: 0 1% 6%;
+  background: url("./garage-stage.webp") center bottom / min(60%, 475px) auto no-repeat;
+  filter: brightness(.85) drop-shadow(0 7px 24px var(--tank-mid));
+}
+
+.vie-exhibit-ring {
+  left: 50%;
+  bottom: 8%;
+  width: 68%;
+  height: 26%;
+  border: 1px solid var(--tank-mid);
+  border-bottom-color: var(--tank-light);
+  border-radius: 50%;
+  box-shadow: 0 2px 18px var(--tank-mid), inset 0 -2px 12px var(--tank-mid);
+  transform: translateX(-50%) rotate(-5deg);
+  animation: vie-ring-pulse 3s ease-in-out infinite alternate;
+}
+
+.vie-exhibit-ring-inner {
+  bottom: 12%;
+  width: 54%;
+  height: 22%;
+  border-style: dashed;
+  border-bottom-color: var(--tank-mid);
+  box-shadow: none;
+  transform: translateX(-50%) rotate(5deg);
+  animation-delay: -.9s;
+}
+
+.vie-exhibit-shadow {
+  left: 24%;
+  right: 24%;
+  bottom: 17%;
+  height: 13%;
+  background: radial-gradient(ellipse, #02050bcc, #02050b66 38%, transparent 73%);
+}
+
+.vie-exhibit-native-halo {
+  inset: 17% 13% 5%;
+  background: url("./portraits-v1/halo.webp") center 94% / auto 91% no-repeat;
+  opacity: .61;
+  mix-blend-mode: screen;
+}
+
+.vie-exhibit-stage .vie-exhibit-model {
+  inset: 7% 16% 20%;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  animation: vie-model-hover 4s ease-in-out infinite alternate;
+}
+
+.vie-exhibit-model canvas {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  opacity: 0;
+  transform: scale(.89) translateY(8px);
+  transition: opacity .34s ease, transform .54s cubic-bezier(.2,.75,.22,1);
+  filter: drop-shadow(0 10px 10px #030811bc) drop-shadow(0 0 15px var(--tank-mid));
+}
+
+.vie-exhibit-model canvas.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.vie-exhibit-particles,
+.vie-exhibit-flash {
+  inset: 0;
+}
+
+.vie-exhibit-particles i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--tank-light);
+  box-shadow: 0 0 9px 2px var(--tank-mid);
+  opacity: 0;
+  animation: vie-mote-rise var(--duration) var(--delay) linear infinite;
+}
+
+.vie-exhibit-flash {
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 57%, var(--tank-mid), transparent 57%);
+  mix-blend-mode: screen;
+}
+
+.vie-exhibit-dock {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 18px;
+  align-items: center;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--tank-mid);
+}
+
+.vie-exhibit-caption {
+  border-left: 3px solid var(--tank-color);
+  padding-left: 12px;
+}
+
+.vie-exhibit-caption h2 {
+  margin: 0;
+  color: #f6f9ff;
+  font: 800 clamp(21px, 3vw, 33px)/1.02 Bahnschrift, "Segoe UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.vie-exhibit-caption p {
+  margin: .28em 0 0;
+  color: var(--tank-light);
+  font-size: 14px;
+}
+
+.vie-exhibit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.vie-exhibit-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--tank-mid);
+  border-radius: 6px;
+  background: #0b172a;
+  color: #f1f7ff;
+  font: 700 13px/1.2 "Segoe UI", system-ui, sans-serif;
+  white-space: nowrap;
+  text-shadow: none;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.vie-exhibit-actions button:hover:not(:disabled) {
+  background: color-mix(in srgb, #0b172a 80%, var(--tank-color));
+  border-color: var(--tank-color);
+}
+
+.vie-exhibit-actions button:focus-visible {
+  outline: 2px solid var(--tank-light);
+  outline-offset: 3px;
+}
+
+.vie-exhibit-actions button:disabled {
+  opacity: .58;
+  cursor: wait;
+}
+
+.vie-exhibit-actions svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke: var(--tank-light);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vie-exhibit-announcement {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes vie-halo-breathe {
+  from { transform: scale(.93); opacity: .65; }
+  to { transform: scale(1.09); opacity: 1; }
+}
+
+@keyframes vie-light-sweep {
+  from { transform: skewX(-5deg) scaleX(.91); opacity: .39; }
+  to { transform: skewX(5deg) scaleX(1.05); opacity: .78; }
+}
+
+@keyframes vie-ring-pulse {
+  from { opacity: .48; }
+  to { opacity: 1; }
+}
+
+@keyframes vie-model-hover {
+  from { transform: translateY(1%) rotate(-1deg); }
+  to { transform: translateY(-4%) rotate(1deg); }
+}
+
+@keyframes vie-mote-rise {
+  0% { opacity: 0; transform: translate(0, 14px) scale(.65); }
+  29% { opacity: .72; }
+  100% { opacity: 0; transform: translate(var(--drift), -112px) scale(.34); }
+}
+
+@media (max-width: 470px) {
+  .vie-exhibit-dock { grid-template-columns: minmax(0, 1fr); }
+  .vie-exhibit-actions button { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vie-exhibit *, .vie-exhibit *::before, .vie-exhibit *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .vie-exhibit-particles { display: none; }
+  .vie-exhibit-native-halo { background-image: url("./portraits-v1/halo-still.webp"); }
+}

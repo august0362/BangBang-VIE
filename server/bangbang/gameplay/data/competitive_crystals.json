@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "mode": "pvp_competitive",
+  "provisional": true,
+  "pricing_provisional": true,
+  "balance_status": "provisional_pre_calibration",
+  "notes": [
+    "Provisional M10A Phase 3 competitive crystal configuration. Attribute base Lv3 reference values and upgrade prices are configurable and NOT final calibrated balance values.",
+    "All 30 slots (10 Red, 10 Yellow, 10 Blue) and all 14 competitive crystal types are unlocked immediately at Lv1 in competitive mode.",
+    "Progression is reduced from 5 levels to 3 deterministic levels (Lv1=60%, Lv2=80%, Lv3=100% of configurable Lv3 reference values) with 0% failure and no gacha.",
+    "Legacy combined armor (attr_type=2) remains PvE-compatible in pve_progression mode and maps to Physical Armor (attr_type=6) during competitive migration."
+  ],
+  "slots": {
+    "total": 30,
+    "unlocked_immediately": true,
+    "colors": {
+      "2": { "key": "red", "name_en": "Red", "name_vi": "Đỏ", "count": 10 },
+      "3": { "key": "yellow", "name_en": "Yellow", "name_vi": "Vàng", "count": 10 },
+      "4": { "key": "blue", "name_en": "Blue", "name_vi": "Lam", "count": 10 }
+    }
+  },
+  "progression": {
+    "min_level": 1,
+    "max_level": 3,
+    "all_types_unlocked_at_level": 1,
+    "deterministic_upgrades": true,
+    "upgrade_failure_rate": 0,
+    "gacha_required": false,
+    "free_loadout_edit_outside_battle": true,
+    "freeze_loadout_on_match_start": true,
+    "level_scaling": {
+      "1": "0.6",
+      "2": "0.8",
+      "3": "1.0"
+    },
+    "upgrade_costs": {
+      "provisional": true,
+      "1_to_2": { "currency": "silver", "currency_index": 2, "amount": 20 },
+      "2_to_3": { "currency": "silver", "currency_index": 2, "amount": 50 }
+    }
+  },
+  "legacy_migration": {
+    "preserve_pve_data": true,
+    "level_map": {
+      "1": 1,
+      "2": 1,
+      "3": 2,
+      "4": 2,
+      "5": 3
+    },
+    "legacy_attr_2_target": "blue_phys_armor"
+  },
+  "global_caps": {
+    "cdr_cap": "0.45",
+    "min_cooldown_multiplier": "0.55",
+    "crit_chance_cap": "1.0",
+    "map_haste_buff_id": 30113,
+    "map_haste_cdr": "0.15"
+  },
+  "types": [
+    {
+      "id": "red_phys_atk",
+      "color": 2,
+      "color_key": "red",
+      "attr_type": 4,
+      "value_type": 1,
+      "base_lv3_value": "2.5",
+      "provisional": true,
+      "name_en": "Physical Attack",
+      "name_vi": "Tấn công vật lý",
+      "native_lv5_item_id": 5650101,
+      "legacy_item_ids": [5610101, 5620101, 5630101, 5640101, 5650101]
+    },
+    {
+      "id": "red_energy_atk",
+      "color": 2,
+      "color_key": "red",
+      "attr_type": 5,
+      "value_type": 1,
+      "base_lv3_value": "2.5",
+      "provisional": true,
+      "name_en": "Energy Attack",
+      "name_vi": "Tấn công năng lượng",
+      "native_lv5_item_id": 5650105,
+      "legacy_item_ids": [5610105, 5620105, 5630105, 5640105, 5650105]
+    },
+    {
+      "id": "red_hp_regen",
+      "color": 2,
+      "color_key": "red",
+      "attr_type": 26,
+      "value_type": 1,
+      "base_lv3_value": "5",
+      "provisional": true,
+      "name_en": "Health Regeneration (per 5s)",
+      "name_vi": "Hồi HP mỗi 5 giây",
+      "native_lv5_item_id": 5650103,
+      "legacy_item_ids": [5630103, 5640103, 5650103]
+    },
+    {
+      "id": "red_basic_lifesteal",
+      "color": 2,
+      "color_key": "red",
+      "attr_type": 28,
+      "value_type": 2,
+      "base_lv3_value": "0.01",
+      "provisional": true,
+      "name_en": "Basic Attack Lifesteal",
+      "name_vi": "Hút máu đánh thường",
+      "native_lv5_item_id": 5650208,
+      "legacy_item_ids": [5630208, 5640208, 5650208]
+    },
+    {
+      "id": "red_skill_lifesteal",
+      "color": 2,
+      "color_key": "red",
+      "attr_type": 29,
+      "value_type": 2,
+      "base_lv3_value": "0.01",
+      "provisional": true,
+      "name_en": "Skill Lifesteal",
+      "name_vi": "Hút máu kỹ năng",
+      "native_lv5_item_id": 5650104,
+      "legacy_item_ids": [5630104, 5640104, 5650104]
+    },
+    {
+      "id": "yellow_max_hp",
+      "color": 3,
+      "color_key": "yellow",
+      "attr_type": 12,
+      "value_type": 1,
+      "base_lv3_value": "30",
+      "provisional": true,
+      "name_en": "Maximum HP",
+      "name_vi": "HP tối đa",
+      "native_lv5_item_id": 5650309,
+      "legacy_item_ids": [5610309, 5620309, 5630309, 5640309, 5650309]
+    },
+    {
+      "id": "yellow_phys_pen",
+      "color": 3,
+      "color_key": "yellow",
+      "attr_type": 8,
+      "value_type": 1,
+      "base_lv3_value": "1.5",
+      "provisional": true,
+      "name_en": "Physical Penetration",
+      "name_vi": "Xuyên giáp vật lý",
+      "native_lv5_item_id": 5650310,
+      "legacy_item_ids": [5620310, 5630310, 5640310, 5650310]
+    },
+    {
+      "id": "yellow_energy_pen",
+      "color": 3,
+      "color_key": "yellow",
+      "attr_type": 9,
+      "value_type": 1,
+      "base_lv3_value": "1.5",
+      "provisional": true,
+      "name_en": "Energy Penetration",
+      "name_vi": "Xuyên giáp năng lượng",
+      "native_lv5_item_id": 5650312,
+      "legacy_item_ids": [5620312, 5630312, 5640312, 5650312]
+    },
+    {
+      "id": "yellow_crit_chance",
+      "color": 3,
+      "color_key": "yellow",
+      "attr_type": 27,
+      "value_type": 2,
+      "base_lv3_value": "0.01",
+      "provisional": true,
+      "name_en": "Critical Chance",
+      "name_vi": "Tỷ lệ bạo kích",
+      "native_lv5_item_id": 5650311,
+      "legacy_item_ids": [5630311, 5640311, 5650311]
+    },
+    {
+      "id": "blue_phys_armor",
+      "color": 4,
+      "color_key": "blue",
+      "attr_type": 6,
+      "value_type": 1,
+      "base_lv3_value": "3",
+      "provisional": true,
+      "name_en": "Physical Armor",
+      "name_vi": "Giáp vật lý",
+      "native_lv5_item_id": 5650205,
+      "legacy_item_ids": [5610205, 5620205, 5630205, 5640205, 5650205]
+    },
+    {
+      "id": "blue_energy_armor",
+      "color": 4,
+      "color_key": "blue",
+      "attr_type": 7,
+      "value_type": 1,
+      "base_lv3_value": "3",
+      "provisional": true,
+      "name_en": "Energy Armor",
+      "name_vi": "Giáp năng lượng",
+      "native_lv5_item_id": 5650209,
+      "legacy_item_ids": [5650209]
+    },
+    {
+      "id": "blue_move_speed",
+      "color": 4,
+      "color_key": "blue",
+      "attr_type": 11,
+      "value_type": 2,
+      "base_lv3_value": "0.01",
+      "provisional": true,
+      "name_en": "Movement Speed",
+      "name_vi": "Tốc độ di chuyển",
+      "native_lv5_item_id": 5650102,
+      "legacy_item_ids": [5630102, 5640102, 5650102]
+    },
+    {
+      "id": "blue_attack_speed",
+      "color": 4,
+      "color_key": "blue",
+      "attr_type": 10,
+      "value_type": 2,
+      "base_lv3_value": "0.01",
+      "provisional": true,
+      "name_en": "Attack Speed",
+      "name_vi": "Tốc độ bắn",
+      "native_lv5_item_id": 5650206,
+      "legacy_item_ids": [5620102, 5620206, 5630206, 5640206, 5650206]
+    },
+    {
+      "id": "blue_cdr",
+      "color": 4,
+      "color_key": "blue",
+      "attr_type": 16,
+      "value_type": 2,
+      "base_lv3_value": "-0.01",
+      "provisional": true,
+      "name_en": "Cooldown Reduction",
+      "name_vi": "Giảm hồi chiêu kỹ năng",
+      "native_lv5_item_id": 5650207,
+      "legacy_item_ids": [5620207, 5630207, 5640207, 5650207]
+    }
+  ]
+}

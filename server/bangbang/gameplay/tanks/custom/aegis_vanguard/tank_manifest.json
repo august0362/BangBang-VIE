@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "slug": "aegis_vanguard",
+  "tankId": 10000991,
+  "name": "Aegis Vanguard",
+  "origin": "original",
+  "modulePath": "bangbang.gameplay.tanks.custom.aegis_vanguard.actions",
+  "className": "AegisVanguardActions",
+  "role": "frontline",
+  "loadoutRole": "frontline",
+  "school": "physical",
+  "defaultExternalId": 951000,
+  "cosmeticExternals": [
+    951000
+  ],
+  "selectable": true,
+  "botCompatible": true,
+  "acquirable": false,
+  "devOnly": true,
+  "borrowableE": true,
+  "basicSkillId": 951010,
+  "skillSelectionTypes": {
+    "951010": 1,
+    "951011": 1,
+    "951012": 1,
+    "951013": 1,
+    "951014": 1
+  },
+  "stunSkillIds": [],
+  "assets": {
+    "body": "assets/body.png",
+    "cannon": "assets/cannon.png",
+    "portrait": "assets/portrait.png",
+    "micro": "assets/micro.png",
+    "skill_basic": "assets/skill_basic.png",
+    "skill_e": "assets/skill_e.png",
+    "skill_r": "assets/skill_r.png",
+    "skill_space": "assets/skill_space.png",
+    "skill_passive": "assets/skill_passive.png",
+    "bullet": "assets/bullet.png",
+    "explode": "assets/explode.png",
+    "fire": "assets/fire.wav",
+    "hit": "assets/hit.wav"
+  },
+  "templates": {
+    "TankBaseTemplate_table.xml": [
+      {
+        "nTankId": "10000991",
+        "szName": "Aegis Vanguard",
+        "szMicroHead": "aegis_vanguard_micro.png",
+        "nClassification": "3",
+        "nType": "1",
+        "nPosition": "3",
+        "nBullet": "951010",
+        "nBulletFlag": "296",
+        "nSkill1": "951011",
+        "nSkill2": "951012",
+        "nSkill3": "951013",
+        "nSkill4": "951014",
+        "nSkill5": "",
+        "nLvLimit": "6",
+        "nTankMinLv": "1",
+        "szDescription": "frontline (physical)",
+        "szDesc": "Original M11 custom tank package: Aegis Vanguard",
+        "szTips": "Uses ComposableTankActions primitives with custom Python passives."
+      }
+    ],
+    "TankUpTemplate_table.xml": [
+      {
+        "nTankId": "10000991",
+        "nLevel": "1",
+        "iHp": "2780",
+        "iAttack": "236",
+        "iEgAtk": "138",
+        "iArmor": "124",
+        "iEgArmor": "124",
+        "iCentesis": "14",
+        "iEgCtsis": "14",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951000",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000991",
+        "nLevel": "2",
+        "iHp": "2960",
+        "iAttack": "252",
+        "iEgAtk": "156",
+        "iArmor": "133",
+        "iEgArmor": "133",
+        "iCentesis": "16",
+        "iEgCtsis": "16",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951000",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000991",
+        "nLevel": "3",
+        "iHp": "3140",
+        "iAttack": "268",
+        "iEgAtk": "174",
+        "iArmor": "142",
+        "iEgArmor": "142",
+        "iCentesis": "18",
+        "iEgCtsis": "18",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951000",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000991",
+        "nLevel": "4",
+        "iHp": "3320",
+        "iAttack": "284",
+        "iEgAtk": "192",
+        "iArmor": "151",
+        "iEgArmor": "151",
+        "iCentesis": "20",
+        "iEgCtsis": "20",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951000",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000991",
+        "nLevel": "5",
+        "iHp": "3500",
+        "iAttack": "300",
+        "iEgAtk": "210",
+        "iArmor": "160",
+        "iEgArmor": "160",
+        "iCentesis": "22",
+        "iEgCtsis": "22",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951000",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      },
+      {
+        "nTankId": "10000991",
+        "nLevel": "6",
+        "iHp": "3680",
+        "iAttack": "316",
+        "iEgAtk": "228",
+        "iArmor": "169",
+        "iEgArmor": "169",
+        "iCentesis": "24",
+        "iEgCtsis": "24",
+        "iSpeed": "172",
+        "iFireInterv": "500",
+        "nFireRange": "560",
+        "nExternal": "951000",
+        "iMp": "100",
+        "iMpRecInterv": "1000",
+        "iMpRecover": "8",
+        "nEnterSkill": "150"
+      }
+    ],
+    "SkillTemplate_table.xml": [
+      {
+        "nId": "951010",
+        "szName": "Aegis Vanguard Shot",
+        "nType": "1",
+        "nProperty": "1",
+        "iSType": "1",
+        "iRange": "580",
+        "iFlyRange": "580",
+        "iLifeTime": "520",
+        "iWidth": "44",
+        "iBulletEffectId": "951035",
+        "szDesc": "Basic projectile attack."
+      },
+      {
+        "nId": "951011",
+        "szName": "Aegis Vanguard E",
+        "nType": "2",
+        "nProperty": "2",
+        "iSType": "1",
+        "iRange": "640",
+        "iFlyRange": "640",
+        "iLifeTime": "560",
+        "iWidth": "52",
+        "iCoolTime": "6000",
+        "iMpCost": "15",
+        "iBulletEffectId": "951036",
+        "szDesc": "Reusable projectile burst."
+      },
+      {
+        "nId": "951012",
+        "szName": "Aegis Vanguard R",
+        "nType": "2",
+        "nProperty": "2",
+        "iSType": "1",
+        "iRange": "240",
+        "iCoolTime": "8000",
+        "iMpCost": "20",
+        "szDesc": "Tactical mobility ability."
+      },
+      {
+        "nId": "951013",
+        "szName": "Aegis Vanguard Ultimate",
+        "nType": "3",
+        "nProperty": "2",
+        "iSType": "1",
+        "iRange": "420",
+        "iCoolTime": "16000",
+        "iMpCost": "30",
+        "szDesc": "High-impact signature ultimate."
+      },
+      {
+        "nId": "951014",
+        "szName": "Aegis Vanguard Passive",
+        "nType": "4",
+        "nProperty": "3",
+        "iSType": "0",
+        "szDesc": "Custom combat passive hook."
+      }
+    ],
+    "BuffTemplate_table.xml": [
+      {
+        "nBuffId": "951020",
+        "szBuffName": "Aegis Vanguard Mark",
+        "nEffectType": "201",
+        "nTypeParam": "11",
+        "fEffectValA": "-0.20",
+        "iPersistTime": "2500",
+        "iStackCount": "1",
+        "iAspect": "-1",
+        "isShow": "1",
+        "szBuffDesc": "Slows target movement speed by 20%."
+      },
+      {
+        "nBuffId": "951021",
+        "szBuffName": "Aegis Vanguard Ward",
+        "nEffectType": "0",
+        "iPersistTime": "3000",
+        "iStackCount": "1",
+        "iAspect": "1",
+        "isShow": "1",
+        "szBuffDesc": "Protective energy barrier."
+      }
+    ],
+    "BulletExhibit_table.xml": [
+      {
+        "nBulletId": "951035",
+        "nBulletImageFrame": "1",
+        "nBulletRefreshFrame": "1",
+        "nExplodeTotalFrame": "2",
+        "nExplodeRefreshFrame": "2",
+        "iExplodeCenterX": "32",
+        "iExplodeCenterY": "32",
+        "nEffectLayer": "2"
+      },
+      {
+        "nBulletId": "951036",
+        "nBulletImageFrame": "1",
+        "nBulletRefreshFrame": "1",
+        "nExplodeTotalFrame": "2",
+        "nExplodeRefreshFrame": "2",
+        "iExplodeCenterX": "32",
+        "iExplodeCenterY": "32",
+        "nEffectLayer": "2",
+        "iIsNeedDirection": "1",
+        "iIsSkill": "1"
+      }
+    ],
+    "TankExternalTemplate_table.xml": [
+      {
+        "nId": "951000",
+        "nBodyId": "951001",
+        "nCrenelId": "951002",
+        "deadFlyRange": "48",
+        "nSortWeight": "3",
+        "iReuseA": "951035"
+      }
+    ],
+    "CrystalTankRmdTemplate_table.xml": [
+      {
+        "nTankId": "10000991",
+        "nCrystalLevel": "1",
+        "szRmdCrystal": "5610101|5610201|5610301"
+      }
+    ],
+    "ItemTemplate_table.xml": [
+      {
+        "nItemId": "951040",
+        "szItemName": "Aegis Vanguard Emblem",
+        "nContType": "3",
+        "nAutoUse": "0"
+      }
+    ]
+  }
+}

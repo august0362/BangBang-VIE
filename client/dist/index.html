@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Bang Bang VIE</title>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <meta name="bb-runtime-build" content="m81346-vie-room-list-c1a8e333eed1">
+
+  <script type="importmap">{"imports":{"./bundles/visual_fixes-xfc1e17a3637.js":"./bundles/visual_fixes-xa463159c3ad.js?v=optimus-aim-1","./bundles/main-x58b23dec645.js":"./bundles/main-8dbfca2011e2.js?v=selection-tank-sizes-3","./bundles/ui_asset_registry-xaea911b380b.js":"./bundles/ui_asset_registry-1968c1514053.js?v=pikachu-garage-1","./bundles/battle-motion-3d4c32b92c35.js":"./bundles/battle-motion-2bd5b85ee3ee.js","./bundles/battle_view-x7892ef35bfb.js":"./bundles/battle_view-x7b92c35d017.js?v=battle-insights-1"}}</script>
+  <script src="./entry/asset-readiness.js?v=4"></script>
+  <script type="module" crossorigin src="./bundles/main-8dbfca2011e2.js?v=selection-tank-sizes-3"></script>
+  <link rel="modulepreload" crossorigin href="./bundles/ui_asset_registry-1968c1514053.js?v=pikachu-garage-1">
+  <link rel="stylesheet" crossorigin href="./bundles/main-D5bKcn0c.css?v=buff-hud-1">
+  <link rel="stylesheet" href="./bundles/prebattle-a09f0d4b23e8.css">
+ <link rel="stylesheet" href="./bundles/battle_insights.css?v=kda-recap-1">
+  <link rel="preload" as="image" href="./entry/garage-stage.webp">
+  <link rel="stylesheet" href="./entry/login.css?v=4">
+  <link rel="stylesheet" href="./entry/play-actions.css?v=2">
+  <link rel="stylesheet" href="./entry/showcase.css?v=1">
+  <link rel="stylesheet" href="./entry/offline.css?v=1">
+  <script type="module" src="./entry/login.js?v=3"></script>
+  <script type="module" src="./entry/play-actions.js?v=2"></script>
+  <script type="module" src="./entry/account-entry.js?v=1"></script>
+  <script type="module" src="./entry/server-status.js?v=3"></script>
+</head>
+<body>
+  <template id="vie-entry-hero">
+    <section class="vie-entry-hero" aria-label="Bang Bang VIE">
+      <div class="vie-entry-wordmark" aria-hidden="true">Bang Bang<span>VIE</span></div>
+      <vie-tank-showcase autoplay></vie-tank-showcase>
+    </section>
+  </template>
+  <div id="m8-shell"></div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">BB</span><div><h1>BANG BANG <span>HTML5</span></h1><p>Client mới · Server hiện hành</p></div></div>
+      <span class="milestone">M7 · Bản đồ Robo</span>
+    </header>
+    <main>
+      <section class="connection panel" aria-labelledby="connection-title">
+        <div class="section-heading"><div><p class="eyebrow">PHIÊN KẾT NỐI</p><h2 id="connection-title">Vào sảnh Bang Bang</h2></div><span id="status-badge" class="badge">Chưa kết nối</span></div>
+        <p id="status-message" role="status" aria-live="polite">Đăng nhập để kết nối sảnh.</p>
+        <p id="maintenance-banner" class="error-message" role="alert" hidden></p>
+        <ol class="stages" aria-label="Các bước kết nối">
+          <li data-stage="web"><span>1</span>Phiên web</li><li data-stage="auth"><span>2</span>Đăng nhập</li><li data-stage="gate"><span>3</span>Nhân vật</li><li data-stage="lobby"><span>4</span>Dữ liệu sảnh</li>
+        </ol>
+        <form id="login-form" autocomplete="off">
+          <label id="access-key-field" hidden>Mã truy cập<input id="access-key" name="accessKey" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Mã do quản trị cấp"></label>
+          <label>Tài khoản<input id="username" name="username" type="text" minlength="3" maxlength="32" autocomplete="username" required placeholder="Nhập tài khoản"></label>
+          <label id="password-field">Mật khẩu<input id="password" name="password" type="password" minlength="6" autocomplete="current-password" required placeholder="Mật khẩu tài khoản"></label>
+          <button id="login" type="submit" class="primary">Đăng nhập & vào sảnh</button>
+        </form>
+        <div class="actions"><button id="reconnect" type="button" disabled>Kết nối lại</button><button id="disconnect" type="button" disabled>Ngắt kết nối</button><button id="logout" type="button" disabled>Đăng xuất</button></div>
+        <p class="note">Dùng tài khoản trên bản server test. Phiên web, nhân vật và kho tank được xác nhận bởi server hiện hành.</p>
+      </section>
+
+      <section class="match panel" aria-labelledby="match-title">
+        <div class="section-heading"><div><p class="eyebrow">PHÒNG BOT</p><h2 id="match-title">Chuẩn bị trận đấu</h2></div><span id="play-badge" class="badge">Sảnh</span></div>
+        <p id="play-message" role="status" aria-live="polite">Chọn thiết lập bot và vào phòng.</p>
+        <p id="play-error" class="error-message" role="alert" hidden></p>
+        <div id="hall-panel">
+          <form id="bot-form" class="bot-form">
+            <label>Bản đồ<select id="bot-mode"><option value="pk_robo">PK · Robo</option><option value="test_desert">Sân tập sa mạc</option><option value="pk_cow">PK · Dắt bò</option></select></label>
+            <label>Bot cùng đội<select id="bot-allies"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+            <label>Bot đối thủ<select id="bot-enemies"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
+            <label>Cấp bot<select id="bot-level"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label>
+            <label>Loại bot cùng đội<select id="bot-ai"><option value="legacy">Bot gốc</option><option value="elite_v1">ProV3</option></select></label>
+            <label>Loại bot đối thủ<select id="bot-ai-enemies"><option value="legacy">Bot gốc</option><option value="elite_v1">ProV3</option></select></label>
+            <label>Guild bot: 1 chủ động + 4 bị động<select id="bot-guild"><option value="0">Không</option><option value="1">Cấp tối đa</option></select></label>
+            <label>Ngọc bot<select id="bot-crystals"><option value="0">Không</option><option value="1">30 ngọc đề cử Lv5</option></select></label>
+            <label>Quân hàm bot<select id="bot-military"><option value="0">Không</option><option value="1">Cấp tối đa</option></select></label>
+            <button id="save-bots" type="submit">Lưu thiết lập</button>
+          </form>
+          <p id="bot-summary" class="subtle">Thiết lập hiện hành sẽ được tải sau khi đăng nhập.</p>
+          <p class="subtle">Rank tự chọn theo bậc người chơi khi tìm trận: Kim Cương trở lên dùng Bot V3, dưới Kim Cương dùng Bot gốc. Lựa chọn ở trên chỉ áp dụng cho PK không rank.</p>
+          <div class="actions"><button id="preset-3v3" type="button">Chọn 3v3 · Robo · Bot cấp 5</button><span class="subtle">Bạn cùng 2 bot đối đầu 3 bot; loại tank do server chọn.</span></div>
+          <div class="actions"><button id="create-room" class="primary" type="button">Tạo phòng bot</button><button id="refresh-hall" type="button">Tải lại phòng</button></div>
+          <ul id="hall-rooms" class="hall-list" aria-label="Phòng do server trả về"></ul>
+        </div>
+        <div id="room-panel" hidden>
+          <div class="map-strip"><img id="map-preview" alt="Ảnh xem trước bản đồ gốc" hidden><div><h3 id="room-title">Phòng bot</h3><p id="room-map" class="subtle"></p></div></div>
+          <div class="table-wrap roster-wrap"><table><thead><tr><th>Đội</th><th>Người chơi / bot</th><th>Tank</th><th>Trạng thái</th></tr></thead><tbody id="room-roster"></tbody></table></div>
+          <div id="room-actions" class="actions"><button id="room-ready" type="button">Sẵn sàng</button><button id="start-match" class="primary" type="button">Bắt đầu chọn tank</button></div>
+          <div id="selection-panel" class="selection-panel" hidden>
+            <div><h3>Chọn tank cho trận</h3><p class="subtle">Chọn trong Garage bên dưới. Tank chủ chiến được giữ nguyên.</p></div>
+            <strong id="selection-countdown" aria-label="Thời gian chọn tank còn lại">60</strong>
+            <p id="selection-current"></p>
+            <div class="actions"><button id="confirm-tank" class="primary" type="button">Chốt tank & vào scene</button><button id="cancel-selection" type="button">Hủy & về sảnh</button></div>
+          </div>
+          <div id="scene-panel" class="scene-panel" hidden>
+            <h3 id="scene-status">Đang nhận scene…</h3>
+            <p id="scene-summary" class="subtle"></p>
+            <div id="battle-panel" hidden>
+              <div class="battle-toolbar">
+                <div class="battle-score"><span id="score-blue">—</span><span>:</span><span id="score-red">—</span><time id="battle-clock">—:—</time></div>
+                <div class="battle-options"><button id="battle-sound" type="button" aria-pressed="false">Bật âm thanh</button><button id="battle-fullscreen" type="button">Toàn màn hình</button><button id="battle-surrender" type="button" hidden>Đầu hàng</button><label>Góc nhìn <select id="battle-zoom"><option value="0.75">Rộng</option><option value="1" selected>Gốc</option><option value="1.25">Gần</option></select></label></div>
+              </div>
+              <div id="battle-stage" class="battle-stage">
+                <canvas id="battle-canvas" tabindex="0" aria-label="Trận Bang Bang. WASD hoặc phím mũi tên để đi, chuột để ngắm và bắn, E, R, Space để dùng kỹ năng."></canvas>
+                <canvas id="battle-overlay" aria-hidden="true"></canvas>
+                <div id="robo-hud-host" hidden></div>
+                <button id="robo-exit" class="m8-button" type="button" hidden data-testid="battle-lobby-fallback" style="position:absolute;right:8px;top:8px;z-index:5">Sảnh</button>
+                <div id="battle-map-pings" class="battle-map-pings" hidden>
+                  <div class="map-ping-world" aria-hidden="true"></div>
+                  <div class="map-ping-mini">
+                    <div class="map-ping-markers" aria-hidden="true"></div>
+                    <button class="minimap-pan" type="button" title="Bấm hoặc kéo để di chuyển góc nhìn" aria-label="Di chuyển góc nhìn trên bản đồ nhỏ"></button>
+                    <button class="map-ping-target" type="button" aria-label="Chọn điểm trên bản đồ nhỏ. Nhấn Enter để ping vị trí của bạn." hidden><span>Chọn điểm trên bản đồ</span></button>
+                    <div class="map-ping-controls">
+                      <button class="minimap-follow" type="button" hidden>Về xe</button>
+                      <button class="map-ping-toggle" type="button" aria-expanded="false" aria-controls="map-ping-choices">Ping</button>
+                      <div id="map-ping-choices" class="map-ping-choices" aria-label="Ping chiến thuật" role="group" hidden></div>
+                    </div>
+                  </div>
+                </div>
+                <section id="robo-settings" class="robo-settings" aria-label="Cài đặt trận đấu" hidden>
+                  <h3>Cài đặt trận đấu</h3>
+                  <button id="robo-sound" type="button">Bật âm thanh</button>
+                  <button id="robo-fullscreen" type="button">Toàn màn hình</button>
+                  <label>Đồ họa <select id="robo-renderer"><option value="auto">Tự động · ưu tiên GPU</option><option value="canvas">Tương thích</option></select></label>
+                  <button id="robo-renderer-apply" type="button">Áp dụng & kết nối lại</button>
+                  <button id="robo-settings-close" type="button">Tiếp tục</button>
+                  <button id="robo-surrender" type="button" hidden>Đầu hàng</button>
+                  
+                </section>
+                <div id="battle-surrender-modal" class="robo-settings battle-surrender-modal" role="dialog" aria-modal="true" aria-labelledby="surrender-modal-title" hidden>
+                  <h3 id="surrender-modal-title">Xác nhận đầu hàng</h3>
+                  <p id="battle-surrender-desc" class="subtle">Bạn muốn đầu hàng trận đấu này? Với trận nhiều người, đồng đội cần bỏ phiếu đạt đa số để kết thúc trận.</p>
+                  <div class="actions">
+                    <button id="battle-surrender-cancel" data-testid="m122-surrender-cancel" type="button">Hủy</button>
+                    <button id="battle-surrender-confirm" data-testid="m122-surrender-confirm" class="primary" type="button">Xác nhận đầu hàng</button>
+                  </div>
+                </div>
+                <div id="battle-loading" class="battle-center" role="status">Đang tải bản đồ và tank…</div>
+                <div id="battle-paused" class="battle-center" hidden>Đã tạm ngừng điều khiển. Bấm vào bản đồ để tiếp tục.</div>
+                <div id="battle-result" class="battle-result" hidden>
+                  <p class="eyebrow">TRẬN ĐẤU ĐÃ KẾT THÚC</p><h3 id="result-title"></h3><p id="result-summary"></p>
+                  <div class="table-wrap"><table><thead><tr><th>Đội</th><th>Người chơi / bot</th><th>Hạ tank</th><th>Chết</th><th>Hỗ trợ</th></tr></thead><tbody id="result-actors"></tbody></table></div>
+                  <button id="close-result" class="primary" type="button">Về sảnh</button>
+                </div>
+              </div>
+              <section class="battle-team" aria-labelledby="battle-team-title">
+                <div class="team-toolbar"><h4 id="battle-team-title">Đội của bạn <span id="battle-team-count"></span></h4><button id="spectate-next" type="button" hidden>Theo dõi đồng đội tiếp</button></div>
+                <div id="battle-team-roster" class="team-roster"></div>
+                <p id="spectate-status" class="subtle">HP, MP, khiên và hồi Space riêng của từng tank.</p>
+              </section>
+              <div class="battle-hud">
+                <div class="self-vitals"><strong id="battle-tank-name">Tank của bạn</strong><div class="vital hp"><div id="battle-hp-fill"></div><span id="battle-hp">— / — HP</span></div><div class="vital mp"><div id="battle-mp-fill"></div><span id="battle-mp">— / — MP</span></div><p id="battle-self-status"></p></div>
+                <div class="skill-bar" aria-label="Kỹ năng của tank">
+                  <button class="skill-slot" id="skill-e" data-skill-slot="1" type="button"><kbd>E</kbd><span class="skill-name">Kỹ năng E</span><strong class="skill-timer">—</strong><small class="skill-charge"></small></button>
+                  <button class="skill-slot" id="skill-r" data-skill-slot="10" type="button"><kbd>R</kbd><span class="skill-name">Kỹ năng R</span><strong class="skill-timer">—</strong><small class="skill-charge"></small></button>
+                  <button class="skill-slot" id="skill-space" data-skill-slot="2" type="button"><kbd>Space</kbd><span class="skill-name">Tuyệt kỹ</span><strong class="skill-timer">—</strong><small class="skill-charge"></small></button>
+                </div>
+                <div class="battle-target"><span>Mục tiêu</span><strong id="battle-target-name">Trỏ chuột để chọn mục tiêu</strong><p id="battle-target-hp">Giữ Shift khi dùng kỹ năng hỗ trợ để chọn bản thân.</p><p id="battle-kda">0 / 0 / 0</p></div>
+              </div>
+              <p id="battle-input-message" class="input-message" role="status">Bấm vào bản đồ để điều khiển.</p>
+              <p class="battle-controls"><kbd>W A S D</kbd> / phím mũi tên: di chuyển · Chuột trái: bắn · <kbd>E</kbd>, <kbd>R</kbd>, <kbd>Space</kbd>: kỹ năng của tank · Giữ <kbd>Shift</kbd> để tự dùng kỹ năng hỗ trợ khi được phép · <kbd>Esc</kbd>: nhả điều khiển</p>
+              <p id="battle-asset-status" class="subtle"></p>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Đội</th><th>Tank xuất hiện</th><th>Tọa độ ban đầu</th><th>HP / MP ban đầu</th></tr></thead><tbody id="scene-actors"></tbody></table></div>
+            <p id="battle-scope" class="note">Robo dùng giao diện trận theo client gốc. Chọn tank đang sở hữu, dùng E, R, Space theo kỹ năng hiện tại. Server quyết định chiến đấu và bot.</p>
+          </div>
+          <div class="actions"><button id="leave-room" type="button">Rời phòng & về sảnh</button></div>
+        </div>
+      </section>
+
+      <section class="lobby panel" aria-labelledby="lobby-title">
+        <div class="section-heading"><div><p class="eyebrow">DỮ LIỆU TỪ SERVER</p><h2 id="lobby-title">Sảnh của bạn</h2></div><span id="chat-status" class="subtle">Chưa kết nối CHAT</span></div>
+        <div class="stats">
+          <div><span>Nhân vật</span><strong id="character-name">—</strong></div><div><span>Cấp nhân vật</span><strong id="character-level">—</strong></div><div><span>Tank sở hữu</span><strong id="tank-count">0</strong></div><div><span>Độ trễ kết nối</span><strong id="latency">—</strong></div>
+        </div>
+        <div class="garage-header"><h3>Garage</h3><label class="search-label"><span class="sr-only">Tìm tank</span><input id="tank-search" type="search" placeholder="Tìm tank trong kho…"></label></div>
+        <p id="garage-empty" class="empty">Danh sách tank sẽ xuất hiện sau khi server xác nhận nhân vật và gửi kho.</p>
+        <ul id="tank-list" class="tank-grid" aria-label="Tank đang sở hữu"></ul>
+        <div id="inventory-summary" class="inventory-summary"></div>
+      </section>
+
+      <details class="diagnostics panel">
+        <summary>Chi tiết kết nối <span id="packet-summary">0 gói</span></summary>
+        <p>Chỉ hiển thị loại và kích thước gói. Token đăng nhập và nội dung gói thô không được ghi tại đây.</p>
+        <p id="identity-summary" class="subtle">Chưa có nhân vật được server xác nhận.</p>
+        <div class="table-wrap"><table><thead><tr><th>Kênh</th><th>Gói server</th><th>Kiểu dữ liệu</th><th>Bytes</th></tr></thead><tbody id="packet-log"></tbody></table></div>
+      </details>
+    </main>
+    <footer>HTML5 M7 · Robo · Server Python + SQLite quyết định trạng thái trận đấu và bot.</footer>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "version": "balance_v1",
+  "destructible_drop_chance": 0.30,
+  "supply_drop_interval_ms": 60000,
+  "supply_drop_warning_ms": 5000,
+  "pickup_expiry_ms": 30000,
+  "warning_notice_template": "Tiếp tế sắp rơi sau 5 giây! [{x},{y}]",
+  "competitive_pickups": [105, 106, 412, 413, 414, 417, 418, 494, 495, 496],
+  "legacy_pickups": [105, 106, 412, 413, 414, 417, 418],
+  "base_map_exp_pickup": 30110,
+  "effects": {
+    "412": {"code": "health", "heal_max_hp_ratio": "0.10"},
+    "413": {"code": "bullet_protection", "buff_id": 30101, "hits": 3, "basic_dr_ratio": "0.80"},
+    "414": {"code": "red_star", "buff_ids": [30102, 30108, 30109], "preserved": true},
+    "417": {"code": "stealth", "buff_id": 30105, "duration_ms": 10000, "preserved": true},
+    "418": {"code": "movement", "buff_id": 30106, "duration_ms": 10000, "legacy_duration_ms": 30000, "speed_bonus_ratio": "0.25"},
+    "106": {"code": "sequential_ammo", "buff_id": 204, "attacks": 10, "duration_ms": 20000, "extra_shots": 1, "extra_damage_scale": "0.50", "extra_procs": false},
+    "105": {"code": "spread_ammo", "buff_id": 203, "attacks": 10, "duration_ms": 20000, "extra_shots": 2, "extra_damage_scale": "0.60", "extra_procs": false},
+    "30110": {"code": "battle_exp", "exp": 150},
+    "494": {"code": "fury", "name_vi": "Cuồng Nộ", "name_en": "Fury", "buff_id": 30111, "duration_ms": 8000, "outgoing_damage_bonus": "0.15"},
+    "495": {"code": "protection", "name_vi": "Hộ Thể", "name_en": "Protection", "buff_id": 30112, "duration_ms": 8000, "incoming_dr_ratio": "0.20"},
+    "496": {"code": "haste", "name_vi": "Gia Tốc", "name_en": "Haste", "buff_id": 30113, "duration_ms": 10000, "cdr_ratio": "0.15"}
+  },
+  "fair_air_drops": {
+    "14": [[1284, 636], [1404, 924], [1548, 1284], [1644, 1524]],
+    "21": [[1356, 228], [804, 1212], [1212, 492], [948, 948]],
+    "35": [[1188, 1200], [684, 720], [1692, 1680]]
+  },
+  "template_overlays": {
+    "SceneItem_Templet.xml": [
+      {"nItemId": "494", "szCoverEnemySwf": "buff_fx.swf", "szCoverMp3": "bullet/chuxiandaoju.mp3", "szCoverNeutralSwf": "buff_fx.swf", "szCoverSwf": "buff_fx.swf", "szFileName": "pickup_fury.png"},
+      {"nItemId": "495", "szCoverEnemySwf": "buff_fx.swf", "szCoverMp3": "bullet/chuxiandaoju.mp3", "szCoverNeutralSwf": "buff_fx.swf", "szCoverSwf": "buff_fx.swf", "szFileName": "pickup_protection.png"},
+      {"nItemId": "496", "szCoverEnemySwf": "buff_fx.swf", "szCoverMp3": "bullet/chuxiandaoju.mp3", "szCoverNeutralSwf": "buff_fx.swf", "szCoverSwf": "buff_fx.swf", "szFileName": "pickup_haste.png"}
+    ],
+    "PropsTemplate_table.xml": [
+      {"nTemplateId": "494", "szName": "Cuồng Nộ", "nType": "3", "iLifeTime": "30000", "iSelectRange": "60", "isInheritOwner": "1", "nEnemyEffectId": "30111", "nTeamEffectId": "30111"},
+      {"nTemplateId": "495", "szName": "Hộ Thể", "nType": "3", "iLifeTime": "30000", "iSelectRange": "60", "isInheritOwner": "1", "nEnemyEffectId": "30112", "nTeamEffectId": "30112"},
+      {"nTemplateId": "496", "szName": "Gia Tốc", "nType": "3", "iLifeTime": "30000", "iSelectRange": "60", "isInheritOwner": "1", "nEnemyEffectId": "30113", "nTeamEffectId": "30113"}
+    ],
+    "BuffTemplate_table.xml": [
+      {"nBuffId": "30111", "szBuffName": "Cuồng Nộ", "nEffectType": "0", "iPersistTime": "8000", "iStackCount": "1", "iAspect": "1", "isShow": "1", "iUseNum": "-1", "szBuffIcon": "buff_fury.png", "szBuffDesc": "Tăng 15% sát thương gây ra trong 8 giây. Chết mất; nhặt lại làm mới thời gian, không cộng dồn."},
+      {"nBuffId": "30112", "szBuffName": "Hộ Thể", "nEffectType": "0", "iPersistTime": "8000", "iStackCount": "1", "iAspect": "1", "isShow": "1", "iUseNum": "-1", "szBuffIcon": "buff_protection.png", "szBuffDesc": "Giảm 20% sát thương nhận vào trong 8 giây (trong giới hạn giảm thương 80%). Chết mất; nhặt lại làm mới thời gian, không cộng dồn."},
+      {"nBuffId": "30113", "szBuffName": "Gia Tốc", "nEffectType": "0", "iPersistTime": "10000", "iStackCount": "1", "iAspect": "1", "isShow": "1", "iUseNum": "-1", "szBuffIcon": "buff_haste.png", "szBuffDesc": "Giảm 15% hồi chiêu kỹ năng trong 10 giây (tối đa 45% giảm hồi chiêu). Chết mất; nhặt lại làm mới thời gian, không cộng dồn."}
+    ]
+  }
+}
