@@ -1,0 +1,90 @@
+#!/bin/sh
+# Bang Bang VIE: tự cập nhật từ GitHub mỗi khi service game khởi động.
+# Chạy bằng root qua ExecStartPre=+ (xem 50-autoupdate.conf).
+# Không bao giờ chặn game khởi động: lỗi gì cũng ghi log rồi chạy bản hiện tại.
+#
+# Giữ nguyên trên server: data/, config/server_profile.json, server/native/*.so,
+# assets/, runtime/ và mọi file không có trong repo (không xoá file nào).
+set -u
+
+APP=/opt/bangbang-vie
+DEPLOY=$APP/.deploy
+SRC=$DEPLOY/src
+HOST_WWW=/srv/host-www            # /var/www/bangbang-vie của host (Incus disk device)
+BRANCH=${BB_UPDATE_BRANCH:-main}
+KEEP_BACKUPS=10
+export GIT_SSH_COMMAND="ssh -i /root/.ssh/bangbang_vie_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15"
+
+mkdir -p "$DEPLOY/backups"
+LOG=$DEPLOY/update.log
+log() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
+
+if [ "${BB_SKIP_UPDATE:-0}" = 1 ] || [ -e "$DEPLOY/disabled" ]; then
+  log "bỏ qua cập nhật (đã tắt)"; exit 0
+fi
+if [ ! -d "$SRC/.git" ]; then
+  log "chưa có $SRC, bỏ qua"; exit 0
+fi
+
+if ! timeout 120 git -C "$SRC" fetch -q --depth 1 origin "$BRANCH" >>"$LOG" 2>&1; then
+  log "không tải được GitHub, chạy bản hiện tại"; exit 0
+fi
+NEW=$(git -C "$SRC" rev-parse FETCH_HEAD)
+CUR=$(cat "$DEPLOY/deployed-commit" 2>/dev/null || echo none)
+if [ "$NEW" = "$CUR" ]; then
+  log "đã là bản mới nhất ($NEW)"; exit 0
+fi
+log "cập nhật $CUR -> $NEW"
+
+git -C "$SRC" reset -q --hard "$NEW" || { log "reset lỗi, giữ bản cũ"; exit 0; }
+git -C "$SRC" clean -qfdx
+
+STAMP=$(date +%Y%m%d-%H%M%S)
+# 1) Sao lưu database bằng API backup của SQLite (gồm cả trang WAL).
+if [ -f "$APP/data/bangbang.sqlite3" ]; then
+  if python3 -c "import sqlite3,sys;s=sqlite3.connect(sys.argv[1]);d=sqlite3.connect(sys.argv[2]);s.backup(d);d.close();s.close()" \
+      "$APP/data/bangbang.sqlite3" "$DEPLOY/backups/bangbang-$STAMP.sqlite3" >>"$LOG" 2>&1; then
+    log "đã backup database -> backups/bangbang-$STAMP.sqlite3"
+  else
+    log "backup database lỗi, huỷ cập nhật"; exit 0
+  fi
+fi
+# 2) Sao lưu code hiện tại để rollback.
+tar -C "$APP" -czf "$DEPLOY/backups/code-$STAMP.tgz" server client tools tests deployment config 2>>"$LOG" \
+  && echo "$CUR" > "$DEPLOY/backups/code-$STAMP.commit"
+# Giữ $KEEP_BACKUPS bản gần nhất mỗi loại.
+for pat in 'bangbang-*.sqlite3' 'code-*.tgz' 'code-*.commit'; do
+  ls -1t "$DEPLOY/backups"/$pat 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
+done
+
+# 3) Bundle/entry lên nginx của host TRƯỚC index.html (không xoá bản cũ: tab đang mở + rollback).
+if [ -d "$HOST_WWW/bundles" ]; then
+  rsync -rlt --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r "$SRC/client/dist/bundles/" "$HOST_WWW/bundles/" >>"$LOG" 2>&1 \
+    && rsync -rlt --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r "$SRC/client/dist/entry/" "$HOST_WWW/entry/" >>"$LOG" 2>&1 \
+    && cp -f "$SRC/client/dist/offline.html" "$HOST_WWW/offline.html" 2>>"$LOG" \
+    && log "đã chép bundles/entry lên nginx host" \
+    || log "CẢNH BÁO: chép lên nginx host lỗi"
+else
+  log "CẢNH BÁO: không thấy $HOST_WWW, bỏ qua bước nginx host"
+fi
+
+# 4) Code vào ứng dụng. Không --delete. Bỏ file chỉ dùng trên Windows/admin.
+if rsync -rlt --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
+    --exclude='.git' --exclude='/data/' --exclude='/assets/' --exclude='/runtime/' \
+    --exclude='/config/server_profile.json' --exclude='/config/admin_remote.json' \
+    --exclude='/server/admin_server.py' --exclude='/server/admin_buff_launcher.py' \
+    --exclude='/server/bangbang/network/admin_control_server.py' \
+    --exclude='/server/bangbang/network/admin_ssh.py' \
+    --exclude='/server/bangbang/application/admin_buff_launcher.py' \
+    --exclude='/client/admin/' --exclude='/tools/remote_admin.py' \
+    --exclude='*.bat' --exclude='/README_VIE.txt' --exclude='/.gitignore' --exclude='/.gitattributes' \
+    "$SRC/" "$APP/" >>"$LOG" 2>&1; then
+  echo "$NEW" > "$DEPLOY/deployed-commit"
+  log "xong, đang chạy $NEW"
+else
+  log "LỖI rsync code; xem log. Rollback: tar -xzf $DEPLOY/backups/code-$STAMP.tgz -C $APP"
+fi
+
+# 5) Tự cập nhật chính script này và drop-in systemd nếu repo có bản mới.
+install -m 0755 "$SRC/deployment/autoupdate/bangbang-vie-update" /usr/local/sbin/bangbang-vie-update 2>/dev/null || true
+exit 0
