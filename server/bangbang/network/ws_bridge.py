@@ -32,7 +32,7 @@ import time
 from http import HTTPStatus
 from urllib.parse import parse_qs, urlsplit
 from bangbang.network.battle_motion import MotionRelay
-from bangbang.network.combat_codecs import LONG_SAT_INPUTS, MAP_PING_REQUEST, read_map_ping
+from bangbang.network.combat_codecs import AUTO_BASIC_INPUT, LONG_SAT_INPUTS, MAP_PING_REQUEST, read_map_ping
 from bangbang.services import perf_metrics as perf
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -388,8 +388,11 @@ class NativeGuard:
             # cooldown are still checked by the authenticated native actor.
             if slot not in (0, 1, 2, 4, 10):
                 raise ValueError("C503 outside native tank/Guild inputs")
-            if extended_cast and (slot != 2 or body[13] not in LONG_SAT_INPUTS):
-                raise ValueError("C503 Long Sat input")
+            # Option byte: slot2 Long Sat input, or slot0 0x01 = auto-fire basic
+            # (visual_fixes autoFire; battle_runtime reads it as auto_basic).
+            if extended_cast and not ((slot == 2 and body[13] in LONG_SAT_INPUTS)
+                                      or (slot == 0 and body[13] == AUTO_BASIC_INPUT)):
+                raise ValueError("C503 option byte")
         else:
             scene, = struct.unpack_from("<I", body)
         if not scene:

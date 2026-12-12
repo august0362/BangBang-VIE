@@ -27,7 +27,9 @@ class IchigoActions(TankActions):
 
     def _cooldown(self,slot,changed=False):
         skill=self._skill(slot,self.clock())
-        body=props(skill,slot,self.e_count if slot==1 else -1,0 if skill==339306 else self.cooldowns[slot],self.e_next_charge if slot==1 else 0)
+        # Holding Kiem Ap: slot 0 shows ready, so a click is not held back by the gun's fire interval.
+        end=0 if skill in (339306,339121) else self.cooldowns[slot]
+        body=props(skill,slot,self.e_count if slot==1 else -1,end,self.e_next_charge if slot==1 else 0)
         return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
 
     def _resource(self,delta):
@@ -152,12 +154,12 @@ class IchigoActions(TankActions):
             pos=target.position_at(now)
             if not in_strip(pos,start,dest,408,72) or rect_contact(start,pos,self.arena.water_rects(now)) is not None:continue
             # User rule: the closer to the far edge, the higher the odds:
-            # crit 0->100% (x2 damage), stun 0->70% for 0.75 s.
+            # crit 0->100% (x2 damage), stun 0->70% for 0.75 s (Kiem Sieu Ap: 0->100%).
             edge=max(0,min(1,((pos[0]-start[0])*(dest[0]-start[0])+(pos[1]-start[1])*(dest[1]-start[1]))/span/408))
             crit=self.arena.rng.random()<edge
             hit,lost=self.damage(power*(crit_mult if crit else 1),now,target=target,basic=True,critical_display=crit)
             packets.extend(hit);landed|=lost
-            if target.alive and self.arena.rng.random()<edge*.7:packets.extend(self._buff(339122,now,target.id,duration=750))
+            if target.alive and self.arena.rng.random()<edge*(1 if sup else .7):packets.extend(self._buff(339122,now,target.id,duration=750))
             if target.buff_sources.get(339210)==self.id:packets.extend(target.remove_buff(339210,now))
             packets.extend(self._buff(339127,now,target.id))
         if landed:packets.extend(self.restore_hp(power*heal_mult,now)+self._resource(energy))
@@ -235,7 +237,10 @@ class IchigoActions(TankActions):
         skill=self._skill(slot,now)
         if slot!=2 or skill==339306:
             if self.blocked('attack',now) or self.skill_sealed(slot,now):return []
-        if skill!=339306 and self.cooldowns[slot]>now:return []
+        # User rule: a clicked Kiem Ap has priority: it ignores the fire interval (no gap between
+        # two held charges either). Charges (max 2) are the only limit.
+        kiem_click=slot==0 and skill==339121 and not self.auto_basic
+        if not kiem_click and skill!=339306 and self.cooldowns[slot]>now:return []
         if slot in (0,10) and start==dest or self.ready:return []
         target=self.arena.actors.get(target_id)
         if slot==1:
@@ -256,7 +261,7 @@ class IchigoActions(TankActions):
             # User rule: auto-fire never spends Kiem Ap; only a mouse click does.
             skill=339106 if self.has_buff(339308,now) else 339100
         if slot==0:
-            self.cooldowns[0]=now+self.fire_interval(now)
+            self.cooldowns[0]=now+self.fire_interval(now)  # Auto-fire waits a full interval after a slash too.
             packets=self._enhanced(start,dest,now) if skill==339121 else self.shoot(skill,start,dest,now,power,school='physical',basic=True)
         elif slot==1:
             return self._start_step(start,dest,target,now,power)
