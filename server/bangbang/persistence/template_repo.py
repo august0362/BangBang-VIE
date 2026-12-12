@@ -157,6 +157,10 @@ def preload():
 # (dispel, airborne checks, effect scans) reads every active buff's row, so a
 # missing row would raise inside a live battle tick and drop the player.
 EXTRA_BUFF_ROWS = {
+    # Ichigo Space 2. The kit applies one speed modifier across overlapping skills.
+    339348: {'nBuffId': '339348', 'nEffectType': '0', 'iPersistTime': '2000', 'iStackCount': '1', 'iAspect': '-1'},
+    # Ichigo post-Gai weakness. Damage and fire interval are scaled by IchigoActions.
+    339347: {'nBuffId': '339347', 'nEffectType': '0', 'iPersistTime': '2500', 'iStackCount': '1', 'iAspect': '-1'},
     # Ichigo display-only counter of Kiem Sieu Ap charges (client row in ui_asset_registry).
     339131: {'nBuffId': '339131', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '2', 'iAspect': '1'},
 }

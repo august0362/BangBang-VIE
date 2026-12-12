@@ -13,8 +13,7 @@ LAST_STAND={10000051:(2,10),10000042:(1,2),10000064:(2,10),10000062:(1,10),10000
 def observation(actor,target,now):
     result={'ai11_tank':not bool(target.info.get('npc_template'))}
     if actor.info['tank_id']==10000064:
-        result.update(ichigo_mark=target.has_buff(339210,now) and target.buff_sources.get(339210)==actor.id,
-                      airborne=actor._airborne(target,now))
+        result['ichigo_mark']=target.has_buff(339210,now) and target.buff_sources.get(339210)==actor.id
     return result
 
 
@@ -32,7 +31,8 @@ def desired_range(actor,now):
 
 
 def recast(actor,slot,now):
-    return (actor.info['tank_id']==10000064 and slot==2 and actor.has_buff(339303,now) or
+    # Ichigo's Bankai Space chain (slash 339302, Gai Hac Luu 339303) ignores the 25 s cooldown.
+    return (actor.info['tank_id']==10000064 and slot==2 and (actor.has_buff(339303,now) or actor.has_buff(339302,now)) or
             actor.info['tank_id']==10000082 and slot==1 and actor.e_follow and actor.e_follow['end']>now)
 
 
@@ -77,6 +77,10 @@ def support_choices(actor,allies,seen,now,brain=None,recovering=False):
         return [(10,pos,0)]
     if tank==10000042 and actor.burst_available(now) and (recovering or hp<0.65) and near(pos,seen,actor.burst_radius)>=1:
         return [(10,pos,0)]
+    # Support decisions also run when no ordinary enemy is visible.
+    if tank==10000064 and actor.has_buff(339303,now) and not recovering and not brain.get('target'):
+        choice=airborne_choice(actor,brain,seen,now)
+        if choice:return [choice]
     if tank==10000064 and not actor.has_buff(339308,now):
         if actor.blocked('attack',now) or actor.mp<70 and near(pos,seen,600):return [(2,pos,actor.id)]
     if tank in (10000042,10000064) and (recovering or hp<.3) and near(pos,seen,600):
@@ -94,12 +98,11 @@ def support_choices(actor,allies,seen,now,brain=None,recovering=False):
 
 def airborne_choice(actor,brain,seen,now):
     pos=actor.position_at(now)
-    candidates=[s for s in seen if s.get('airborne') and math.dist(pos,s['pos'])<=600]
-    if not candidates:return None
-    # Native Space2 chooses nearest, independent of the ID sent by the client.
-    target=min(candidates,key=lambda s:(math.dist(pos,s['pos']),s['id']))
-    end=actor.blink_destination(pos,target['pos'])
-    return (2,target['pos'],target['id']) if safe_endpoint(actor,brain,seen,end,now) else None
+    target=actor.gai_target(pos,now)
+    if target is None:return None
+    center=target.position_at(now)
+    end=actor.gai_landing(center,now)
+    return (2,center,target.id) if end is not None and safe_endpoint(actor,brain,seen,end,now) else None
 
 
 def sword_endpoint(actor,dest,now):
@@ -141,9 +144,12 @@ def choices(actor,brain,target,seen,dest,retreat,blocked,now):
         if not actor.teleport and distance<=FORMS[actor.stage][3]:
             result.append((2,dest,ident))
     elif tank==10000064:
-        if not retreat and recast(actor,2,now):
+        if not retreat and actor.has_buff(339303,now):
             choice=airborne_choice(actor,brain,seen,now)
             if choice:result.append(choice)
+        # Bankai Space step 2: the knock-up slash (339305) opens Gai Hac Luu.
+        if actor._skill(2,now)==339305 and actor.mp>=40 and distance<=600:
+            result.append((2,dest,ident))
         if actor.has_buff(339111,now) and in_strip(target['pos'],pos,dest,408,72):
             result.append((0,dest,ident))
         if not retreat and 180<distance<=432 and not target.get('ichigo_mark'):
