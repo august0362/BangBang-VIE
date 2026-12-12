@@ -17,9 +17,14 @@ class AssassinActions(TankActions):
         self.space_count,self.space_next_charge = 3,0
         self.ready = self.dash = None
         self.marks = {}
+        self.r_ready = True
 
     def _cooldown(self, slot, changed=False):
         recast = slot==2 and self.has_buff(322302,self.clock())
+        if slot==10:
+            # User rule: R has one use and only a kill gives it back (no timer).
+            body = props(SLOTS[10],10,1 if getattr(self,'r_ready',True) else 0,0,0)
+            return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
         body = (props(322311,slot) if recast else
                 props(SLOTS[slot],slot,self.space_count if slot==2 else -1,self.cooldowns[slot],
                       self.space_next_charge if slot==2 else 0))
@@ -70,7 +75,8 @@ class AssassinActions(TankActions):
         for template in (322102,322103):
             packets.extend(self._buff(template,now))
         self._visibility(now)
-        return packets+self._basic_slot()+self._space_slot()
+        self.r_ready,self.cooldowns[10] = True,0
+        return packets+self._basic_slot()+self._space_slot()+[self._cooldown(10,True),self._cooldown(10)]
 
     def update(self, now):
         packets = []
@@ -148,6 +154,7 @@ class AssassinActions(TankActions):
             return packets
         if was_alive and not target.alive and self.alive and generation==self.generation:
             self.cooldowns[1] = self.cooldowns[10] = 0
+            self.r_ready = True
             packets.extend((self._cooldown(1),self._cooldown(10)))
             packets.extend(self._buff(322113,now))
         return packets
@@ -329,7 +336,8 @@ class AssassinActions(TankActions):
             self.cooldowns[1] = now+self.skill_cooldown(10000, 1)
             packets = []
             for template in (322201,322202,322203,322204):
-                packets.extend(self._buff(template,now))
+                # User rule: stealth lasts 8 s (table says 12 s); cooldown 10 s from cast.
+                packets.extend(self._buff(template,now,duration=None if template==322202 else 8000))
             self._queue(now+1000,'assassin_warn',self.generation,self.buff_versions[322201])
             self._visibility(now)
             return packets+[self._cooldown(1),scene(skills=(self._skill_event(322201,start,start,self.id),))]
@@ -347,6 +355,8 @@ class AssassinActions(TankActions):
             return []
         if slot==2 and self.space_count<=0:
             return []
+        if slot==10 and not getattr(self,'r_ready',True):
+            return []
         packets = self._reveal(now) if slot in (0,10) else []
         power = self.combat_stat('iAttack',now)
         if slot==0:
@@ -354,7 +364,7 @@ class AssassinActions(TankActions):
             return packets+self.shoot(322100,start,dest,now,power,school='physical',basic=True,power=power,
                                       proc=self.has_buff(322212,now))
         if slot==10:
-            self.cooldowns[10] = now+self.skill_cooldown(8000, 10)
+            self.r_ready,self.cooldowns[10] = False,0
             self.ready = dict(slot=10,dest=dest,power=power,generation=self.generation)
             self._queue(now+100,'assassin_ready',self.ready)
             origin,stopped = prepare_displacement(self,now,interrupt=False,cancel_motion=True)

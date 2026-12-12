@@ -153,11 +153,24 @@ def preload():
     _rows('SceneItem_Templet.xml', database)
 
 
+# Server-added buffs absent from the native BuffTemplate table. Generic code
+# (dispel, airborne checks, effect scans) reads every active buff's row, so a
+# missing row would raise inside a live battle tick and drop the player.
+EXTRA_BUFF_ROWS = {
+    # Ichigo display-only counter of Kiem Sieu Ap charges (client row in ui_asset_registry).
+    339131: {'nBuffId': '339131', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '2', 'iAspect': '1'},
+}
+
+
 @lru_cache(maxsize=4096)
 def _matching_row(filename: str, database: str, keys: tuple) -> dict:
     matches = [row for row in _rows(filename,database).candidates(keys)
                if all(row.get(key) == str(value) for key, value in keys)]
     if not matches:
+        if filename == 'BuffTemplate_table.xml' and len(keys) == 1 and keys[0][0] == 'nBuffId':
+            extra = EXTRA_BUFF_ROWS.get(int(keys[0][1]))
+            if extra is not None:
+                return dict(extra)
         raise ValueError(f"Missing battle template {filename}: {keys}")
     if len(matches) > 1 and filename not in ("SkillTemplate_table.xml", "BulletExhibit_table.xml"):
         raise ValueError(f"Ambiguous battle template {filename}: {keys}; "

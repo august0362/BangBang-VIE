@@ -17,6 +17,7 @@ class IchigoActions(TankActions):
         super().__init__(*args)
         self.mp=150;self.e_count=3;self.e_next_charge=0
         self.ready=self.vanish=None;self.next_stack_at=0
+        self.kiem=[]  # Held Kiem Ap charges (max 2); True = Kiem Sieu Ap (from Bankai).
 
     def _skill(self,slot,now):
         if slot==0:return 339121 if self.has_buff(339111,now) else 339106 if self.has_buff(339308,now) else 339100
@@ -35,12 +36,34 @@ class IchigoActions(TankActions):
         return [scene(mp=(struct.pack('<Ii',self.id,self.mp),))] if old!=self.mp else []
 
     def on_spawn(self,now):
-        self.mp=150;self.ready=self.vanish=None;self.next_stack_at=0
+        self.mp=150;self.ready=self.vanish=None;self.next_stack_at=0;self.kiem=[]
         self._queue(now+3000,'ichigo_energy',self.generation)
         return self._buff(339101,now)+self._buff(339102,now)+[scene(mp=(struct.pack('<Ii',self.id,self.mp),))]+[self._cooldown(s,True) for s in (0,2,10)]
 
+    @property
+    def super_kiem(self):
+        return bool(getattr(self,'kiem',None)) and self.kiem[0]
+
+    def _sync_kiem(self,now):
+        # 339111 stacks = all held charges, 339131 stacks = super charges.
+        # Both are permanent until spent; death clears every buff.
+        packets=[];held=len(self.kiem);sup=sum(self.kiem)
+        for template,n in ((339111,held),(339131,sup)):
+            if n:
+                if not self.has_buff(template,now) or self.buff_stacks.get(template)!=n:
+                    packets.extend(self._buff(template,now,duration=-1,stacks=n))
+            elif self.has_buff(template,now):packets.extend(super().remove_buff(template,now))
+        return packets+[self._cooldown(0,True),self._cooldown(0)]
+
     def _empower(self,now):
-        return self._buff(339111,now)+[self._cooldown(0,True)]
+        # User rules: held until spent, up to 2 charges. Any charge gained in
+        # Bankai is Kiem Sieu Ap; held charges are upgraded when Bankai starts
+        # (ichigo_form empowers after 339308) and stay super after it ends.
+        if not getattr(self,'kiem',None) or not self.has_buff(339111,now):self.kiem=[]  # Death wipes all.
+        if len(self.kiem)<2:self.kiem.append(False)
+        if self.has_buff(339308,now):self.kiem=[True]*len(self.kiem)
+        self.kiem.sort(reverse=True)  # Super charges are spent first.
+        return self._sync_kiem(now)
 
     def _hit(self,target,power,now,*,critical_display=False):
         packets,lost=self.damage(power,now,target=target,critical_display=critical_display)
@@ -51,6 +74,10 @@ class IchigoActions(TankActions):
 
     def remove_buff(self,template,now,*,expired=False):
         packets=super().remove_buff(template,now,expired=expired)
+        if template in (339111,339131):
+            # Lost outside a spend (death, dispel): every charge goes.
+            had=bool(getattr(self,'kiem',None));self.kiem=[]
+            if had and template==339111 and self.has_buff(339131,now):packets.extend(super().remove_buff(339131,now))
         if template in (339111,339308,339303,339302):
             slot={339111:0,339308:0,339303:2,339302:10}[template]
             packets.append(self._cooldown(slot,True));packets.append(self._cooldown(slot))
@@ -117,18 +144,36 @@ class IchigoActions(TankActions):
 
     def _enhanced(self,start,dest,now):
         power=self.combat_stat('iAttack',now);packets=[];landed=False
+        span=math.dist(start,dest) or 1
+        sup=self.kiem.pop(0) if getattr(self,'kiem',None) else False
+        # Kiem Sieu Ap: crit deals +150% (x2.5) instead of +100%, heal 130% AP, 20 energy.
+        crit_mult,heal_mult,energy=(D('2.5'),D('1.3'),20) if sup else (2,1,15)
         for target in enemies(self,area=True):
             pos=target.position_at(now)
             if not in_strip(pos,start,dest,408,72) or rect_contact(start,pos,self.arena.water_rects(now)) is not None:continue
-            tip=not in_strip(pos,start,dest,240,72)
-            hit,lost=self.damage(power*(D('1.5') if tip else 1),now,target=target,basic=True)
+            # User rule: the closer to the far edge, the higher the odds:
+            # crit 0->100% (x2 damage), stun 0->70% for 0.75 s.
+            edge=max(0,min(1,((pos[0]-start[0])*(dest[0]-start[0])+(pos[1]-start[1])*(dest[1]-start[1]))/span/408))
+            crit=self.arena.rng.random()<edge
+            hit,lost=self.damage(power*(crit_mult if crit else 1),now,target=target,basic=True,critical_display=crit)
             packets.extend(hit);landed|=lost
-            if tip:packets.extend(self._buff(339122,now,target.id))
+            if target.alive and self.arena.rng.random()<edge*.7:packets.extend(self._buff(339122,now,target.id,duration=750))
             if target.buff_sources.get(339210)==self.id:packets.extend(target.remove_buff(339210,now))
             packets.extend(self._buff(339127,now,target.id))
-        if landed:packets.extend(self.restore_hp(power,now)+self._resource(15))
+        if landed:packets.extend(self.restore_hp(power*heal_mult,now)+self._resource(energy))
         packets.append(scene(skills=(self._skill_event(339121,start,dest),)))
-        return packets+self.remove_buff(339111,now)
+        if sup:packets.extend(self._super_wave(start,dest,now))
+        return packets+self._sync_kiem(now)
+
+    def _super_wave(self,start,dest,now):
+        # Visual only: the Bankai Getsuga wave (339305) rides over the slash
+        # across the 408 strip. No flight is queued, so it deals no damage.
+        length=math.dist(start,dest)
+        if not length:return []
+        end=tuple(round(start[i]+(dest[i]-start[i])*408/length) for i in (0,1))
+        ident=self._new_id(2);speed=750  # 339305 native speed: 600 px / 800 ms.
+        self._queue(now+round(408*1000/speed),'ichigo_wave_end',ident)
+        return [scene(fires=(struct.pack('<IIhhhhhI',ident,self.id,*start,*end,speed,339305),))]
 
     @staticmethod
     def _airborne(target,now):
@@ -150,6 +195,8 @@ class IchigoActions(TankActions):
                 packets.extend(self._buff(339210,now,target.id))
             for template in (339204,339205,339206):packets.extend(self._buff(template,now))
             return packets+self._empower(now)
+        if kind=='ichigo_wave_end':
+            return [scene(expired_bullets=(struct.pack('<I',data[0]),))]
         if kind=='ichigo_energy':
             if not self.alive or data[0]!=self.generation:return []
             self._queue(now+3000,kind,*data);return self._resource(5)
@@ -205,6 +252,9 @@ class IchigoActions(TankActions):
             if not candidates:return []
             target=min(candidates,key=lambda t:(math.dist(start,t.position_at(now)),t.id))
         power=self.combat_stat('iAttack',now);packets=[]
+        if slot==0 and skill==339121 and self.auto_basic:
+            # User rule: auto-fire never spends Kiem Ap; only a mouse click does.
+            skill=339106 if self.has_buff(339308,now) else 339100
         if slot==0:
             self.cooldowns[0]=now+self.fire_interval(now)
             packets=self._enhanced(start,dest,now) if skill==339121 else self.shoot(skill,start,dest,now,power,school='physical',basic=True)

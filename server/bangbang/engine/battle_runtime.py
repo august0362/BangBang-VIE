@@ -55,7 +55,11 @@ _V1_FALLBACK_BUFFS = {
         b: {'nBuffId': str(b), 'nEffectType': '0', 'iPersistTime': '4000', 'iStackCount': '1', 'iAspect': '1'}
         for b in range(511601, 511610)
     },
+    # Ichigo display-only counter of Kiem Sieu Ap charges (client row in ui_asset_registry).
+    339131: {'nBuffId': '339131', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '2', 'iAspect': '1'},
 }
+# Native rows whose stack cap was raised by a user rule (Ichigo holds 2 Kiem Ap charges).
+_STACK_CAP_OVERRIDES = {339111: '2'}
 
 
 def _buff_row(template):
@@ -834,6 +838,7 @@ class BattleArena:
 
 class TankActions:
     MULTI_SHOT_BASIC_TEMPLATES = ()
+    auto_basic = False  # True only while handling a client auto-fire basic.
     SLOT_SKILLS: dict[int, int] = {}
     PERSISTENT_PRESENTATION_BUFFS: frozenset[int] = frozenset()
     HAS_MP_BAR: bool = False
@@ -1452,6 +1457,8 @@ class TankActions:
             if fallback is None:
                 raise
             row = dict(fallback)
+        if template in _STACK_CAP_OVERRIDES:
+            row = dict(row, iStackCount=_STACK_CAP_OVERRIDES[template])
         if target.reject_buff(row,self,now):
             return []
         effect = int(row['nEffectType'])
@@ -2646,10 +2653,15 @@ class TankActions:
                     packets.append(scene(moves=(self._move_event(self.position,0,5),)))
             return packets
         options = b''
+        auto_basic = False
         if message==503 and len(payload)>=13:
             scene_id,target,slot,x,y = struct.unpack_from('<IIBhh',payload)
             start = self.position_at(now)
             options = payload[13:]
+            # Client marks auto-fire basics with option byte 1 so tanks can
+            # keep a click-only empowered basic (Ichigo) for a real click.
+            auto_basic = slot==0 and options==b'\x01'
+            if auto_basic:options = b''
             if options and (slot!=2 or getattr(self.arena,'entertainment_mode',None)=='fireball'):
                 return packets
         elif message==510 and len(payload)>=12:
@@ -2685,6 +2697,7 @@ class TankActions:
             self.arena.damage_context = (self.id,self.generation,0,self._new_id(2))
             self.arena.current_slot = slot
             self.arena.recap_action = battle_recap.action(self, slot)
+            self.auto_basic = auto_basic
             try:
                 from bangbang.gameplay.modifiers.guild_combat import cast as guild_cast, break_stealth
                 stealth_version=self.buff_versions.get(510501)
@@ -2708,6 +2721,7 @@ class TankActions:
                     packets.extend(self.remove_buff(30105,now))
                 packets.extend(cast_packets)
             finally:
+                self.auto_basic = False
                 self.arena.damage_context = None
                 self.arena.current_slot = None
                 self.arena.recap_action = None
