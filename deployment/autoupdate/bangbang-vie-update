@@ -30,11 +30,11 @@ timeout 300 git -C "$SRC" fetch -q --depth 1 origin "$BRANCH"
 NEW=$(git -C "$SRC" rev-parse FETCH_HEAD)
 CUR=$(incus exec "$CT" -- cat "$APP/.deploy/deployed-commit" 2>/dev/null || echo none)
 if [ "$NEW" = "$CUR" ]; then
-  log "đã là bản mới nhất (${NEW%"${NEW#????????????}"})"
+  log "đã là bản mới nhất (${NEW:0:12})"
   exit 0
 fi
 git -C "$SRC" reset -q --hard "$NEW"
-log "cập nhật ${CUR%"${CUR#????????????}"} -> ${NEW%"${NEW#????????????}"}: $(git -C "$SRC" log -1 --format=%s)"
+log "cập nhật ${CUR:0:12} -> ${NEW:0:12}: $(git -C "$SRC" log -1 --format=%s)"
 
 # 1) Bundles/entry lên nginx host TRƯỚC index.html. Không xoá bản cũ (tab đang mở, rollback).
 mkdir -p "$WWW/bundles" "$WWW/entry"
@@ -50,7 +50,7 @@ rm -f "$WORK/code.tar"
 
 # 3) Trong container: backup DB + code, giải nén, restart game, chờ /health.
 incus exec "$CT" -- sh -s "$NEW" "$CUR" <<'EOS' 2>&1 | tee -a "$LOG"
-set -euo pipefail
+set -eu
 APP=/opt/bangbang-vie; D=$APP/.deploy; B=$D/backups; NEW=$1; CUR=$2
 STAMP=$(date +%Y%m%d-%H%M%S)
 chmod 0755 "$D"; chmod 0700 "$B"
@@ -82,7 +82,7 @@ done
 echo "  CẢNH BÁO: game chưa trả /health sau 60s, xem: journalctl -u bangbang-vie -n 80"
 exit 1
 EOS
-log "xong, đang chạy ${NEW%"${NEW#????????????}"}"
+log "xong, đang chạy ${NEW:0:12}"
 
 # 4) Tự cập nhật chính script này nếu repo có bản mới.
 install -m 0755 "$SRC/deployment/autoupdate/bangbang-vie-update" /usr/local/sbin/bangbang-vie-update || true
