@@ -56,6 +56,7 @@ class Store:
         self.require_access_key = bool(require_access_key)
         self.account_auth = bool(account_auth)
         self.password_signup = bool(password_signup)
+        self.single_device = False
 
     def account_action(self, action, data, cookie=None):
         from bangbang.services.account_auth import dispatch
@@ -90,6 +91,21 @@ class Store:
                    (parent, username, cookie, now + IDLE_SECONDS, now + MAX_SESSION_SECONDS))
         return _grant(db, parent, now), cookie
 
+    def _replace_devices(self, db, username, cookie):
+        """End the account's sessions on other browsers; absolute_exp=0 marks them as replaced."""
+        if not self.single_device:
+            return []
+        old = [row[0] for row in db.execute(
+            'SELECT cookie FROM sessions WHERE username=? AND cookie<>? AND absolute_exp>0', (username, cookie or ''))]
+        db.execute('UPDATE sessions SET absolute_exp=0 WHERE username=? AND cookie<>?', (username, cookie or ''))
+        return old
+
+    def was_replaced(self, cookie):
+        if not cookie:
+            return False
+        with connection(self.path) as db:
+            return db.execute('SELECT 1 FROM sessions WHERE cookie=? AND absolute_exp=0', (cookie,)).fetchone() is not None
+
     def _active(self, db, username):
         if self.account_auth:
             account = db.execute('SELECT password_required,enrollment_pending FROM account_auth_v1 WHERE username=?',
@@ -100,7 +116,7 @@ class Store:
         return (valid_user(db, username) and not _maintenance_block(db, username)
                 and (not self.require_access_key or access_keys.user_has_active_key(db, username)))
 
-    def login(self, username, password='', access_key=''):
+    def login(self, username, password='', access_key='', cookie=None):
         username = (username or '').strip()
         password = '' if password is None else str(password)
         access_key = '' if access_key is None else str(access_key)
@@ -113,7 +129,7 @@ class Store:
             return dict(success=False, message=_LOGIN_ERROR)
         if self.account_auth:
             from bangbang.services.account_auth import login
-            return login(self, username, password, access_key)
+            return login(self, username, password, access_key, cookie)
         key_signup = self.require_access_key and bool(username)
         if self.require_access_key:
             with connection(self.path) as db:
@@ -171,8 +187,9 @@ class Store:
                     db.execute('INSERT INTO users VALUES (?,?,?,?)', (username, *identity, int(time.time())))
                 elif identity:
                     db.execute('UPDATE users SET salt=?,pw=? WHERE username=?', (*identity, username))
+                replaced = self._replace_devices(db, username, cookie)
                 token, cookie = self._mint(db, username)
-        return dict(success=True, username=username, loginToken=token, cookie=cookie)
+        return dict(success=True, username=username, loginToken=token, cookie=cookie, replaced=replaced)
 
     def session_from_token(self, token, expected_username=None):
         if not token:

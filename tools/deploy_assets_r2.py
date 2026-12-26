@@ -213,7 +213,8 @@ def plan(objects: list[dict], state: dict, *, aliases: bool) -> dict:
     if aliases:
         pending_aliases = [e for e in objects
                            if alias_map[e["sha256"]]
-                           and alias_map[e["sha256"]] not in done_aliases]
+                           and (done_aliases.get(alias_map[e["sha256"]]) or {}).get(
+                               "sha256") != e["sha256"]]
     raw_bytes = sum(int(e["bytes"]) for e in pending)
     transfer = sum(transmitted_length(e) for e in pending)
     alias_bytes = sum(int(e["bytes"]) for e in pending_aliases)

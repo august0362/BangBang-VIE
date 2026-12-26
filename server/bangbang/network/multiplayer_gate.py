@@ -191,7 +191,7 @@ class MultiplayerGate:
         default_bot_char_lvl = starter_profile.default_bot_char_level(self.db)
         for bot in room['bots']:
             pb = w.serialize_player_brief(acct_id=bot['acct_id'], char_uuid=bot['char_uuid'],
-                name=bot['name'], level=bot.get('level', default_bot_char_lvl), vip_level=bot.get('vip_level', 6),
+                name=bot['name'], level=bot.get('level', default_bot_char_lvl), vip_level=bot.get('vip_level', 0),
                 avatar=bot.get('avatar', 0), decorate_id=bot.get('decorate_id', 0),
                 military_star=bot.get('military_star', 0),
                 elo=bot.get('elo', 1000), elo_section=bot.get('elo_section', 1),

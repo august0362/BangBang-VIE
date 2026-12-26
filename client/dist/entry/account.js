@@ -152,6 +152,10 @@ try {
     await refreshStatus();
     const emailAction = !passwordSignup && (fragment.has('verify') ? 'verify' : fragment.has('reset') ? 'reset' : '');
     choose(emailAction || (session.success ? 'change' : 'login'));
+    if (fragment.has('replaced') && !session.success) {
+      feedback.dataset.error = 'true';
+      feedback.textContent = 'Tài khoản vừa đăng nhập ở thiết bị khác.';
+    }
   }
 } catch {
   status.textContent = 'Không kết nối được với máy chủ.';

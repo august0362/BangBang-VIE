@@ -116,6 +116,19 @@ class BorrowedE:
         # Donors may report their native charge pool. Only one chain is lent.
         return (-slot-1, bool(changed))
 
+    def skill_cooldown(self, duration, slot=None):
+        # Remember the cooldown the donor's own code asks for: the second use waits a part of it.
+        session=vars(self).get('_session')
+        if session is not None and slot==session.get('slot',1):
+            session['native_cd']=max(session.get('native_cd') or 0,int(duration))
+        return self._donor.skill_cooldown(self,duration,slot)
+
+    def _note_charge(self, now):
+        # Donors with charges show a short gap; their real cooldown is the recharge.
+        slot=self._session.get('slot',1)
+        due=self._session['state'].get({1:'e_next_charge',2:'space_next_charge',10:'r_next_charge'}[slot]) or 0
+        if due>now:self._session['native_cd']=due-now
+
     def _queue(self,due,kind,*data):
         if data and isinstance(data[0],dict):
             data[0].setdefault('kakashi_pen',getattr(self,'_borrow_pen',self._session.get('pen',D(0))))
@@ -226,6 +239,7 @@ class BorrowedE:
             elif args[0]==1:
                 self._session['used']=True
                 self._session['used_at']=now
+                if first:self._note_charge(now)
         for slot in (1,2,10):
             if not self.alive:continue
             if slot==1 and (not refunding or self._session['tank']-10000000 not in (8,31,36,42,44,58,63,76,82,86,89,105,112)):continue
@@ -233,6 +247,7 @@ class BorrowedE:
             if 0<=end<before[slot]:
                 scale={31:1.25,58:1.25,86:10/6,44:2}.get(self._session['tank']-10000000,1) if slot==1 else 1
                 self._host.cooldowns[slot]=max(now,before[slot]-round((before[slot]-end)*scale))
+                if slot==1:self._host.refund_second(self._session,before[1]-self._host.cooldowns[1],now)
         if refunding:
             cds[1]=gate
             if charge:state['e_next_charge']=old_charge
@@ -282,6 +297,7 @@ class BorrowedE:
             if args[0]==0:host.cooldowns[0]=cds[0]
             elif args[0]==own:
                 session.update(used=True,used_at=now)
+                if first:self._note_charge(now)
                 if own==2 and session['tank']==10000062:
                     host.cooldowns[1]=cds[own]  # Optimus sets the gap on each slash.
         elif first:host.cooldowns[1]=kept
@@ -296,6 +312,7 @@ class BorrowedE:
             session['kill']=True
         if session.pop('kill',False) and session['tank'] in KILL_RESET and self.alive:
             host.cooldowns[1]=min(host.cooldowns[1],now+KILL_RESET_MS)
+            host.refund_second(session,10**9,now)
             packets=list(packets)+[(-2,True),(-2,False)]
         for ident in set(self.arena.actors)-actors:
             actor=self.arena.actors[ident]

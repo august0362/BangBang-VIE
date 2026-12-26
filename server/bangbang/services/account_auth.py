@@ -205,7 +205,7 @@ def _record(db, username):
                       (username,)).fetchone()
 
 
-def login(store, username, password, key):
+def login(store, username, password, key, cookie=None):
     from bangbang.services.auth_service import _maintenance_block
     bad_login = dict(success=False, message=_BAD_LOGIN if store.require_access_key else _BAD_PASSWORD_LOGIN)
     if len(password) > 256 or '\0' in password:
@@ -249,8 +249,9 @@ def login(store, username, password, key):
                 return bad_login
         if upgraded:
             _set_password(db, candidate, upgraded, revoke=False)
+        replaced = store._replace_devices(db, candidate, cookie)
         token, cookie = store._mint(db, candidate)
-    return dict(success=True, username=candidate, loginToken=token, cookie=cookie)
+    return dict(success=True, username=candidate, loginToken=token, cookie=cookie, replaced=replaced)
 
 
 def _set_password(db, username, digest, *, revoke=True):

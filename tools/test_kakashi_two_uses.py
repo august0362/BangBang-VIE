@@ -1,4 +1,4 @@
-"""One copy is used twice in a row; Ichigo's copy lends his empowered attack.
+"""One copy is used twice, with 75% of the donor's cooldown in between; Ichigo's copy lends his empowered attack.
 
 Run from the project root:  python -m unittest tools.test_kakashi_two_uses -v
 """
@@ -12,8 +12,64 @@ from bangbang.engine.battle_runtime import tank_action_classes
 from bangbang.engine.combat_math import D
 from bangbang.gameplay.tanks.borrowing import borrowed_e_rules
 from bangbang.persistence import battle_persistence
+from bangbang.persistence.template_repo import table_row
 
 CANCEL, KIEM, KIEM_AP = 330213, 339111, 339121
+
+
+def second_ready(test):
+    """Skip the wait for the second use."""
+    session = test.player.borrow_sessions.get(test.player.borrowed)
+    if session and session.get('uses') == 1: session['ready_at'] = test.now()
+
+
+class WaitTest(CopyBase):
+    lent = 2
+
+    def wait(self):
+        session = self.player.borrow_sessions[self.player.borrowed]
+        self.assertEqual(session['uses'], 1)
+        self.assertEqual(struct.unpack_from('<IBbQ', self.player._cooldown(1)[1])[3], session['ready_at'], 'shown on the button')
+        return session['ready_at']-self.now()
+
+    def finish_first(self):
+        self.assertTrue(self.press(PLAYER[0]+150, self.target.id))
+        for _ in range(2000):
+            session = self.player.borrow_sessions.get(self.player.borrowed)
+            if session and session.get('uses') == 1: return
+            self.advance(20)
+        self.fail('the first use never ended')
+
+    def test_the_second_use_waits_75_percent_of_the_donors_cooldown(self):
+        # Table value, own number in code, charges (Ichigo's E is 8 s), R, ultimate, Naruto's fixed ultimate.
+        for tank, slot, full in ((10000050, 1, None), (10000044, 1, 6250), (10000064, 1, 8000),
+                                 (10000064, 10, None), (10000050, 2, None), (10000044, 2, 30000)):
+            with self.subTest(tank=tank, slot=slot):
+                self.donor = tank; self.setUp(); self.target.last_skill = slot
+                self.copy_ult() if slot == 2 else self.copy()
+                if full is None:
+                    skill = self.player.borrow_sessions[self.player.borrowed]['base_skill']
+                    full = int(table_row('SkillTemplate_table.xml', nId=skill)['iCoolTime'])
+                self.player.mp = 200; self.finish_first()
+                left = self.wait()
+                self.assertAlmostEqual(left, full*3//4, delta=20)
+                self.stand(150); self.player.mp = 200
+                self.advance(left-60, 100); self.stand(150); self.player.mp = 200
+                self.assertFalse(self.press(PLAYER[0]+150, self.target.id), 'too early')
+                self.advance(120); self.player.mp = 200; self.stand(150)
+                self.assertTrue(self.press(PLAYER[0]+150, self.target.id), 'on time')
+
+    def test_a_kill_reset_also_opens_the_second_use(self):
+        self.donor = 10000056; self.setUp(); self.copy_ult(); self.finish_first()
+        first = min(s for s in self.player.borrow_sessions)
+        self.assertGreater(self.wait(), 5000)
+        self.player.refund_second(self.player.borrow_sessions[first], 10**9, self.now())
+        self.assertEqual(self.wait(), 0)
+
+    def test_the_wait_survives_a_checkpoint_and_can_be_given_up(self):
+        self.copy(); self.finish_first(); left = self.wait()
+        ChannelTest.restore(self); self.assertEqual(self.wait(), left)
+        self.option(1); self.assertIsNone(self.player.borrowed)
 
 
 class TwoUsesTest(CopyBase):
@@ -28,7 +84,7 @@ class TwoUsesTest(CopyBase):
             if self.layers(self.player, HOLD) == 2: break
             self.advance(100)
         self.assertEqual((self.slot(), self.layers(self.player, HOLD)), (skill, 2))
-        self.advance(320)
+        second_ready(self)
         self.assertTrue(self.press()); self.advance(3000)
         self.assertIsNone(self.player.borrowed)
         self.assertEqual((self.slot(), self.layers(self.player, HOLD)), (COPY, 0))
@@ -41,14 +97,14 @@ class TwoUsesTest(CopyBase):
             if self.layers(self.player, HOLD) == 2: break
             self.advance(20)
         self.assertFalse(self.press()); self.assertEqual(self.layers(self.player, HOLD), 2)
-        self.advance(320); self.assertTrue(self.press())
+        second_ready(self); self.assertTrue(self.press())
 
     def test_every_ultimate_use_costs_100_and_the_second_adds_no_cooldown(self):
         self.copy_ult(); self.player.mp = 200
         self.assertTrue(self.press(PLAYER[0]+150)); self.assertLess(self.player.mp, 130)
         due = self.player.cooldowns[1]; self.advance(5000, 100)
         self.assertEqual(self.layers(self.player, HOLD), 4)
-        self.player.mp = 99; self.assertFalse(self.press(PLAYER[0]+150))
+        second_ready(self); self.player.mp = 99; self.assertFalse(self.press(PLAYER[0]+150))
         self.player.mp = 100; self.assertTrue(self.press(PLAYER[0]+150))
         self.assertEqual(self.player.cooldowns[1], due)
 
@@ -72,7 +128,7 @@ class TwoUsesTest(CopyBase):
         self.copy(); self.press(); self.advance(3000, 100)
         ChannelTest.restore(self)
         self.assertEqual(self.layers(self.player, HOLD), 2)
-        self.assertTrue(self.press()); self.advance(3000, 100)
+        second_ready(self); self.assertTrue(self.press()); self.advance(3000, 100)
         self.assertIsNone(self.player.borrowed)
 
 
@@ -95,7 +151,7 @@ def every(part, slot):
                 for layers in ((4, 0) if slot == 2 else (2, 0)):
                     # The donor's own seal lasts as long as the first use works.
                     for _ in range(70):
-                        self.player.mp = 200; self.stand(150)
+                        self.player.mp = 200; self.stand(150); second_ready(self)
                         used = (self.press(PLAYER[0]+150, self.target.id) or
                                 self.press(PLAYER[0]+150, self.player.id))
                         if used or layers: break
@@ -147,7 +203,7 @@ class IchigoTest(CopyBase):
     donor, lent = 10000064, 2
 
     def step(self):
-        self.stand(300)
+        self.stand(300); second_ready(self)
         self.assertTrue(self.press(PLAYER[0]+300, self.target.id)); self.advance(400)
         self.target.remove_buff(339210, self.now())
 

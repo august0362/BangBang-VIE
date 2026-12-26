@@ -46,15 +46,16 @@ test("HUD, garage and tooltips are patched without leftover Chinese or markup", 
   assert.equal(ui.hud.skills[330321].asset, kakashiIcons.storm);
   for (const id of [330101,470101,330301,470301,330401,470401]) {
     const row = ui.garage.skills[id+":1"];
-    if (id % 1000 === 101) assert.match(row.description2, /Chakra tối đa 200, mỗi giây hồi 6/);
-    assert.match(row.description, /ĐẠI LÔI ĐỘN|LÔI KÍCH/);
+    if (id % 1000 === 101) assert.match(row.description2, /CHAKRA • Tối đa 200, mỗi giây hồi 6/);
+    assert.match(row.description, /ĐẠI LÔI ĐỘN|LÔI KÍCH|LÔI THUẤN/);
     if (id % 1000 === 301) {
-      assert.match(row.description2, /Mở Thần Uy nhận 2 lượt Lôi Thuấn/);
-      assert.match(row.description2, /đóng sớm, nhận thêm 1 lượt Lôi Thuấn/);
-      assert.match(row.description2, /Tự hết giờ không nhận thêm lượt/);
+      assert.match(row.description2, /Mở Thần Uy: nhận 2 lượt/);
+      assert.match(row.description2, /để đóng sớm: thêm 1 lượt, nhưng không nổ/);
+    } else if (id % 1000 === 401) {
+      assert.match(row.description2, /NHẬN 2 LƯỢT LÔI THUẤN/);
     } else {
-      assert.match(row.description2, /Lôi Thiết Đao\) cho 2 lượt/);
-      assert.match(row.description2, /1 lượt khi chép thành công và 1 lượt mỗi lần tung chiêu chép/);
+      assert.match(row.description2, /R Lôi Thiết Đao: 2 lượt/);
+      assert.match(row.description2, /E chép thành công: 1 lượt\. • Mỗi lần tung chiêu đã chép: 1 lượt/);
     }
     for (const text of [row.description, row.nativeDescription, ui.modes.skillText[id].description])
       assert.doesNotMatch(text, /[\u4e00-\u9fff]/);

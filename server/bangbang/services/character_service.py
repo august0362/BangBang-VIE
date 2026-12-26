@@ -19,6 +19,7 @@ from bangbang.persistence.roster_policy import (
 )
 from bangbang.services import starter_appearance
 from bangbang.services import account_lifecycle
+from bangbang.services import admin_perks
 
 _sessions = {}
 _locks = {}
@@ -45,6 +46,7 @@ def initialize():
                    'username TEXT UNIQUE NOT NULL REFERENCES users(username))')
         from bangbang.services import military_rank
         military_rank.initialize_ranking(db)
+        admin_perks.reset_vip(db)
         if db.execute("SELECT 1 FROM settings WHERE name='character_seed_v1'").fetchone():
             return
         if db.execute('SELECT 1 FROM characters WHERE profile_id=?', (storage.PROFILE_ID,)).fetchone():
@@ -129,6 +131,7 @@ def for_username(username, db=None):
         for item in skins:
             item['uuid'] = 'skin-' + uuid.uuid4().hex
         currency = seed['currency']
+    state['vip_level'] = admin_perks.ADMIN_VIP if username == admin_perks.admin_username(db) else 0
     db.execute('INSERT INTO worlds(profile_id,state) VALUES (?,?)', (ident, _json(state)))
     db.execute('INSERT INTO characters VALUES (?,?)', (ident, username))
     db.executemany('INSERT INTO garage VALUES (?,?,?,?,?)',
@@ -179,6 +182,9 @@ def _login_identity(name, token):
     if rec is None or not secrets.compare_digest(name.encode('utf-8'), rec['username'].encode('utf-8')):
         raise ValueError('Phiên đăng nhập hết hạn. Hãy đăng nhập lại trên web.')
     ident = for_username(name)
+    with storage.connection(write=True) as db:
+        if admin_perks.is_admin(db, ident):
+            admin_perks.refill_materials(db, ident)
     expires = int(time.time()) + 3600
     with _guard:
         expired = [k for k, v in _sessions.items() if v[1] < time.time()]
@@ -278,6 +284,7 @@ def login_payload(mid, body, state):
         head = bytearray(body[:126])
         struct.pack_into('<I', head, 0, state['char_id'])
         head[4:6] = bytes((state['sex'], state['level']))
+        admin_perks.write_vip(head, state)
         from bangbang.services import inventory_service as inventory
         with storage.connection() as db:
             struct.pack_into('<H', head, 118, inventory.grocery_capacity(db)-45)

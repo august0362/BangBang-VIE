@@ -76,6 +76,7 @@ _NATIVE_PORT = 49119
 _COMPRESSIBLE_EXTS = frozenset({".json", ".js", ".css", ".html", ".htm", ".svg", ".xml", ".txt", ".wasm"})
 _GZIP_MIN_BYTES = 1024
 _CAPI_ROUTES = GUILD_HTTP_ROUTES | CHARACTER_ROUTES
+_REPLACED_MESSAGE = 'Tài khoản vừa đăng nhập ở thiết bị khác.'
 
 
 def _web_cookie_name() -> str:
@@ -761,7 +762,8 @@ class Handler(SimpleHTTPRequestHandler):
         if (path in ('/html5/', '/html5/index.html') and STORE.account_auth and not STORE.require_access_key
                 and not STORE.session_from_cookie(self._cookie())):
             self.send_response(302)
-            self.send_header('Location', 'account.html')
+            replaced = STORE.was_replaced(self._cookie())
+            self.send_header('Location', 'account.html#replaced' if replaced else 'account.html')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Content-Length', '0')
             self.end_headers()
@@ -942,7 +944,7 @@ class Handler(SimpleHTTPRequestHandler):
                     from bangbang.services import perf_metrics as _perf
                     _login_started = time.perf_counter()
                     try:
-                        result = STORE.login(username, str(payload.get("password") or ""), raw_key)
+                        result = STORE.login(username, str(payload.get("password") or ""), raw_key, self._cookie())
                     finally:
                         _perf.observe('http.login_ms', (time.perf_counter() - _login_started) * 1000)
                         _perf.incr('http.logins')
@@ -955,6 +957,8 @@ class Handler(SimpleHTTPRequestHandler):
                 result["maintenanceMessage"] = maint.get("message") or ""
                 if result.get("success"):
                     cookie = result.pop("cookie")
+                    for old_cookie in result.pop("replaced"):
+                        ws_bridge.kick_cookie(old_cookie)
                     return self._json(200, result, set_cookie=cookie)
                 if result.get("maintenance"):
                     return self._json(503, result, clear_cookie=True)
@@ -974,12 +978,17 @@ class Handler(SimpleHTTPRequestHandler):
                         auto["maintenanceMessage"] = maint.get("message") or ""
                         return self._json(200, auto, set_cookie=cookie)
                 if result is None:
-                    return self._json(200, {
+                    failure = {
                         "success": False,
                         "requireAccessKey": require_key,
                         "maintenance": bool(maint.get("enabled")),
                         "maintenanceMessage": maint.get("message") or "",
-                    }, clear_cookie=True)
+                    }
+                    # Keep a replaced cookie: the page reload after this needs it to show the reason.
+                    replaced = STORE.was_replaced(self._cookie())
+                    if replaced:
+                        failure.update(replaced=True, message=_REPLACED_MESSAGE)
+                    return self._json(200, failure, clear_cookie=not replaced)
                 result["requireAccessKey"] = require_key
                 result["maintenance"] = bool(maint.get("enabled"))
                 result["maintenanceMessage"] = maint.get("message") or ""
@@ -989,7 +998,6 @@ class Handler(SimpleHTTPRequestHandler):
                 cookie = self._cookie()
                 STORE.logout_cookie(cookie)
                 if cookie:
-                    from bangbang.network import ws_bridge
                     ws_bridge.kick_cookie(cookie)
                 return self._json(200, {"success": True}, clear_cookie=True)
             if path == "/__internal/kick":
@@ -1002,7 +1010,6 @@ class Handler(SimpleHTTPRequestHandler):
                 if launch_id and not hmac.compare_digest(str(payload.get("instance") or ""), launch_id):
                     self.send_error(403)
                     return
-                from bangbang.network import ws_bridge
                 if payload.get("all_non_admin"):
                     kicked = ws_bridge.kick_all(
                         except_usernames={"admin"} if payload.get("allow_admin", True) else frozenset()
@@ -1116,6 +1123,7 @@ def main() -> None:
                              and os.environ.get('BB_ACCOUNT_PASSWORD_SIGNUP') == '1')
     os.environ['BB_ACCOUNT_AUTH'] = '1' if STORE.account_auth else '0'
     AUTO_LOGIN_USER = None if REQUIRE_ACCESS_KEY or STORE.account_auth else ((args.auto_login_user or "").strip() or None)
+    STORE.single_device = AUTO_LOGIN_USER is None
     from bangbang.services import server_telemetry
     server_telemetry.set_offline_maintenance_bypass(bool(AUTO_LOGIN_USER and not REQUIRE_ACCESS_KEY))
     HTML5_LOCAL_MODE = bool(args.html5_local)

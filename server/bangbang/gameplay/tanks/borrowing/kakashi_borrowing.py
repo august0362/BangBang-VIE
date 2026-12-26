@@ -19,6 +19,7 @@ from bangbang.persistence.template_repo import table_row
 COPY_GUARD = 300  # A repeated copy packet must not fire the copied skill.
 COPY_RANGE, ULT_COPY_RANGE = 960, 600
 COPY_COOLDOWN = 10000
+SECOND_USE = D('.75')  # The second use waits this part of the donor's full cooldown.
 # Copying an ultimate: K walks at half speed without shooting. One more tomoe shows
 # under the target every 0.5 s; a broken channel costs a short cooldown.
 ULT_COPY_MS, ULT_MARK_MS, ULT_CHECK_MS, ULT_BROKEN_MS = 1500, 500, 100, 5000
@@ -112,7 +113,7 @@ class BorrowedKits:
         if own==2 and session['used'] and not self._ult_recast(view,now):end=self.cooldowns[1]
         if slot==0 and session.get('slot',1)==1 and session['tank'] in (10000051,10000077):skill=330100
         if slot==0:end=0 if skill==KIEM_AP else self.cooldowns[0]  # A click does not wait for the gun.
-        elif not view._session['used']:end=0
+        elif not session['used']:end=session.get('ready_at',0)
         # Long Sat uses the unused next-charge time for the second press window.
         window=next_charge if own==2 and session['tank']==10000067 and session['used'] else 0
         # The HUD recognizes Naruto's single acceleration by count=1.
@@ -143,6 +144,28 @@ class BorrowedKits:
         latest=self.borrow_sessions.get(self.borrow_serial)
         return latest is None or latest['copied_at']==session['copied_at']
 
+    def _second_wait(self, session):
+        native=session.get('native_cd')
+        if native is None:
+            # Donors whose code starts the cooldown later, or never asks for one.
+            slot=session.get('slot',1)
+            if slot==2 and session['tank']==10000062:
+                from bangbang.gameplay.tanks.optimus import ULT_GAPS_MS
+                native=ULT_GAPS_MS[-1]
+            else:
+                native=slot==2 and ULT_COOLDOWNS.get(session['tank']) or int(
+                    table_row('SkillTemplate_table.xml',nId=session['base_skill'])['iCoolTime'] or 0)
+        # User rule: 75% of the full number, without Kakashi's cooldown reduction.
+        wait=int(native*SECOND_USE)
+        return self.skill_cooldown(wait,1) if self.arena._is_firepower else wait
+
+    def refund_second(self, session, ms, now):
+        """What shortens the donor's cooldown also shortens the wait for the second use."""
+        held=self.borrow_sessions.get(self.borrowed)
+        if held is session:session['refund']=session.get('refund',0)+ms
+        elif held and held.get('uses')==1 and not held['used'] and held['copied_at']==session['copied_at']:
+            held['ready_at']=max(now,held['ready_at']-ms)
+
     def _finish_use(self, session, now, packets):
         # Keep projectiles, summons and buffs on the old executor. Only the
         # original form and skill belong to the next use, never its cast state.
@@ -154,7 +177,8 @@ class BorrowedKits:
             self.borrowed=self.borrow_serial
             fresh={k:session[k] for k in ('tank','slot','generation','source','form','form_state',
                                           'base_skill','base_basic','cooldown','copied_at')}
-            fresh.update(serial=self.borrowed,used=False,uses=1,ready_at=now)
+            wait=max(COPY_GUARD,self._second_wait(session)-session.get('refund',0))
+            fresh.update(serial=self.borrowed,used=False,uses=1,ready_at=now+wait)
             self.borrow_sessions[self.borrowed]=fresh
             executor(self,self.borrowed)
             packets+=self._buff(HOLD_MARK,now,duration=-1,stacks=4 if fresh['slot']==2 else 2)
@@ -284,7 +308,7 @@ class BorrowedKits:
             slot=10 if target.last_skill==10 and target.info['tank_id'] not in NO_R else 1
             return packets+self._take_copy(target,slot,now)
         session=view._session;ult=session.get('slot')==2;first=not session['used']
-        if first and (now<session.get('ready_at',session.get('copied_at',0))+COPY_GUARD or ult and self.mp<ULT_FEE):return []
+        if first and (now<session.get('ready_at',session.get('copied_at',0)+COPY_GUARD) or ult and self.mp<ULT_FEE):return []
         options=getattr(self,'_copy_long_sat',None)
         if options:
             if not (follow and session['tank']==10000067 and view.space_recast

@@ -25,7 +25,7 @@ test("the copy's kind comes from the Sharingan buff, then from memory, then from
   for (const [layers, id, slot] of [[2,339201,1],[2,339401,10],[4,339301,2]]) {
     const copy = copyState(holding(layers), id, catalog);
     assert.deepEqual([copy.uses, copy.slot], [1, slot]);
-    assert.match(copyTooltip({}, copy).description, /Còn 1 lượt.*Giữ E 0,5 giây/);
+    assert.match(copyTooltip({}, copy).description, /Còn .*1 lượt.*Giữ E 0,5 giây/);
   }
   const used = { tankId: KAKASHI, buffs: {} };
   noteCopy(used, { templateId: 330212, stackCount: 3 });
@@ -86,7 +86,7 @@ test("the tooltip of a copied ultimate shows Kakashi's price and cooldown", () =
   assert.deepEqual([copied.cooldownMs, copied.mpCost], [25000, 100]);
   assert.match(copied.description, /99%.*bằng chiêu cuối gốc.*y$/);
   assert.equal(copyTooltip(tip, { ult: true, held: false }).mpCost, 0);
-  assert.match(copyTooltip(tip, { ult: false, held: true, uses: 2 }).description, /Còn 2 lượt.*y$/);
+  assert.match(copyTooltip(tip, { ult: false, held: true, uses: 2 }).description, /Còn .*2 lượt.*y$/);
   assert.equal(copyTooltip(tip, null), tip);
   for (const [skill, ms] of [[316301,16000], [318301,30000], [320201,25000], [342301,20000], [819031,0]]) {
     const actual = copyTooltip(tip, { ult: true, held: true, skill });
@@ -243,7 +243,7 @@ test("the E text explains tap, hold and every cooldown", () => {
   installKakashiUI(ui);
   for (const id of [330201, 470201]) {
     const { description, description2 } = ui.garage.skills[id + ":1"];
-    for (const part of ["960", "600", "1,5 giây", "99%", "giữ mãi", "bằng chiêu cuối gốc", "Chép thành công", "Mỗi lần tung chiêu chép", "2 lượt", "Ichigo", "2 giây", "5 giây", "10 giây", "70%", "Hồi chiêu: 10 giây"]) assert.ok(description.includes(part), part);
+    for (const part of ["960", "600", "1,5 giây", "99%", "giữ tới khi dùng", "75%", "22,5 giây", "bằng chiêu gốc", "Chép xong nhận", "mỗi lần tung nhận thêm", "2 lượt", "Ichigo", "5 giây", "10 giây", "70%", "Hồi chiêu: 10 giây"]) assert.ok(description.includes(part), part);
     assert.doesNotMatch(description, /[\u4e00-\u9fff]/);
     assert.doesNotMatch(description2, /#|_END|_ER/);
     assert.doesNotMatch(description, /92%|1,2 lần/);

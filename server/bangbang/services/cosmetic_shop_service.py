@@ -59,7 +59,8 @@ def snapshot(db=None):
     profile = _get(db, PROFILE)
     if profile is None:
         raise RuntimeError('Cosmetic shop has not been initialized')
-    return profile
+    from bangbang.services import admin_perks
+    return admin_perks.fill_wallet(db, profile)
 
 
 def login_payload(mid, body, profile):

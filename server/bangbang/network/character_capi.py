@@ -4,8 +4,8 @@ Only public character fields are serialized. Battle statistics and unsupported
 leaderboards stay empty until their progression rules are implemented.
 """
 import json
-import struct
 
+from bangbang.services import admin_perks
 from bangbang.services import guild_service as guilds
 from bangbang.services import military_rank
 from bangbang.services import ranked_service as ranked_matches
@@ -13,21 +13,6 @@ from bangbang.persistence import storage
 
 HTTP_ROUTES = frozenset(('observechar.php', 'crankquery.php', 'ccharrankquery.php',
                          'ctoppowertanklist.php', 'cchallengerankquery.php', 'crankstatus.php'))
-
-
-def _native_vip(db):
-    # Match the native login entitlement; a room's vip_level is not a paid
-    # subscription or an expiry date. Never invent an active subscription.
-    # Reuse this public snapshot's read transaction. Opening a second reader
-    # here can deadlock with a rank writer waiting to commit behind the first.
-    for row in db.execute('SELECT frame FROM lobby_frames ORDER BY ordinal'):
-        frame = bytes(row[0])
-        if struct.unpack_from('<H', frame, 2)[0] == 1016:
-            body = frame[8:]
-            return dict(char_vip_time=struct.unpack_from('<I', body, 6)[0],
-                        char_vippoint=struct.unpack_from('<I', body, 46)[0],
-                        char_super_vip_time=struct.unpack_from('<I', body, 68)[0])
-    return dict(char_vip_time=0, char_vippoint=0, char_super_vip_time=0)
 
 
 def _characters(db):
@@ -63,8 +48,7 @@ def _public(db, ident, state):
                   char_bl=0, char_iyb=0, char_ihb=0,
                   guild_id=0, guild_level=0, guild_name='',
                   team_id=0, team_level=0, team_name='')
-    vip = _native_vip(db)
-    result.update({key: int(state.get(key, value)) for key, value in vip.items()})
+    result.update(admin_perks.vip_fields(state))
     # The shop owns these values; its atomic commit can precede a world checkpoint.
     saved = db.execute('SELECT value FROM settings WHERE name=?',
                        (storage.setting_key('cosmetic_shop_profile', ident),)).fetchone()

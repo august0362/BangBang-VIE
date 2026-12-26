@@ -42,7 +42,7 @@ except ImportError:
 
 
 def ssh(cmd: str, *, input_bytes: bytes | None = None) -> str:
-    r = subprocess.run(["ssh", HOST, cmd], input=input_bytes, capture_output=True)
+    r = subprocess.run(["ssh", "-o", "BatchMode=yes", HOST, cmd], input=input_bytes, capture_output=True)
     if r.returncode != 0:
         sys.stderr.write(r.stderr.decode("utf-8", "replace"))
         raise SystemExit(f"Lệnh trên server lỗi (mã {r.returncode})")
@@ -94,12 +94,8 @@ def add_bytes(tar: tarfile.TarFile, name: str, data: bytes, mtime: float) -> Non
     tar.addfile(info, io.BytesIO(data))
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--yes", action="store_true", help="không hỏi xác nhận")
-    ap.add_argument("--dry-run", action="store_true", help="chỉ liệt kê khác biệt")
-    args = ap.parse_args()
-
+def compare() -> dict:
+    """So assets/ với server, in khác biệt. Không ghi gì."""
     if not ASSETS.is_dir():
         raise SystemExit(f"Không thấy {ASSETS}")
     print("Đang tính hash local…", flush=True)
@@ -125,13 +121,13 @@ def main() -> None:
             print(f"  ! {p}")
     if not new and not changed:
         print("\nServer đã khớp với local. Không có gì để đẩy.")
-        return
-    if args.dry_run:
-        return
-    if not args.yes and input("\nĐẩy lên server? [y/N] ").strip().lower() != "y":
-        print("Huỷ.")
-        return
+    return {"local": local, "remote_side": remote_side, "new": new, "changed": changed}
 
+
+def push(diff: dict) -> None:
+    """Đẩy phần khác biệt do compare() tìm ra và kiểm lại hash."""
+    local, remote_side = diff["local"], diff["remote_side"]
+    new, changed = diff["new"], diff["changed"]
     upload = new + changed
     side_targets = [p for p in upload if p.endswith(".json") and
                     (f"{p}.br" in remote_side or f"{p}.gz" in remote_side or p.count("/") == 2)]
@@ -182,6 +178,21 @@ chmod 0700 .deploy/backups
           + (f" Backup bản cũ: {APP}/.deploy/backups/assets-before-{stamp}.tgz" if replace else ""))
     if brotli is None:
         print("(Chưa có module brotli nên không tạo .br; chạy 'pip install brotli' để nén tốt hơn.)")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--yes", action="store_true", help="không hỏi xác nhận")
+    ap.add_argument("--dry-run", action="store_true", help="chỉ liệt kê khác biệt")
+    args = ap.parse_args()
+
+    diff = compare()
+    if args.dry_run or not (diff["new"] or diff["changed"]):
+        return
+    if not args.yes and input("\nĐẩy lên server? [y/N] ").strip().lower() != "y":
+        print("Huỷ.")
+        return
+    push(diff)
 
 
 if __name__ == "__main__":

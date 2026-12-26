@@ -208,6 +208,20 @@ class DeliveryTests(unittest.TestCase):
         cp_keys = [self._cp_key(c) for c in fake.calls if "cp" in c]
         self.assertEqual(cp_keys, ["assets/manifest.json"])
 
+    def test_changed_file_with_same_url_is_uploaded_again(self):
+        fake = FakeS3()
+        self._apply(fake)
+        fake.calls.clear()
+        new = JPG + b"v2"
+        (self.root / "assets" / "rez" / "map" / "a.jpg").write_bytes(new)
+        inv_path = self.fx["manifest_dir"] / "object-inventory.json"
+        inv = json.loads(inv_path.read_text(encoding="utf-8"))
+        inv["objects"][0] = _entry("/rez/map/a.jpg", new, "image/jpeg")
+        inv_path.write_text(json.dumps(inv), encoding="utf-8")
+        self._apply(fake)
+        self.assertIn("rez/map/a.jpg",
+                      [self._cp_key(c) for c in fake.calls if "cp" in c])
+
     def test_v1_state_is_treated_as_incremental(self):
         first = self.fx["objects"][0]
         self.state.write_text(json.dumps({

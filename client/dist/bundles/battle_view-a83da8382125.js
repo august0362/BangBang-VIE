@@ -1,5 +1,5 @@
 import {drawCloneHits,sageProjectile,sageVortex,sageSequence} from "./sage_wind.js?v=10";
-import {drawTomoe,kakashiStun} from "./kakashi_shock.js?v=15";
+import {drawTomoe,kakashiStun} from "./kakashi_shock.js?v=16";
 import {BattleInsights} from "./battle_insights.js?v=kda-recap-1";
 import {
   ZHAOYUN_GUARD_BUFF, ZHAOYUN_GUARD_DURATION_MS, zhaoYunGuardAtlases,
