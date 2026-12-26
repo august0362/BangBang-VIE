@@ -18,6 +18,8 @@ DASH_CONTACT = math.nextafter(TANK_CONTACT_RADIUS + TANK_MOVE_HALF, math.inf)
 
 
 class NarutoActions(TankActions):
+    R_COST = 25
+
     def __init__(self,*args):
         super().__init__(*args)
         self.mp=int(self.stats['iMp']);self.shots=0
@@ -304,7 +306,7 @@ class NarutoActions(TankActions):
             return self._accelerate(ident,now)
         if self.cooldowns[slot]>now:return []
         if slot in (0,2,10) and start==dest:return []
-        cost={0:0,1:25,2:50,10:25}[slot]
+        cost={0:0,1:25,2:50,10:self.R_COST}[slot]
         if self.mp<cost:return []
         power=self.combat_stat('iAttack',now);packets=self._resource(-cost);handoff=[]
         self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:6250,2:30000,10:10000}[slot], slot)

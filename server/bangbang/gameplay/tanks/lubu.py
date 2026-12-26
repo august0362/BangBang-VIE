@@ -12,6 +12,7 @@ SLOTS={0:349100,1:349201,2:349301,10:349401}
 
 
 class LuBuActions(TankActions):
+    R_COST = 20
     def __init__(self,*args):
         super().__init__(*args)
         self.mp=int(self.stats['iMp'])
@@ -155,7 +156,7 @@ class LuBuActions(TankActions):
             return []
         if not self._inside(dest) or start==dest:
             return []
-        cost=0 if second else {0:0,1:30,2:50,10:20}[slot]
+        cost=0 if second else {0:0,1:30,2:50,10:self.R_COST}[slot]
         if self.mp<cost:
             return []
         power=self.combat_stat('iAttack',now)

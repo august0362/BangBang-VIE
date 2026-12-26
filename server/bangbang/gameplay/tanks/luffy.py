@@ -243,7 +243,8 @@ class LuffyActions(TankActions):
             return []
         now = self.clock()
         packets = self.arena.tick(now)
-        if self.channel and self.alive and self.arena.input_open(now, self):
+        # A borrowed channel belongs to the registered player, not its cast view.
+        if self.channel and self.alive and self.arena.input_open(now, getattr(self, '_host', self)):
             if release:
                 packets.extend(self.interrupt(now))
             else:

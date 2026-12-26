@@ -60,6 +60,13 @@ class BorrowedBase(_Base):
     def slot(self, slot=1):
         return struct.unpack_from('<I', self.player._cooldown(slot)[1])[0]
 
+    lent = 1  # Most cases look at one use; a real copy has two.
+
+    def uses(self, count):
+        session = self.player.borrow_sessions[self.player.borrowed]
+        self.assertEqual(session['uses'], 2)
+        if count == 1: del session['uses']
+
     def copy(self):
         """Copy the opponent through the real input, then wait for the guard."""
         self.player.mp = 150
@@ -69,6 +76,7 @@ class BorrowedBase(_Base):
                 patch('bangbang.ai.legacy_policy.team_visible', return_value=True):
             self.press(self.target.position_at(self.now())[0], self.target.id)
         self.assertIsNotNone(self.player.borrowed)
+        self.uses(self.lent)
         self.tick(320)
         self.stand(150)
         return executor(self.player, self.player.borrowed)

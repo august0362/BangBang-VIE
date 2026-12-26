@@ -28,6 +28,8 @@ GAI_MIN_WINDOW=2000  # Gai Hac Luu stays usable at least this long after the sla
 
 
 class IchigoActions(TankActions):
+    R_COST = 30
+
     def __init__(self,*args):
         super().__init__(*args)
         self.mp=150;self.e_count=E_MAX;self.e_next_charge=0
@@ -314,7 +316,7 @@ class IchigoActions(TankActions):
             if target.camp!=self.camp:
                 from bangbang.ai.legacy_policy import team_visible
                 if not team_visible(self.arena,self,target,now):return []
-        if slot==10 and self.mp<30 or skill==339305 and self.mp<SLASH_MP:return []
+        if slot==10 and self.mp<self.R_COST or skill==339305 and self.mp<SLASH_MP:return []
         if skill==339306:
             target=self.gai_target(start,now)
             if target is None or self.effect_blocked():return []
@@ -330,7 +332,7 @@ class IchigoActions(TankActions):
         elif slot==1:
             return self._start_step(start,dest,target,now,power)
         elif slot==10:
-            self.cooldowns[10]=now+self.skill_cooldown(8000, 10);packets=self._resource(-30)
+            self.cooldowns[10]=now+self.skill_cooldown(8000, 10);packets=self._resource(-self.R_COST)
             packets.extend(self.shoot(skill,start,dest,now,power*R_POWER,school='physical',through_walls=True))
             packets.extend(self._empower(now))
         elif skill==339305:

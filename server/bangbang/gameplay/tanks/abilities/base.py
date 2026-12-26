@@ -356,8 +356,8 @@ class ComposableTankActions(TankActions):
             ab.on_death(self)
 
     @classmethod
-    def borrowed_e_overrides(cls) -> dict[str, Any]:
-        """Explicit Kakashi BorrowedE isolation: allow slot 1 only, strip passives/basic overrides."""
+    def borrowed_e_overrides(cls, slot: int = 1) -> dict[str, Any]:
+        """Explicit Kakashi BorrowedE isolation: allow the copied slot only, strip passives/basic overrides."""
         def _nothing(self, *args, **kwargs):
             return []
 
@@ -365,20 +365,20 @@ class ComposableTankActions(TankActions):
             return ()
 
         def _borrowed_update(self, now):
-            ab = self._ability_by_slot.get(1)
+            ab = self._ability_by_slot.get(slot)
             packets = ab.on_update(self, now) if ab is not None else []
             return packets + self.sync_speed(now)
 
-        def _borrowed_cast(self, slot, start, dest, target_id, now):
-            if slot != 1:
+        def _borrowed_cast(self, pressed, start, dest, target_id, now):
+            if pressed != slot:
                 return []
-            ab = self._ability_by_slot.get(1)
+            ab = self._ability_by_slot.get(slot)
             return ab.cast(self, start, dest, target_id, now) if ab is not None else []
 
         def _borrowed_hit(self, flight, target, now):
-            if flight.get("ability_slot") != 1:
+            if flight.get("ability_slot") != slot:
                 return []
-            ab = self._ability_by_slot.get(1)
+            ab = self._ability_by_slot.get(slot)
             return ab.on_bullet_hit(self, flight, target, now) if ab is not None else []
 
         return {

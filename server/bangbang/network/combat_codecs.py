@@ -12,6 +12,10 @@ LONG_SAT_INPUTS = (LONG_SAT_PRESS, LONG_SAT_TAP, LONG_SAT_DRAG)
 AUTO_BASIC_INPUT = 1
 # Optional C503 byte on slot 1: Kakashi held E to give up the copied skill.
 DROP_COPY_INPUT = 1
+# ... or held E with nothing copied: start copying the target's ultimate.
+COPY_ULT_INPUT = 2
+# Distinct from hold-to-drop and hold-to-copy on Kakashi's E.
+COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG = 3, 4
 
 
 def read_map_ping(payload):

@@ -55,6 +55,19 @@ class QuanVuActions(TankActions):
         return (1579, body) if changed and self.id==1 else (1572, body + struct.pack("<I", self.id))
 
 
+    def _execute_reward(self, start, now):
+        # 331101 is the passive triggered by a successful execution.
+        packets = [scene(skills=(self._skill_event(331101, start, start, self.id),))]
+        packets.extend(self.restore_hp((self.max_hp-self.hp)*D('0.25'),now))
+        self.e_second_until = 0
+        self.cooldowns[1] = 0
+        self.r_count = int(self.skills[331221]['iStackCount'])
+        self.r_next_charge = self.cooldowns[10] = 0
+        self.cooldowns[2] = now + self.skill_cooldown(1500, 2)
+        packets.extend((self._cooldown(1, changed=True), self._cooldown(1),
+                        self._cooldown(10), self._cooldown(2)))
+        return packets
+
     def _space_hit(self, start, now, victim=None):
         victim = victim or self.enemy
         bot = victim.info
@@ -70,18 +83,7 @@ class QuanVuActions(TankActions):
                 if victim.alive:
                     # Ghost's first lethal hit changes form, not a successful kill.
                     return packets
-                # Original passive presentation: skill331101 -> exhibit568 ->
-                # qinglongzhihun.swf + longyin.mp3. Resetting HP/CD alone never
-                # tells EffectLayer to play this successful-execute feedback.
-                packets.append(scene(skills=(self._skill_event(331101, start, start, self.id),)))
-                packets.extend(self.restore_hp((self.max_hp-self.hp)*D('0.25'),now))
-                self.e_second_until = 0
-                self.cooldowns[1] = 0
-                self.r_count = int(self.skills[331221]['iStackCount'])
-                self.r_next_charge = self.cooldowns[10] = 0
-                self.cooldowns[2] = now + self.skill_cooldown(1500, 2)  # User choice, description.
-                packets.extend((self._cooldown(1, changed=True), self._cooldown(1),
-                                self._cooldown(10), self._cooldown(2)))
+                packets.extend(self._execute_reward(start, now))
         else:
             packets.extend(self.damage(self.combat_stat('iAttack',now) * D(self.effects[331302]['fAddVal']), now,target=victim)[0])
         if self.arena.pk and self.arena.pk['finished']:

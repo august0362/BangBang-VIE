@@ -185,7 +185,8 @@ class JokerClone(TankActions):
 
     def on_damage(self,source,hit,now,school,reflected,attacker_ap):
         self.received += hit.hp_loss
-        owner = self.arena.actors.get(self.info['owner'])
+        from bangbang.gameplay.tanks.borrowing.borrowed_e import owner_executor
+        owner = owner_executor(self.arena,self.info)
         step = self.max_hp*D('.08')
         if owner and owner.alive and owner.generation==self.info['source_generation'] and now>=owner.passive_ready_at and self.received>=step:
             self.received -= step
@@ -197,7 +198,8 @@ class JokerClone(TankActions):
         packets = super().commit_hp(hp,now,critical=critical)
         if before and not self.alive and not self.exploded:
             self.exploded = True
-            owner = self.arena.actors[self.info['owner']]
+            from bangbang.gameplay.tanks.borrowing.borrowed_e import owner_executor
+            owner = owner_executor(self.arena,self.info)
             pos = self.position_at(now)
             packets.append(scene(skills=(self._skill_event(451411,pos,pos),)))
             packets.extend(owner._area(pos,D(self.stats['iAttack']),D('2.7'),self.info['source_generation'],now))

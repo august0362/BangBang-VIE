@@ -1,4 +1,4 @@
-"""Explicit boundaries between a donor E and its independent passive kit."""
+"""Explicit boundaries between a donor's copied skill and its independent passive kit."""
 import math
 from bangbang.engine.combat_math import D
 from bangbang.engine.battle_runtime import TankActions
@@ -30,7 +30,7 @@ def optimus_strike(self,target,power,now,*,basic=False,school='physical',current
     return self.damage(power,now,target=target,basic=basic,school=school)
 
 
-def ichigo_hit(self,target,power,now):return self.damage(power,now,target=target)[0]
+def ichigo_hit(self,target,power,now,**kwargs):return self.damage(power,now,target=target)[0]
 
 
 def dracula_hit(self,target,raw,now,generation,*,basic=False):
@@ -43,6 +43,15 @@ def wolf_hit(self,target,raw,now,*,own_ratio=0,space=False,basic=False,current=T
     if own_ratio and target.alive:
         # This second component belongs to E itself, not Wolf's 5% passive.
         packets+=self.damage(missing*D(own_ratio),now,target=target,school='true',trigger_passive=False)[0]
+    return packets
+
+
+def wolf_ult_hit(self,target,raw,now,*,own_ratio=0,space=False,basic=False,current=True,reflected=False):
+    # The howl's own text: 10% of K's missing HP, 5% of the target's, and skill lifesteal.
+    missing,target_hp,steal=self.max_hp-self.hp,target.hp,D('.25') if current else 0
+    packets=self.damage(raw,now,target=target,lifesteal=steal)[0]
+    for extra in (missing*D(own_ratio),target_hp*D('.05')):
+        if target.alive:packets+=self.damage(extra,now,target=target,school='true',lifesteal=steal)[0]
     return packets
 
 
@@ -59,6 +68,17 @@ def sontinh_hit(self,flight,target,now):
     flight['hits'].add(key)
     return self.damage(flight['raw'],now,target=target,basic=True,school=flight['school'],
                        lifesteal=flight['lifesteal'] if self.alive else 0)[0]
+
+
+def sontinh_stone(self,flight,target,now):
+    # The stone form's boulders; the share of missing HP is Son Tinh's passive.
+    key=target.id,target.generation
+    if key in flight['hits'] or not target.alive:return []
+    flight['hits'].add(key)
+    boulder=flight['template']==326331
+    packets=self.damage(flight['raw'],now,target=target,basic=True,ignore_armor=boulder,
+                        lifesteal=flight['lifesteal'] if self.alive else 0)[0]
+    return packets+(self._buff(326332,now,target.id) if boulder and target.alive else [])
 
 
 def sontinh_flight(self,flight,now):
@@ -176,7 +196,70 @@ def falcon_cast(self,slot,start,dest,target_id,now):
     return packets+[self._cooldown(0,True)]
 
 
-def overrides(tank):
+def zhao_update(self,now):
+    # The guard and the healing at low health are Zhao Yun's passives.
+    packets=[]
+    if self.space_recast and now>self.space_recast['until']:self.space_recast=None
+    if self.space_recast and 'begin' in self.space_recast and (self.blocked('attack',now) or self.skill_sealed(2,now)):
+        self.space_recast.pop('begin')
+    if self.ready and self.skill_sealed(2,now):packets+=self.interrupt(now)
+    return packets+self.sync_speed(now)
+
+
+def sasuke_ignite(self,target,power,now,*,generation,chain=None,form=False):
+    # Susanoo's own basics burn; the burn of every other skill is the passive.
+    return self._donor._ignite(self,target,power,now,generation=generation,chain=chain,form=True) if form else []
+
+
+def natsu_r_slot(self,slot):
+    return 365601 if slot==10 and getattr(self,'flame_dragon',False) else self._donor._slot(self,slot)
+
+
+def nezha_r_skill(self,slot):
+    return 356411 if slot==10 and getattr(self,'three_heads',False) else self._donor._skill(self,slot)
+
+
+def night_r_resource(self,delta):
+    # The skill's own price; Night Wing's energy per hit is his passive.
+    return self._donor._resource(self,delta) if self._session.get('slot')==2 else self._host._resource(delta) if delta<0 and self.alive else []
+
+
+def assassin_mark_basic(self,flight,target,now):
+    # R's mark: K's basics hurt 25% more, the first one also heals him.
+    mark=self._own_mark(target,now)
+    if not mark or not self.alive:return []
+    packets=[]  # Kakashi applies the mark before mitigation on the original hit.
+    if mark['first']:
+        mark['first']=False
+        packets+=self.restore_hp(mark['power']*D('1.5'),now)+self._buff(322422,now)+self._buff(322431,now,target.id)
+    return packets
+
+
+def erlang_mark_basic(self,flight,target,now):
+    # R's mark: each of K's basics on it adds a blow and heals him.
+    if not self.alive or not target.has_buff(361403,now) or target.buff_sources.get(361403)!=self.id:return []
+    packets=self.damage(self.combat_stat('iAttack',now)*D('.45'),now,target=target)[0]
+    return packets+self._buff(361901,now,target.id)+self.restore_hp(self.max_hp*D('.015'),now)
+
+
+# Rules about the donor's passives rather than its E: the same for every copied skill.
+KIT_RULES=frozenset(('_hit','_deal','_strike','_skill_hit','_factor','_mark_hit','_combo_reward','_refund',
+                     '_basic_reward','on_target_death','update','_visibility','_activity','_upkeep'))
+NIGHT=dict(_mark=nothing,_resource=night_r_resource)
+ULT_RULES={40:dict(_hit=wolf_ult_hit),51:dict(_hit=sontinh_stone),67:dict(update=zhao_update),93:dict(_ignite=sasuke_ignite),114:NIGHT}
+R_RULES={48:dict(on_bullet_hit=assassin_mark_basic),87:dict(on_bullet_hit=erlang_mark_basic),114:NIGHT,
+         67:dict(update=borrowed_update),82:dict(_skill=nezha_r_skill),90:dict(_slot=natsu_r_slot)}
+# These R switch the donor's own form, refill its own charges, belong to its own
+# body (rebirth, link) or do not exist: a tap copies E instead.
+NO_R=frozenset(10000000+t for t in (32,42,45,46,53,61,70,73,78,84,92))
+NO_ULT=frozenset()
+# Cooldowns written in the donor's code instead of its skill row.
+ULT_COOLDOWNS={10000042:16000,10000044:30000,10000046:25000,10000067:20000}
+# Pressing one of these again stops the ultimate early.
+ULT_STOP=frozenset((363601,381501,307311))
+
+
+def overrides(tank, slot=1):
     # Only methods that add an independent donor passive are suppressed.
     # Methods implementing E's hit reward, expiry, return or recast stay native.
     disabled={
@@ -187,7 +270,7 @@ def overrides(tank):
         85:('_passive',),59:('_burn',),74:('_mark',),
         49:('_passive',),58:('_curse',),71:('_proc',),86:('_stack_fire',),
         36:('_empower',),75:('_empower',),77:('_mark',),
-        96:('_empower',),99:('_mark',),64:('_empower',),82:('_protection',),
+        96:('_empower',),99:('_mark',),82:('_protection',),
         76:('_proc',),93:('_ignite',),54:('_gift',),57:('_dot',),
         83:('_grant_shield','_reveal'),30:('_poison',),60:('drop_component',),
         73:('_emergency',),104:('_precision','_reload'),
@@ -208,11 +291,31 @@ def overrides(tank):
         90:dict(_slot=natsu_slot),82:dict(_skill=nezha_skill),61:dict(cast=angel_cast),
         104:dict(cast=falcon_cast),97:dict(_skill_hit=magneto_hit),
     }
-    result.update(custom.get(tank-10000000,{}))
+    rules=custom.get(tank-10000000,{})
+    if slot!=1:rules={**{n:f for n,f in rules.items() if n in KIT_RULES and tank!=10000114},**(ULT_RULES if slot==2 else R_RULES).get(tank-10000000,{})}
+    result.update(rules)
     from bangbang.engine.battle_runtime import tank_action_classes
     donor_cls = tank_action_classes().get(tank)
     if donor_cls is not None and hasattr(donor_cls, 'borrowed_e_overrides'):
-        extra = donor_cls.borrowed_e_overrides()
+        extra = donor_cls.borrowed_e_overrides(slot)
         if extra:
             result.update(extra)
     return result
+
+
+def merge_parts():
+    # Each part file holds the exceptions of its own tanks and nothing else.
+    global NO_R,NO_ULT
+    from importlib import import_module
+    for n in range(1,7):
+        part=import_module(f'{__package__}.copy_rules_p{n}')
+        named={*part.ULT_RULES,*part.R_RULES,*part.BLOCK_ULT,*part.BLOCK_R,*part.ALLOW_R}
+        if named-set(part.TANKS):raise ValueError(f'copy_rules_p{n}: tanks of another part {sorted(named-set(part.TANKS))}')
+        for table,extra in ((ULT_RULES,part.ULT_RULES),(R_RULES,part.R_RULES)):
+            for tank,rules in extra.items():table[tank]={**table.get(tank,{}),**rules}
+        full=lambda tanks:{10000000+tank for tank in tanks}
+        NO_R=(NO_R|full(part.BLOCK_R))-full(part.ALLOW_R)
+        NO_ULT=NO_ULT|full(part.BLOCK_ULT)
+
+
+merge_parts()

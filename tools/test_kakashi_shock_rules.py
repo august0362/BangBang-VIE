@@ -42,18 +42,77 @@ class KakashiShockTest(_Base):
     def roll(self, value):
         return patch.object(self.arena.rng, 'random', return_value=value)
 
-    def test_skill_gives_blink_charge_that_fades_into_shock(self):
+    def test_chakra_spawn_regen_cap_and_snapshot(self):
+        from bangbang.services.battle_entry import actor_info
+        def hud():
+            return struct.unpack_from('<ii', actor_info(self.player, self.now()), -12)
+        self.assertEqual(hud(), (200, 200))
+        self.player._resource(-15)
+        self.tick(1000)
+        self.assertEqual(hud(), (191, 200))
+        self.tick(1000)
+        self.assertEqual(hud(), (197, 200))
+        self.tick(1000)
+        self.assertEqual(hud(), (200, 200))
+        self.player._resource(-100)
+        self.player.on_spawn(self.now())
+        self.assertEqual(hud(), (200, 200))
+
+    def test_r_gives_two_charges_that_fade_together(self):
         self.stand(600)
         self.cast(10, 800)
-        self.assertEqual((len(self.player.blinks), self.player.shocks), (1, 0))
+        self.assertEqual((len(self.player.blinks), self.player.shocks), (2, 0))
         self.assertEqual(self.player.active_buffs[(self.player.id, BLINK)][1], self.now()+3000)
+        self.assertEqual(self.player.buff_stacks[BLINK], 2)
+        self.assertFalse(self.cast(10, 800))
         self.tick(2990)
-        self.assertEqual((len(self.player.blinks), self.player.shocks), (1, 0))
+        self.assertEqual((len(self.player.blinks), self.player.shocks), (2, 0))
         self.tick(20)
-        self.assertEqual((len(self.player.blinks), self.player.shocks), (0, 1))
+        self.assertEqual((len(self.player.blinks), self.player.shocks), (0, 2))
         self.assertFalse(self.player.has_buff(BLINK, self.now()))
         self.tick(60000)
         self.assertTrue(self.player.has_buff(SHOCK, self.now()), 'a shock is held until spent')
+
+    def test_kamui_manual_close_is_the_only_third_charge(self):
+        self.player.mp = 150
+        self.assertTrue(self.cast(2, *PLAYER))
+        self.assertEqual(len(self.player.blinks), 2)
+        self.tick(400)
+        self.assertFalse(self.cast(2, *PLAYER))
+        self.assertEqual(len(self.player.blinks), 2)
+        self.tick(1000)
+        self.assertTrue(self.cast(2, *PLAYER))
+        self.assertIsNone(self.player.kamui)
+        self.assertEqual(len(self.player.blinks), 3)
+        self.assertFalse(self.cast(2, *PLAYER))
+        self.tick(1700)
+        self.assertEqual((len(self.player.blinks), self.player.shocks), (1, 2))
+        self.tick(1400)
+        self.assertEqual(self.player.shocks, 3)
+
+    def test_kamui_natural_end_keeps_two_and_unlocks_storm_at_five(self):
+        self.player.mp = 150
+        self.give(3)
+        self.assertTrue(self.cast(2, *PLAYER))
+        self.tick(3100)
+        self.assertEqual(self.player.shocks, 5)
+        self.assertEqual(self.slot(2), 330311)
+        self.tick(400)
+        self.assertIsNone(self.player.kamui)
+        self.assertEqual(self.slot(2), kakashi.STORM_SKILL)
+        self.assertEqual((len(self.player.blinks), self.player.shocks), (0, 5))
+
+    def test_copy_tap_and_first_cast_give_one_each(self):
+        self.assertTrue(self.copy_e())
+        self.assertEqual(len(self.player.blinks), 1)
+        self.tick(100)
+        self.assertFalse(self.copy_e())
+        self.assertEqual(len(self.player.blinks), 1)
+        self.tick(220)
+        self.assertTrue(self.copy_e())
+        self.assertEqual(len(self.player.blinks), 2)
+        self.tick(3100)
+        self.assertEqual(self.player.shocks, 2)
 
     def test_two_charges_fade_one_by_one(self):
         self.player._empower(self.now()); self.tick(1000); self.player._empower(self.now())
@@ -103,6 +162,24 @@ class KakashiShockTest(_Base):
         self.stand(110); self.give(1); self.hits.clear(); self.cast(0, PLAYER[0]+300)
         self.assertEqual(self.hits, [], '190 px from the chosen point')
 
+    def test_only_the_plain_shock_heals_15_percent(self):
+        def healed(act):
+            self.player.hp = D(1); seen = []
+            with patch.object(self.player, 'restore_hp', side_effect=lambda amount, now: seen.append(amount) or []):
+                before = self.target.hp; act()
+            return sum(seen), before-self.target.hp
+        self.stand(300); self.give(1)
+        heal, lost = healed(lambda: self.cast(0, PLAYER[0]+300))
+        self.assertGreater(lost, 0)
+        self.assertAlmostEqual(float(heal), float(lost)*.15, places=3)
+        self.assertEqual(self.target.buff_sources[kakashi.DRAIN_MARK], self.player.id)
+        self.assertTrue(self.target.has_buff(kakashi.DRAIN_MARK, self.now()))
+        self.tick(600); self.assertFalse(self.target.has_buff(kakashi.DRAIN_MARK, self.now()))
+        self.stand(300); self.give(5)
+        heal, lost = healed(lambda: self.cast(2, PLAYER[0]+300))
+        self.assertGreater(lost, 0); self.assertEqual(heal, 0)
+        self.assertFalse(self.target.has_buff(kakashi.DRAIN_MARK, self.now()))
+
     def test_plain_shock_range_is_480(self):
         for distance, hit in ((598, True), (602, False)):
             self.stand(distance); self.give(1); self.hits.clear()
@@ -132,11 +209,11 @@ class KakashiShockTest(_Base):
         self.player.mp = 150; self.player.cooldowns[2] = self.now()+9000
         self.assertTrue(self.cast(2, *PLAYER))
         self.assertIsNone(self.player.ready); self.assertIsNone(self.player.kamui)
-        self.assertEqual((self.player.mp, self.player.shocks, len(self.player.blinks)), (150, 0, 0))
+        self.assertEqual((self.player.mp, self.player.shocks, len(self.player.blinks)), (160, 0, 0))  # +10 on hit
         self.assertEqual(self.slot(2), 330301)
         self.player.cooldowns[2] = 0
         self.tick(16); self.assertFalse(self.cast(2, *PLAYER), 'repeated packet')
-        self.assertEqual(self.player.mp, 150)
+        self.assertEqual(self.player.mp, 160)
         self.tick(400); self.cast(2, *PLAYER); self.tick(400)
         self.assertIsNotNone(self.player.kamui, 'Kamui opens after the release')
 
@@ -144,8 +221,8 @@ class KakashiShockTest(_Base):
         self.player.mp = 150; self.cast(2, *PLAYER); self.tick(400)
         self.give(5); self.assertEqual(self.slot(2), 330311)
 
-    def test_storm_tiers_grow_by_1_2(self):
-        for shocks, radius, power, left in ((5, 240, '3', 0), (9, 240, '3', 4), (10, 288, '3.6', 0),
+    def test_storm_damage_radius_and_unspent_charges_by_tier(self):
+        for shocks, radius, power, left in ((5, 228, '3.15', 0), (9, 228, '3.15', 4), (10, 288, '3.6', 0),
                                             (15, 345.6, '4.32', 0), (20, 414.72, '5.184', 0)):
             with self.subTest(shocks=shocks):
                 for distance, hit in ((radius-2, True), (radius+2, False)):
@@ -197,7 +274,8 @@ class KakashiShockTest(_Base):
         self.assertFalse(self.drop_e(), 'nothing copied')
         self.assertTrue(self.copy_e())
         self.assertNotEqual(self.slot(1), 330201)
-        due, mp, blinks = self.player.cooldowns[1], self.player.mp, len(self.player.blinks)
+        due, mp, blinks = self.now() + 5000, self.player.mp, len(self.player.blinks)
+        self.assertGreater(self.player.cooldowns[1], due)
         self.assertTrue(self.drop_e())
         self.assertIsNone(self.player.borrowed)
         self.assertEqual(self.slot(1), 330201)

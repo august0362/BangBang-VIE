@@ -118,16 +118,23 @@ def copy_choice(actor,allies,seen,now):
     return 1,point,ident
 
 
+def on_button(view,choices):
+    # The donor's policy speaks of its own slot; the copy sits on Kakashi's E. The
+    # tap copies R as well, so R choices count. Bots never copy an ultimate.
+    slot=view._session.get('slot',1)
+    return [(1,*choice[1:]) for choice in choices if choice[0]==slot]
+
+
 def borrowed_support(actor,allies,seen,brain,now,recovering):
     view=current(actor)
     if not view:return []
     number,module=policy(view.info['tank_id'])
     if not module or not hasattr(module,'support_choices'):return []
     # Decisions may update a local goal/aim, but cannot replace the host's mode
-    # objective or import a donor's R/Space. Only E commands leave this adapter.
+    # objective or import other skills of the donor. Only the copy's commands leave this adapter.
     options=(module.support_choices(view,allies,seen,now) if number<=5 else
              module.support_choices(view,allies,seen,now,dict(brain),recovering))
-    return [choice for choice in options if choice[0]==1]
+    return on_button(view,options)
 
 
 def borrowed_choices(actor,brain,target,seen,dest,retreat,blocked,now):
@@ -138,9 +145,11 @@ def borrowed_choices(actor,brain,target,seen,dest,retreat,blocked,now):
         choices=module.choices(view,dict(brain),target,seen,dest,retreat,blocked,now)
         # Legolas's original policy can wait for marks from a passive that is
         # deliberately not lent. His E is still a useful projectile by itself.
-        if tank==10000041 and math.dist(actor.position_at(now),target['pos'])<=600:
+        if tank==10000041 and view._session.get('slot',1)==1 and math.dist(actor.position_at(now),target['pos'])<=600:
             choices.append((1,dest,target['id']))
-        return [choice for choice in choices if choice[0]==1]
+        return on_button(view,choices)
+    slot=view._session.get('slot',1)
+    if slot!=1:return [(1,dest,target['id'])] if math.dist(actor.position_at(now),target['pos'])<=420 else []
     distance=math.dist(actor.position_at(now),target['pos'])
     if tank==10000056:
         second=view.e_second_until>now

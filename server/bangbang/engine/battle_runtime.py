@@ -741,6 +741,13 @@ class BattleArena:
         Call this again after advancing events, not only before dispatch.
         Result locks sent to the client are presentation, not server CC buffs.
         """
+        # A copied channel reads aim on a view. Check the registered host and
+        # reject a stale view after a reconnect, cancellation or generation change.
+        if getattr(actor, '_session', None) is not None and hasattr(actor, '_host'):
+            host = actor._host
+            if not actor.alive or host.borrow_sessions.get(actor._session['serial']) is not actor._session:
+                return False
+            actor = host
         if actor is not None and self.actors.get(actor.id) is not actor:
             return False
         if self.pk and (self.pk['finished'] or now<self.pk.get('intro_until',0)):
@@ -845,6 +852,7 @@ class TankActions:
     HAS_MP_BAR: bool = False
     MAX_MP: int = 0
     BORROWABLE_E: bool = True
+    last_skill = 1  # Slot of the last E or R used: Kakashi's tap copies that one.
     UNIVERSAL_INCOMING_REDUCTION: bool = False
     _has_custom_projectile_block: bool = False
     _has_incoming_damage_hook: bool = False
@@ -984,7 +992,7 @@ class TankActions:
         return []
 
     @classmethod
-    def borrowed_e_overrides(cls):
+    def borrowed_e_overrides(cls, slot=1):
         return {}
 
     def borrowed_form(self, now):
@@ -2731,7 +2739,9 @@ class TankActions:
                         cast_packets = cast_space_skill(self.arena, self, (x, y), now)
                 else:
                     cast_packets = guild_cast(self,(x,y),target,now) if slot==4 else self._cast_input(slot,start,(x,y),target,now,options)
-                if cast_packets:self.pk_safe_until=0
+                if cast_packets:
+                    self.pk_safe_until=0
+                    if slot in (1,10):self.last_skill=slot
                 if cast_packets and self.has_buff(510501,now) and self.buff_versions.get(510501)==stealth_version:
                     packets.extend(break_stealth(self,now))
                 if cast_packets and self.has_buff(358902,now):

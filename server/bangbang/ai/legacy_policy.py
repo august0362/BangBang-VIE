@@ -650,6 +650,7 @@ def _native_perform(arena,actor,slot,dest,target,now):
         packets=actor.cast(slot,actor.position_at(now),dest,target,now)
         if packets:
             actor.pk_safe_until=0
+            if slot in (1,10):actor.last_skill=slot
             if actor.has_buff(358902,now):packets+=actor.remove_buff(358902,now)
             if actor.has_buff(30105,now):packets+=actor.remove_buff(30105,now)
         return packets

@@ -163,6 +163,13 @@ EXTRA_BUFF_ROWS = {
     339347: {'nBuffId': '339347', 'nEffectType': '0', 'iPersistTime': '2500', 'iStackCount': '1', 'iAspect': '-1'},
     # Ichigo display-only counter of Kiem Sieu Ap charges (client row in ui_asset_registry).
     339131: {'nBuffId': '339131', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '2', 'iAspect': '1'},
+    # Kakashi copying an ultimate: the tomoe under the target (one per 0.5 s), then those under
+    # Kakashi while he holds a copy: 1 = E/R, 3 = ultimate (client rows in kakashi_shock.js).
+    330211: {'nBuffId': '330211', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '3', 'iAspect': '0'},
+    330212: {'nBuffId': '330212', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '4', 'iAspect': '0'},
+    330213: {'nBuffId': '330213', 'nEffectType': '0', 'iPersistTime': '800', 'iStackCount': '1', 'iAspect': '0'},
+    # Life drained by Kakashi's plain shock (drawn by kakashi_shock.js).
+    330214: {'nBuffId': '330214', 'nEffectType': '0', 'iPersistTime': '500', 'iStackCount': '1', 'iAspect': '0'},
     # Kakashi's held shocks (client row in kakashi_shock.js).
     330112: {'nBuffId': '330112', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '20', 'iAspect': '1'},
 }

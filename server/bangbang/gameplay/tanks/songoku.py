@@ -20,8 +20,12 @@ from bangbang.gameplay.tanks.songoku_data import (
 from bangbang.network.combat_codecs import props, scene
 
 
+# resume_packets also reads the module's slot table during beam preparation.
+SLOTS = {0: BASIC, 1: TELEPORT, 2: BEAM, 10: EVOLUTION}
+
+
 class SongokuActions(TankActions):
-    SLOT_SKILLS = {0: BASIC, 1: TELEPORT, 2: BEAM, 10: EVOLUTION}
+    SLOT_SKILLS = SLOTS
     MULTI_SHOT_BASIC_TEMPLATES = KI_TEMPLATES
     PERSISTENT_PRESENTATION_BUFFS = frozenset(FORM_AURAS[1:])
     BORROWED_FORM = ("songoku_stage",)  # Kakashi's copy keeps the form it saw.

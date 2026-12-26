@@ -230,7 +230,8 @@ class KurumiClone(KurumiActions):
         return self._buff(370404,now)
 
     def _refund(self,now,generation):
-        owner = self.arena.actors.get(self.info['owner'])
+        from bangbang.gameplay.tanks.borrowing.borrowed_e import owner_executor
+        owner = owner_executor(self.arena,self.info)
         return owner._refund(now,self.info['source_generation']) if owner else []
 
     def limit_hit(self,key,amount,now):

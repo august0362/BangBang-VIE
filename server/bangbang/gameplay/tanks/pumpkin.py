@@ -250,6 +250,9 @@ class PumpkinGhost(TankActions):
             pos,power=data;packets=[scene(skills=(self._skill_event(327121,pos,pos),))]
             for target in enemies(self,area=True):
                 if math.dist(pos,target.position_at(now))<=168:packets.extend(self.damage(power*D('1.5'),now,target=target,school='energy')[0])
+            # The ghost owns its shots. Its respawn and 120 s marker expiry
+            # no longer need the caster's borrowed view after the explosion.
+            self.info.pop('borrow_session', None)
             return packets
         if kind=='pumpkin_decay':
             if not self.alive:return []

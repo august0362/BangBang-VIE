@@ -215,12 +215,12 @@ function drawWind(view, name, pos, angle, size, alpha) {
 // Visual rotation only. Flight, lifetime and damage stay on the combat clock.
 const SAGE_SPIN = 1.5;
 export function sageProjectile(view,state,shot,pos,now) {
-  const skin = state.actors[shot.objectId]?.externalId;
+  const skin = narutoSkin(state.actors[shot.objectId]);
   if (shot.templateId!==318301 || skin!==EXTERNAL) return false;
   return drawWind(view,"wind",pos,(now-shot.startedAt)*.017*SAGE_SPIN,120,1);
 }
 export function sageVortex(view,state,obj,age,rate) {
-  const skin = state.actors[obj.ownerId]?.externalId;
+  const skin = narutoSkin(state.actors[obj.ownerId]);
   if (skin!==EXTERNAL) return false;
   const size = rate>1 ? 1 : Math.min(1,.3+age/180);
   const angle = age*.0046*rate*SAGE_SPIN;

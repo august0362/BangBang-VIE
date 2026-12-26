@@ -3,8 +3,258 @@
 const BLINK_BUFF = 330111, SHOCK_BUFF = 330112, STUN_BUFF = 330145;
 const BLINK_SKILL = 330141, SHOCK_SKILL = 330161;
 // One id per tier (5/10/15/20 shocks), so the aiming circle shows the real radius.
-const STORM_RADIUS = {330321: 240, 330322: 288, 330323: 346, 330324: 415};
+const STORM_RADIUS = {330321: 228, 330322: 288, 330323: 346, 330324: 415};
 const STORM_SKILLS = Object.keys(STORM_RADIUS).map(Number), STORM_SKILL = 330321;
+
+// ---- The copied skill on the E button ----
+// MARK_BUFF: the opponent whose ultimate is being copied (1-3 tomoe, one per 0.5 s).
+// HOLD_BUFF: first/last use, 1/2 for E or R and 3/4 for an ultimate.
+const KAKASHI = 10000055, COPY_SKILLS = [330201, 470201];
+const MARK_BUFF = 330211, HOLD_BUFF = 330212, CANCEL_BUFF = 330213, DRAIN_BUFF = 330214;
+export const ULT_COPY_RANGE = 600, ULT_COPY_COST = 100;
+
+const nativeSkills = new WeakMap();
+// The base number of a copied skill: some of the donors' skins renumber theirs.
+export function donorSkill(id, catalog) {
+  const tanks = catalog?.dependencyManifests?.tanks;
+  if (!tanks) return Number(id);
+  let known = nativeSkills.get(tanks);
+  if (!known) {
+    known = new Map();
+    for (const tank of Object.values(tanks)) for (const skin of Object.values(tank.skins ?? {}))
+      for (const [base, own] of Object.entries(skin.presentationRemap?.skill ?? {})) known.set(Number(own), Number(base));
+    nativeSkills.set(tanks, known);
+  }
+  return known.get(Number(id)) ?? Number(id);
+}
+// Remembered on the actor, because the buff is gone once the copy is used.
+export function noteCopy(actor, buff) {
+  if (buff.templateId === HOLD_BUFF) actor.bbCopyUlt = buff.stackCount >= 3;
+}
+// The hold buff arrives just before this skill event. A target may get a new actor
+// object on respawn, so only its id is kept.
+export function noteCopyTarget(caster, target) {
+  if (Number(caster.tankId) !== KAKASHI) return;
+  const hold = Object.values(caster.buffs ?? {}).find(buff => buff.templateId === HOLD_BUFF);
+  if (hold) caster.bbCopyMark = {id: target.objectId, at: hold.receivedAt, ult: hold.stackCount >= 3};
+}
+// null: not Kakashi, or nothing copied. slot: where the donor keeps this skill.
+export function copyState(actor, skillId, catalog) {
+  if (Number(actor?.tankId) !== KAKASHI || !skillId || COPY_SKILLS.includes(Number(skillId))) return null;
+  const skill = donorSkill(skillId, catalog), kind = Math.floor(skill / 100) % 10;
+  const hold = Object.values(actor.buffs ?? {}).find(buff => buff.templateId === HOLD_BUFF);
+  // After a reconnect in the middle of an ultimate only its number is left to tell.
+  const ult = hold ? hold.stackCount >= 3 : actor.bbCopyUlt ?? (kind === 3 || skill === 819031);
+  return {skill, ult, held: !!hold, uses: hold ? (hold.stackCount % 2 ? 2 : 1) : 0,
+    slot: ult ? 2 : kind === 4 ? 10 : 1};
+}
+export function copyChannel(actors, selfId) {
+  return Object.values(actors ?? {}).some(actor => Object.values(actor.buffs ?? {}).some(buff =>
+    buff.templateId === MARK_BUFF && Number(buff.casterId) === Number(selfId)));
+}
+// Songoku's and Luffy's buttons follow the form that was copied.
+export function copyIcon(catalog, actor, skillId) {
+  if (Number(actor?.tankId) !== KAKASHI) return null;
+  const form = actor.bbCopyForm ?? 0, luffy = catalog?.luffyCombat, goku = catalog?.songokuCombat;
+  const key = !skillId ? null : skillId === luffy?.dash ? "e1" : skillId === luffy?.punch ? "e2" : skillId === luffy?.space ? "space" : null;
+  if (key) return catalog.luffyV2?.icons?.[form]?.[key] ?? null;
+  const own = !skillId ? null : skillId === goku?.teleport ? "e" : skillId === goku?.space ? "space" : null;
+  return own ? catalog.songokuV2?.icons?.[form]?.[own] ?? null : null;
+}
+// Match the combat timers when a donor overrides the skill catalog.
+const ultCooldownMs = {316301: 16000, 318301: 30000, 320201: 25000, 342301: 20000, 819031: 0};
+export function copyTooltip(tip, copy) {
+  if (!tip || !copy) return tip;
+  const status = (copy.uses ? `Còn ${copy.uses} lượt. ` : "") + "Giữ E 0,5 giây để hủy toàn bộ.#ENTER#";
+  if (!copy.ult) return {...tip, description: status + (tip.description ?? "")};
+  const drag = copy.skill === 342301
+    ? "• Bước hai Long Sát kéo địch nếu nhả E từ 0,22 giây đến trước 0,5 giây. Giữ đủ 0,5 giây sẽ hủy chiêu.#ENTER#"
+    : "";
+  const gaps = copy.skill === 819031 ? "• Sau mỗi nhát chém, chờ lần lượt 0,5 giây, 0,5 giây và 1,5 giây.#ENTER#" : "";
+  return {...tip, mpCost: copy.held ? ULT_COPY_COST : 0,
+    cooldownMs: ultCooldownMs[copy.skill] ?? tip.cooldownMs,
+    description: "#COLOR_ffd24a_◆ CHIÊU CUỐI SAO CHÉP_END##ENTER#" + status + "• Gây #COLOR_00ff00_99%_END# sát thương, hồi chiêu bằng chiêu cuối gốc.#ENTER#" + drag + gaps + "#ENTER#" + (tip.description ?? "")};
+}
+
+let tomoeArt;
+function tomoe() {
+  if (tomoeArt) return tomoeArt;
+  tomoeArt = document.createElement("canvas");
+  tomoeArt.width = tomoeArt.height = 64;
+  const ctx = tomoeArt.getContext("2d");
+  const shape = () => {
+    ctx.beginPath();
+    ctx.arc(26, 38, 13, 0, 2 * Math.PI);
+    ctx.moveTo(13, 37);
+    ctx.quadraticCurveTo(16, 9, 53, 9);
+    ctx.quadraticCurveTo(35, 17, 39, 37);
+    ctx.closePath();
+  };
+  ctx.lineJoin = "round";
+  shape(); ctx.lineWidth = 6; ctx.strokeStyle = "#16020699"; ctx.stroke();
+  shape(); ctx.fillStyle = "#c3142a"; ctx.fill();
+  return tomoeArt;
+}
+// The eye over a copied tank, drawn once per look (Kakashi's skin).
+const LOOK_COLORS = {383: ["#e52943", "#77cbff"], 384: ["#007de7", "#65f7ff"],
+  385: ["#4332e6", "#84c9ff"], 10644: ["#dc0060", "#ff9bde"]};
+const lookOf = look => Object.hasOwn(LOOK_COLORS, look) ? Number(look) : 383;
+const eyeArt = new Map();
+function copyEye(look) {
+  look = lookOf(look);
+  if (eyeArt.has(look)) return eyeArt.get(look);
+  const art = document.createElement("canvas");
+  art.width = art.height = 64;
+  const ctx = art.getContext("2d"), [iris, light] = LOOK_COLORS[look];
+  ctx.scale(.25, .25);
+  ctx.translate(128, 128);
+  function circle(radius, fill, stroke, width) {
+    ctx.beginPath(); ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke();
+  }
+  circle(116, iris, "#110d24", 16);
+  circle(107, null, light, 7);
+  circle(70, iris + "38", "#160e25", 6);
+  circle(30, "#120b20", light, 6);
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(2 * Math.PI / 3);
+    ctx.beginPath(); ctx.arc(0, -70, 21, 0, Math.PI * 2);
+    ctx.moveTo(-21, -70); ctx.quadraticCurveTo(-16, -103, 43, -89);
+    ctx.quadraticCurveTo(22, -89, 21, -70);
+    ctx.fillStyle = "#120a20"; ctx.fill();
+  }
+  eyeArt.set(look, art);
+  return art;
+}
+
+// A small see-through eye turning above the copied tank for about 2 s, nothing on the
+// ground: the whole 1.5 s channel of an ultimate and a moment more, or 1.8 s for E and R.
+const EYE_MS = 1800, EYE_AFTER_CHANNEL_MS = 500, EYE_FADE_MS = 300;
+function copyEyeOver(view, state, actor, point, now, opacity) {
+  if (!state?.actors || actor.dead || actor.removed || actor.objectId >>> 26) return;
+  let best = null;
+  const offer = (caster, alpha) => {
+    if (caster && !caster.dead && !caster.removed && alpha > (best?.alpha ?? 0)) best = {caster, alpha};
+  };
+  for (const id in state.actors) {
+    const caster = state.actors[id], mark = caster?.bbCopyMark;
+    if (mark?.id !== actor.objectId) continue;
+    const left = mark.at + (mark.ult ? EYE_AFTER_CHANNEL_MS : EYE_MS) - now;
+    offer(caster, .55 * Math.max(0, Math.min(1, left / EYE_FADE_MS)));
+  }
+  for (const id in actor.buffs) {
+    const buff = actor.buffs[id];
+    // It lights up with each 0.5 s step of the channel.
+    if (buff.templateId === MARK_BUFF) offer(state.actors[buff.casterId], .25 + .1 * Math.min(3, buff.stackCount || 1));
+  }
+  if (!best) return;
+  const {caster, alpha} = best;
+  return () => {
+    const zoom = view.camera.zoom, at = view.screenPoint(point.x, point.y);
+    const side = Math.max(22, 34 * zoom);
+    view.surface.draw(copyEye(caster.externalId), {sw: 64, sh: 64, x: at.x + 44 * zoom, y: at.y - 41 * zoom,
+      width: side, height: side, rotation: now * .0016 % (Math.PI * 2), alpha: opacity * alpha});
+  };
+}
+
+// Lôi Kích steals life: sparks in the skin's colour run from the tank it hit into Kakashi.
+// The original game has no such effect.
+const DRAIN_MS = 500, DRAIN_SPARKS = 7;
+const sparkArt = new Map();
+function spark(look) {
+  look = lookOf(look);
+  if (sparkArt.has(look)) return sparkArt.get(look);
+  const art = document.createElement("canvas");
+  art.width = 64; art.height = 32;
+  const ctx = art.getContext("2d"), [color, light] = LOOK_COLORS[look];
+  for (const [fill, r] of [[color + "55", 15], [color, 9], [light, 5], ["#ffffff", 2.5]]) {
+    ctx.beginPath(); ctx.arc(46, 16, r, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(46 - r * 3, 16); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+  }
+  sparkArt.set(look, art);
+  return art;
+}
+function drainOver(view, state, actor, point, now, opacity) {
+  const shows = Object.values(actor.buffs ?? {}).filter(buff => buff.templateId === DRAIN_BUFF);
+  if (!shows.length || !state?.actors) return;
+  return () => {
+    for (const buff of shows) {
+      const caster = state.actors[buff.casterId], to = view.positions?.get(buff.casterId);
+      if (!caster || caster.dead || !to) continue;
+      const t = (now - buff.receivedAt) / DRAIN_MS, zoom = view.camera.zoom;
+      if (t < 0 || t > 1) continue;
+      const from = view.screenPoint(point.x, point.y), end = view.screenPoint(to.x, to.y);
+      const dx = end.x - from.x, dy = end.y - from.y, length = Math.hypot(dx, dy) || 1;
+      for (let i = 0; i < DRAIN_SPARKS; i++) {
+        // Each spark leaves a little later and bends to its own side.
+        const p = (t * 1.6 - i * .08) / 1.04;
+        if (p <= 0 || p >= 1) continue;
+        const bend = (i - (DRAIN_SPARKS - 1) / 2) * 13 * zoom, side = Math.sin(p * Math.PI) * bend;
+        const slope = Math.cos(p * Math.PI) * Math.PI * bend;
+        view.surface.draw(spark(caster.externalId), {sw: 64, sh: 32,
+          x: from.x + dx * p - dy / length * side, y: from.y + dy * p + dx / length * side,
+          width: 34 * zoom, height: 17 * zoom, rotation: Math.atan2(dy + dx / length * slope, dx - dy / length * slope),
+          alpha: opacity * Math.min(1, p * 5, (1 - p) * 5)});
+      }
+    }
+  };
+}
+
+let cancelArt;
+function cancelSign() {
+  if (cancelArt) return cancelArt;
+  cancelArt = document.createElement("canvas");
+  cancelArt.width = cancelArt.height = 128;
+  const ctx = cancelArt.getContext("2d");
+  ctx.drawImage(copyEye(383), 9, 9, 110, 110);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(27, 27); ctx.lineTo(101, 101);
+  ctx.moveTo(27, 101); ctx.lineTo(101, 27);
+  for (const [color, width] of [["#280a19", 23], ["#ff462f", 16], ["#fff5c9", 8]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+  }
+  return cancelArt;
+}
+
+// Kakashi's own tomoe turn under him. The returned function draws what belongs above the hull.
+export function drawTomoe(view, actor, point, now, opacity = 1, state) {
+  const over = [copyEyeOver, drainOver].map(make => make(view, state, actor, point, now, opacity)).filter(Boolean);
+  let cancel = null;
+  for (const id in actor.buffs) {
+    const buff = actor.buffs[id];
+    if (buff.templateId === CANCEL_BUFF) cancel = buff;
+    if (buff.templateId !== HOLD_BUFF) continue;
+    const count = buff.stackCount >= 3 ? 3 : 1;
+    const zoom = view.camera.zoom;
+    const at = view.screenPoint(point.x, point.y), turn = now * .0005 % (2 * Math.PI);
+    const fresh = Math.max(0, Math.min(1, (now - buff.receivedAt) / 180));
+    for (let i = 0; i < count; i++) {
+      const angle = turn + i * 2 * Math.PI / 3;
+      view.surface.draw(tomoe(), {sw: 64, sh: 64, x: at.x + Math.cos(angle) * 47 * zoom, y: at.y + Math.sin(angle) * 47 * zoom,
+        width: 21 * zoom, height: 21 * zoom, rotation: angle,
+        alpha: opacity * .6 * (i === count - 1 ? fresh || .01 : 1)});
+    }
+  }
+  // Preview locally during the hold. Only the server's confirmation bursts
+  // outwards, so all observers can distinguish cancellation from a normal cast.
+  const preview = actor.bbCancelProgress || 0;
+  if (!actor.dead && (cancel || preview)) over.push(() => {
+    const at = view.screenPoint(point.x, point.y), zoom = view.camera.zoom;
+    const t = cancel ? Math.min(1, Math.max(0, (now - cancel.receivedAt) / 800)) : 0;
+    const size = Math.max(.75, zoom) * (cancel ? 58 + 22 * Math.sin(Math.min(t * 4, 1) * Math.PI) : 28 + 26 * preview);
+    if (cancel) for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 + t, r = (28 + 65 * t) * zoom;
+      view.surface.draw(tomoe(), {sw:64, sh:64, x:at.x + r*Math.cos(a), y:at.y + r*Math.sin(a),
+        width:24*zoom, height:24*zoom, rotation:a, alpha:opacity*(1-t)});
+    }
+    view.surface.draw(cancelSign(), {sw:128, sh:128, x:at.x, y:at.y - (55 + t*24)*zoom,
+      width:size, height:size, alpha:opacity * (cancel ? Math.min(1, (1-t)*3) : .4 + .6*preview)});
+  });
+  if (over.length) return () => over.forEach(draw => draw());
+}
 
 const files = {
   blink_shock: [1536, 1536, 1009769, "21888f0cc3cebbb2d77bc61be88c0761d3cc2189b2c4c5771e131b2b7d65f747"],
@@ -72,7 +322,7 @@ const BLINK = ["blink_shock", 4, 12, [384, 512], [192, 352], 1];
 const STUN = ["stun", 6, 6, [128, 128], [64, 64], 1];
 const storm = (file, radius) => [file, 4, 16, [512, 512], [256, 256], radius / 200];
 // Scene items: the server drops a marker and its removal plays the sheet.
-const STRIKES = {330161: SHOCK, 330162: BLINK, 330321: storm("storm", 240), 330322: storm("storm_10", 288),
+const STRIKES = {330161: SHOCK, 330162: BLINK, 330321: storm("storm", 228), 330322: storm("storm_10", 288),
   330323: storm("storm_15", 346), 330324: storm("storm_20", 415)};
 function sheet([file, columns, count, [w, h], [x, y], scale], look) {
   const asset = sprite(file + LOOKS[look]);
@@ -130,6 +380,7 @@ function registerRuntime(catalog) {
   add("buff", BLINK_BUFF, kakashiIcons.blink);
   add("buff", 470111, kakashiPinkIcons.blink);
   add("buff", STUN_BUFF, kakashiIcons.stun);
+  for (const id of [MARK_BUFF, HOLD_BUFF, CANCEL_BUFF, DRAIN_BUFF]) add("buff", id);
   add("buff", 470145, kakashiPinkIcons.stun, sprite("stun" + LOOKS[PINK]));
   const marker = catalog.sceneItems?.[330151]?.resources ?? {};
   const own = Object.entries(marker).filter(([key, asset]) => key !== "szRemoveSwf" && asset?.logical).map(([, asset]) => asset);
@@ -143,12 +394,14 @@ const SKILL = "#COLOR_f108e3_Kỹ năng_END#", ENERGY = "#COLOR_df84f3_Năng lư
 
 const chargeRules = [
   "#COLOR_ffd24a_◆ LÔI THUẤN_END#",
-  "• Mỗi lần dùng kỹ năng (E, Space, R) nhận #COLOR_00ff00_1_END# lượt, tồn tại #COLOR_00ff00_3 giây_END#.",
+  "• R (Lôi Thiết Đao) cho #COLOR_00ff00_2_END# lượt.",
+  "• E cho #COLOR_00ff00_1_END# lượt khi chép thành công và #COLOR_00ff00_1_END# lượt mỗi lần tung chiêu chép.",
+  "• Mở Thần Uy cho #COLOR_00ff00_2_END# lượt. Chủ động đóng sớm nhận thêm #COLOR_00ff00_1_END# lượt.",
   "• Bấm chuột: dịch chuyển tối đa #COLOR_00ff00_300_END# về phía ngắm rồi phóng sét quanh điểm đáp, gây #EN_100%_ER# sát thương #COLOR_df84f3_Năng lượng_END#, #COLOR_00ff00_70%_END# choáng #COLOR_00ff00_0,5 giây_END#.",
-  "• Hết 3 giây chưa dùng thì chuyển thành #COLOR_00ff00_1_END# lượt Lôi Kích.",
+  "• Mỗi lượt chưa dùng sau #COLOR_00ff00_3 giây_END# chuyển thành #COLOR_00ff00_1_END# lượt Lôi Kích.",
   "",
   "#COLOR_ffd24a_◆ LÔI KÍCH_END#",
-  "• Bấm chuột: sét đánh ngay xuống chỗ con trỏ, tầm #COLOR_00ff00_480_END#, bán kính #COLOR_00ff00_120_END#, gây #EN_60%_ER# sát thương #COLOR_df84f3_Năng lượng_END#, #COLOR_00ff00_25%_END# choáng #COLOR_00ff00_0,5 giây_END#.",
+  "• Bấm chuột: sét đánh ngay xuống chỗ con trỏ, tầm #COLOR_00ff00_480_END#, bán kính #COLOR_00ff00_120_END#, gây #EN_60%_ER# sát thương #COLOR_df84f3_Năng lượng_END#, #COLOR_00ff00_hút máu 15%_END#, #COLOR_00ff00_25%_END# choáng #COLOR_00ff00_0,5 giây_END#.",
   "• Tích tối đa #COLOR_00ff00_20_END# lượt, giữ tới khi dùng. #COLOR_fb0404_Chết thì mất hết_END#.",
   "",
   "#COLOR_ff8a3d_◆ CÁCH DÙNG_END#",
@@ -158,8 +411,8 @@ const chargeRules = [
 const stormRules = [
   "#COLOR_ff2340_◆ ĐẠI LÔI ĐỘN_END#",
   "• Từ #COLOR_00ff00_5_END# lượt Lôi Kích, Space đổi thành đợt sét lớn đánh xuống vùng bạn chọn, tầm #COLOR_00ff00_600_END#, #COLOR_00ff00_25%_END# choáng #COLOR_00ff00_0,5 giây_END#.",
-  "• Càng nhiều lượt càng mạnh, mỗi mốc tăng #COLOR_00ff00_x1,2_END# phạm vi và sát thương:",
-  "   – #COLOR_00ff00_5_END# lượt: bán kính #COLOR_00ff00_240_END#, #EN_300%_ER# sát thương #COLOR_df84f3_Năng lượng_END#.",
+  "• Mốc càng cao, sát thương càng lớn và vùng sét càng rộng.",
+  "   – #COLOR_00ff00_5_END# lượt: bán kính #COLOR_00ff00_228_END#, #EN_315%_ER# sát thương #COLOR_df84f3_Năng lượng_END#.",
   "   – #COLOR_00ff00_10_END# lượt: bán kính #COLOR_00ff00_288_END#, #EN_360%_ER#.",
   "   – #COLOR_00ff00_15_END# lượt: bán kính #COLOR_00ff00_346_END#, #EN_432%_ER#.",
   "   – #COLOR_00ff00_20_END# lượt: bán kính #COLOR_00ff00_415_END#, #EN_518%_ER#.",
@@ -169,28 +422,41 @@ const stormRules = [
 const texts = [
   {ids: [330101, 470101], cooldownMs: 0, description: lines(
     "#COLOR_ffd24a_◆ NỘI TẠI_END#",
-    "• Chakra tối đa #COLOR_00ff00_150_END#, mỗi giây hồi #COLOR_00ff00_5_END#.",
+    "• Chakra tối đa #COLOR_00ff00_200_END#, mỗi giây hồi #COLOR_00ff00_6_END#.",
     "• Kỹ năng trúng Tank địch: hồi #COLOR_00ff00_10_END# Chakra và tăng #COLOR_00ff00_10%_END# sát thương trong #COLOR_00ff00_5 giây_END#, tối đa #COLOR_00ff00_5_END# tầng.",
     "• Nhận sát thương chí tử: tự dùng Thế Thân, để lại khúc gỗ, ẩn thân #COLOR_00ff00_2,5 giây_END#, bất tử #COLOR_00ff00_0,5 giây_END# đầu, tăng #COLOR_00ff00_50%_END# tốc chạy.",
     "", ...chargeRules, "", ...stormRules, "",
     "#COLOR_7fd8ff_Hồi Thế Thân chí tử: 30 giây_END#")},
   {ids: [330201, 470201], cooldownMs: 10000, description: lines(
     SKILL, "",
-    "#COLOR_ffd24a_◆ SAO CHÉP_END#",
-    "• Trỏ vào hoặc gần một Tank trong tầm #COLOR_00ff00_960_END# để chép kỹ năng E của Tank gần con trỏ nhất.",
-    "• Chưa dùng thì giữ mãi. Dùng xong mới chép được chiêu khác.",
+    "• Chép thành công nhận #COLOR_00ff00_1_END# lượt Lôi Thuấn. Mỗi lần tung chiêu chép nhận thêm #COLOR_00ff00_1_END# lượt.",
+    "• Mục tiêu bị chép hiện dấu Sharingan nhỏ khoảng #COLOR_00ff00_2 giây_END#.", "",
+    "#COLOR_ffd24a_◆ BẤM E: CHÉP E HOẶC R_END#",
+    "• Trỏ vào hoặc gần một Tank (địch hay đồng đội) trong tầm #COLOR_00ff00_960_END# để chép chiêu nó dùng gần nhất, E hoặc R. Chưa thấy chiêu nào thì chép E.",
+    "• Chưa dùng thì giữ mãi. Hồi #COLOR_00ff00_10 giây_END#, chạy ngầm từ lúc chép.",
     "",
-    "#COLOR_ff8a3d_◆ KHI ĐANG GIỮ CHIÊU CHÉP_END#",
-    "• #COLOR_fff333_Bấm E_END#: dùng chiêu đã chép, tung ra khi nhả phím.",
-    "• #COLOR_fff333_Giữ E 0,5 giây_END#: bỏ chiêu đã chép để chép chiêu khác. Không hoàn Chakra, hồi chiêu vẫn tính từ lúc chép.", "",
+    "#COLOR_ff2340_◆ GIỮ E 0,5 GIÂY: CHÉP CHIÊU CUỐI_END#",
+    "• Trỏ vào một Tank trong tầm #COLOR_00ff00_600_END# rồi giữ E, Kakashi nhìn nó #COLOR_00ff00_1,5 giây_END#. Lúc đó chạy chậm và không bắn được.",
+    "• Dấu Sharingan trên mục tiêu sáng dần khi niệm.",
+    "• Bị khống chế, bị đẩy lùi hoặc mục tiêu ra khỏi tầm nhìn: #COLOR_fb0404_chép hỏng_END#, E hồi #COLOR_00ff00_5 giây_END#.",
+    "• Gây #COLOR_00ff00_99%_END# sát thương, tốn #COLOR_00ff00_100_END# Chakra mỗi lượt. Các bước tiếp theo của cùng lượt không tốn thêm Chakra.",
+    "• Hồi chiêu bằng chiêu cuối gốc. Một nửa chạy ngầm từ lúc chép, nửa còn lại chạy sau khi tung.",
+    "• Chép chiêu cuối có khả năng hồi lại khi kết liễu (như Quan Công): kết liễu được thì E cũng được hồi ngay.",
+    "",
+    "#COLOR_ff8a3d_◆ KHI ĐANG CÓ CHIÊU CHÉP_END#",
+    "• #COLOR_fff333_Bấm E_END#: tung khi nhả phím. Mỗi bản sao dùng được #COLOR_00ff00_2 lượt_END# liên tiếp. Chiêu nhiều bước tính một lượt khi hết chuỗi. Nếu lượt trước còn hiệu lực trên người thì chờ hết rồi mới dùng lượt sau.",
+    "• Chép #COLOR_ffd24a_Ichigo_END#: mỗi lần tung chiêu nhận #COLOR_00ff00_1_END# Kiếm Áp (tối đa #COLOR_00ff00_2_END#, trong Bankai là Kiếm Siêu Áp). Bấm chuột dùng Kiếm Áp trước, rồi mới tới Lôi Thuấn và Lôi Kích.",
+    "• #COLOR_fff333_Giữ E 0,5 giây_END# bất cứ lúc nào để ngắt niệm hoặc hủy chiêu và mọi lượt còn lại. Nếu chưa dùng lượt nào, E hoặc R hồi tối đa #COLOR_00ff00_5 giây_END#, chiêu cuối tối đa #COLOR_00ff00_10 giây_END#.",
+    "• Bỏ khi chiêu cuối đang thi triển: dừng chiêu, thời gian hồi còn lại giảm #COLOR_00ff00_70%_END#.", "",
     "#COLOR_7fd8ff_Hồi chiêu: 10 giây · 10 Chakra_END#")},
   {ids: [330301, 470301], cooldownMs: 30000, description: lines(
     SKILL + " · #COLOR_df84f3_Năng lượng_END#", "",
     "#COLOR_ffd24a_◆ KHÔNG GIAN THẦN UY_END#",
+    "• Mở Thần Uy nhận #COLOR_00ff00_2_END# lượt Lôi Thuấn.",
     "• Tạo không gian quanh mình trong #COLOR_00ff00_3 giây_END#: mọi mục tiêu bên trong, kể cả đồng đội, không thể di chuyển, tấn công và gần như miễn mọi sát thương.",
     "• Kakashi ở bên trong hồi #EN_75%_ER# Máu mỗi giây.",
     "• Khi tự kết thúc, gây #EN_339%_ER# sát thương #COLOR_df84f3_Năng lượng_END# lên địch trong vùng.",
-    "• Bấm lại sau #COLOR_00ff00_1 giây_END# để đóng sớm, khi đó không gây sát thương.",
+    "• Bấm lại sau #COLOR_00ff00_1 giây_END# để đóng sớm, nhận thêm #COLOR_00ff00_1_END# lượt Lôi Thuấn và không gây sát thương. Tự hết giờ không nhận thêm lượt.",
     "", ...stormRules,
     "• #COLOR_fff333_Phải xả Đại Lôi Độn xong_END# mới mở lại được Không Gian Thần Uy.", "",
     "#COLOR_7fd8ff_Hồi chiêu: 30 giây · 75 Chakra_END#")},
@@ -249,7 +515,12 @@ export function installKakashiBattle(catalog) {
   buffs[SHOCK_BUFF] = {nBuffId: SHOCK_BUFF, iAspect: 1, iBuffLayer: null, iUseNum: -1, nEffectType: 0,
     nBuffShowType: null, szBuffSwf: null, ...counter, ...icon(kakashiIcons.shock), bbSkinIcons: {[PINK]: kakashiPinkIcons.shock},
     iPersistTime: -1, hudHideExistTime: true, canonicalNativeBuffIds: [SHOCK_BUFF], szBuffName: "Lôi Kích",
-    szBuffDesc: "Bấm chuột để sét đánh xuống chỗ con trỏ, tầm 480, 25% choáng 0,5 giây. Tích tối đa 20, chết thì mất hết. Từ 5 lượt, Space thành Đại Lôi Độn; mốc 10/15/20 mạnh hơn."};
+    szBuffDesc: "Bấm chuột để sét đánh xuống chỗ con trỏ, tầm 480, hút máu 15%, 25% choáng 0,5 giây. Tích tối đa 20, chết thì mất hết. Từ 5 lượt, Space thành Đại Lôi Độn; mốc 10/15/20 mạnh hơn."};
+  // Drawn by drawTomoe and hidden from the buff bar.
+  for (const [id, name] of [[MARK_BUFF, "Bị sao chép"], [HOLD_BUFF, "Sharingan"], [CANCEL_BUFF, "Hủy sao chép"], [DRAIN_BUFF, "Bị hút máu"]]) buffs[id] = {nBuffId: id, iAspect: 0,
+    iBuffLayer: null, iUseNum: -1, nEffectType: 0, nBuffShowType: null, szBuffSwf: null, iStackCount: id === HOLD_BUFF ? 4 : id === MARK_BUFF ? 3 : 1, isShow: null,
+    iPersistTime: {[CANCEL_BUFF]: 800, [DRAIN_BUFF]: 500}[id] ?? -1, hudVisible: false, hudHideExistTime: true, hudStackCountVisible: false, resources: {},
+    canonicalNativeBuffIds: [id], szBuffName: name, szBuffDesc: name};
   for (const id of [STUN_BUFF, 470145]) if (buffs[id]) buffs[id] = {...buffs[id], iPersistTime: 500, resources: {
     szBuffIcon: (id === STUN_BUFF ? kakashiIcons : kakashiPinkIcons).stun, szBuffSwf: sheet(STUN, id === STUN_BUFF ? 383 : PINK)},
     szBuffName: "Lôi Độn", szBuffDesc: "Bị choáng 0,5 giây."};

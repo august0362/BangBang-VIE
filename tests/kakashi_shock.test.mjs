@@ -17,7 +17,7 @@ installKakashiBattle(catalog);
 
 test("new skills exist, cost nothing and are aimed at a point", () => {
   assert.equal(catalog.skills[330161].iSType, 1);
-  assert.deepEqual([330321,330322,330323,330324].map(id => catalog.skills[id].iSelectRange), [240,288,346,415]);
+  assert.deepEqual([330321,330322,330323,330324].map(id => catalog.skills[id].iSelectRange), [228,288,346,415]);
   assert.equal(catalog.skills[330161].iRange, 480);
   for (const id of [330161,330321,330322,330323,330324]) {
     assert.equal(catalog.skills[id].iSType, 1);
@@ -46,7 +46,16 @@ test("HUD, garage and tooltips are patched without leftover Chinese or markup", 
   assert.equal(ui.hud.skills[330321].asset, kakashiIcons.storm);
   for (const id of [330101,470101,330301,470301,330401,470401]) {
     const row = ui.garage.skills[id+":1"];
+    if (id % 1000 === 101) assert.match(row.description2, /Chakra tối đa 200, mỗi giây hồi 6/);
     assert.match(row.description, /ĐẠI LÔI ĐỘN|LÔI KÍCH/);
+    if (id % 1000 === 301) {
+      assert.match(row.description2, /Mở Thần Uy nhận 2 lượt Lôi Thuấn/);
+      assert.match(row.description2, /đóng sớm, nhận thêm 1 lượt Lôi Thuấn/);
+      assert.match(row.description2, /Tự hết giờ không nhận thêm lượt/);
+    } else {
+      assert.match(row.description2, /Lôi Thiết Đao\) cho 2 lượt/);
+      assert.match(row.description2, /1 lượt khi chép thành công và 1 lượt mỗi lần tung chiêu chép/);
+    }
     for (const text of [row.description, row.nativeDescription, ui.modes.skillText[id].description])
       assert.doesNotMatch(text, /[\u4e00-\u9fff]/);
     assert.doesNotMatch(row.description2, /#|_END|_ER/);
@@ -57,6 +66,10 @@ test("HUD, garage and tooltips are patched without leftover Chinese or markup", 
   assert.equal(ui.hud.kakashiPink[330161], kakashiPinkIcons.shock);
   assert.equal(ui.hud.kakashiPink[330323], kakashiPinkIcons.storm);
   assert.equal(ui.modes.skillText[330321].name, "Đại Lôi Độn");
+  for (const id of [330301, 470301, 330321]) {
+    const desc = ui.modes.skillText[id].description;
+    assert.match(desc, /#EN_315%_ER#.*#EN_360%_ER#.*#EN_432%_ER#.*#EN_518%_ER#/);
+  }
   assert.equal(catalog.modePresentation.skillText[330161].name, "Lôi Kích");
 });
 
@@ -96,7 +109,7 @@ test("every new id is registered with art that exists, without the other looks' 
 
 test("strike sheets follow the owner's skin and cover the real hit circle", () => {
   // Circle radius drawn in the sheet cell -> radius on the map.
-  for (const [id,drawn,radius] of [[330161,120,120],[330162,120,120],[330321,200,240],[330322,200,288],[330323,200,346],[330324,200,415]]) {
+  for (const [id,drawn,radius] of [[330161,120,120],[330162,120,120],[330321,200,228],[330322,200,288],[330323,200,346],[330324,200,415]]) {
     const item = catalog.sceneItems[id];
     for (const [look,suffix] of [[383,""],[384,"_384"],[385,"_385"],[10644,"_10644_pink"]]) {
       const {logical,derived} = kakashiStrike(item,{externalId:look});
@@ -160,14 +173,14 @@ async function driver(skills, quick) {
     .replace(/from"\.\/([^"]+)"/g,(_,f) => "from"+JSON.stringify(new URL("bundles/"+f,dist).href));
   const {__Input, __aim} = await import("data:text/javascript;base64,"+
     Buffer.from(source+`\nexport{${name} as __Input,bt as __aim};`).toString("base64"));
-  const sent = [], messages = [];
+  const sent = [], messages = [], aims = [];
   const actor = (objectId,camp,x) => ({objectId,tankId:camp===1?10000055:10000064,camp,hp:100,mp:150,x,y:500,position:{x,y:500},buffs:{},accountId:objectId,lifeEpoch:1});
   const slots = Object.fromEntries(Object.entries({0:330100,1:330201,2:330301,10:330401,...skills})
     .map(([slot,skillId]) => [slot,{slot:+slot,skillId,endTime:"0",nextChargeTime:"0",count:-1}]));
   const combat = {selfObjectId:1,actors:{1:actor(1,1,500),2:actor(2,2,700)},objects:{},skills:{1:slots},
     clock:{serverTimeMs:"100000",receivedAt:0},selfFireRate:800,fireReadyAt:null};
   const client = {combat,generation:1,state:{meta:{settings:{options:{skillSlot:quick}}}},canControl:() => true,
-    sceneAssets:{catalog},move(){},cacheSkillDestination(){},useSkill(...cast){sent.push(cast);return true}};
+    sceneAssets:{catalog},move(){},cacheSkillDestination(x,y){aims.push([x,y]);return true},useSkill(...cast){sent.push(cast);return true}};
   const canvas = {addEventListener(){},removeEventListener(){},focus(){},setAttribute(){},removeAttribute(){},
     getBoundingClientRect:() => ({left:0,top:0,right:2000,bottom:2000,width:2000,height:2000})};
   let now = 1000;
@@ -176,7 +189,7 @@ async function driver(skills, quick) {
     settingsStore:{snapshot:() => ({gameplay:{autoFire:false},controls:{movementKeys:{}}}),getSnapshot(){return this.snapshot()},subscribe(){}}});
   const mouse = {button:0,clientX:700,clientY:500,pointerType:"mouse",type:"mousedown",preventDefault(){}};
   input.activate(now); input.pointerMove(mouse);
-  return {input,sent,messages,slots,aim:__aim,mouse,run(ms){for (const end = now+ms; now<end;) {now += 10; input.tick(now)}},now:() => now};
+  return {input,sent,messages,aims,combat,slots,aim:__aim,mouse,run(ms){for (const end = now+ms; now<end;) {now += 10; input.tick(now)}},now:() => now};
 }
 
 test("one click with the storm or the copy selected casts it once", async () => {
@@ -203,24 +216,121 @@ test("a new storm tier keeps the aim and the circle has the tier's radius", asyn
   assert.equal(input.selectedSlot,2);
   slots[2] = {...slots[2],skillId:330301}; run(30);
   assert.equal(input.selectedSlot,0);
-  for (const [id,radius] of [[330321,240],[330324,415]])
+  for (const [id,radius] of [[330321,228],[330324,415]])
     assert.deepEqual(aim(catalog.skills[id],{x:0,y:0},{x:300,y:0}).shape,{kind:"circle",radius});
 });
 
+const KEY_E = {code:"KeyE",key:"e",keyCode:69,type:"keydown",preventDefault(){}};
+// layers: Sharingan buff 330212 (1 = E or R, 3 = ultimate, none = the copy is already in use).
+async function copying(skillId, layers, extra = {}) {
+  const game = await driver({1:skillId},[1]), {input,combat} = game, me = combat.actors[1];
+  Object.assign(me,extra);
+  if (layers) me.buffs[7] = {templateId:330212,instanceId:7,casterId:1,stackCount:layers,receivedAt:0};
+  game.run(20);
+  return {...game,me,press:() => input.keyDown(KEY_E),release:() => input.keyUp({...KEY_E,type:"keyup"})};
+}
+
 test("E: a tap uses the copy on release, holding 0.5 s drops it", async () => {
-  // 339201: Ichigo's E, needs an enemy target.
-  const {input,sent,messages,slots,run,now} = await driver({1:339201},[1]);
-  const key = {code:"KeyE",key:"e",keyCode:69,type:"keydown",preventDefault(){}};
-  const press = () => input.keyDown(key), release = () => input.keyUp({...key,type:"keyup"});
-  run(20);
-  press(); run(100); assert.equal(sent.length,0);
-  release();
-  assert.deepEqual(sent.map(c => [c[0],c[4]]),[[1,0]]);
+  // 339201: Ichigo's E, needs an enemy target. 339301: his ultimate.
+  for (const [skill,layers] of [[339201,1],[339201,2],[339301,3],[339301,4]]) {
+    const {sent,messages,slots,me,run,press,release} = await copying(skill,layers);
+    press(); run(100); assert.equal(sent.length,0);
+    release();
+    assert.deepEqual(sent.map(c => [c[0],c[4]]),[[1,0]]);
+    sent.length = 0;
+    press(); run(600); release();
+    assert.deepEqual(sent,[[1,0,0,0,1]]);
+    slots[1] = {...slots[1],skillId:330201}; me.buffs = {}; run(20);
+    assert.deepEqual(messages,["Đã bỏ chiêu sao chép."]);
+  }
+});
+
+test("E with nothing copied: a tap copies E or R, holding 0.5 s copies the ultimate", async () => {
+  const {sent,run,press,release} = await copying(330201,0);
+  press(); assert.equal(sent.length,0); run(100); release();
+  assert.deepEqual(sent,[[1,2,700,500,0]]);
   sent.length = 0;
+  press(); run(480); assert.equal(sent.length,0);
+  run(40); assert.deepEqual(sent,[[1,2,700,500,2]]);
+  run(600); release();
+  assert.equal(sent.length,1,"one hold sends one request");
+});
+
+test("the ultimate copy reaches 600, allies included, and says why it failed", async () => {
+  const far = await copying(330201,0);
+  const move = x => Object.assign(far.combat.actors[2],{x,position:{x,y:500}});
+  move(1110); far.input.pointerMove({...far.mouse,clientX:1110});
+  far.press(); far.run(600); far.release();
+  assert.deepEqual(far.sent,[]);
+  assert.match(far.messages[0],/Xa quá/);
+  move(1090); far.combat.actors[2].camp = 1; far.input.pointerMove({...far.mouse,clientX:1090});
+  far.press(); far.run(600); far.release();
+  assert.deepEqual(far.sent,[[1,2,1090,500,2]]);
+});
+
+test("holding cancels a running E, R or ultimate, including across step changes", async () => {
+  for (const id of [339201,339401]) {
+    const e = await copying(id,0,{bbCopyUlt:false});
+    e.press(); e.run(250); assert.equal(e.sent.length,0);
+    assert.ok(e.me.bbCancelProgress > 0);
+    e.slots[1].skillId = 339202;
+    e.run(350); e.release();
+    assert.deepEqual(e.sent,[[1,0,0,0,1]]);
+    assert.equal(e.me.bbCancelProgress,0);
+  }
+  // 339305: the slash inside Ichigo's Bankai.
+  const ult = await copying(339305,0,{bbCopyUlt:true});
+  ult.press(); ult.run(600); ult.release();
+  assert.deepEqual(ult.sent,[[1,0,0,0,1]]);
+  ult.slots[1] = {...ult.slots[1],skillId:330201}; ult.run(20);
+  assert.deepEqual(ult.messages,["Đã ngắt chiêu cuối sao chép."]);
+});
+
+test("each ultimate costs 100 Chakra, follow-up steps cost nothing", async () => {
+  const first = await copying(339301,3,{mp:99});
+  assert.equal(first.input.castAvailability(1,first.now()).reason,"mp");
+  first.me.mp = 100;
+  assert.equal(first.input.castAvailability(1,first.now()).ready,true);
+  const second = await copying(339301,4,{mp:99});
+  assert.equal(second.input.castAvailability(1,second.now()).reason,"mp");
+  const later = await copying(339305,0,{mp:0,bbCopyUlt:true});
+  assert.equal(later.input.castAvailability(1,later.now()).ready,true);
+  const e = await copying(339201,1,{mp:0});
+  assert.equal(e.input.castAvailability(1,e.now()).ready,!(catalog.skills[339201].iMpCost>0));
+});
+
+test("the donor's 'only the ultimate' seal leaves the E button open, an enemy's silence does not", async () => {
+  // 377324 seals everything but the ultimate (mask 59).
+  const {input,me,now} = await copying(377311,0,{bbCopyUlt:true});
+  const seal = casterId => { me.buffs[9] = {templateId:377324,instanceId:9,casterId,stackCount:1,receivedAt:0}; };
+  seal(1); assert.equal(input.castAvailability(1,now()).ready,true);
+  seal(2); assert.equal(input.castAvailability(1,now()).ready,false);
+});
+
+test("no shot and no second copy while the ultimate is being copied", async () => {
+  const {input,combat,sent,run,press,release,mouse,now} = await copying(330201,0);
+  combat.actors[2].buffs[5] = {templateId:330211,instanceId:5,casterId:1,stackCount:1,receivedAt:0};
+  input.autoFire = true; run(1000);
+  press(); run(100); release();
+  assert.deepEqual(sent,[]);
   press(); run(600); release();
   assert.deepEqual(sent,[[1,0,0,0,1]]);
-  slots[1] = {...slots[1],skillId:330201}; run(20);
-  assert.deepEqual(messages,["Đã bỏ chiêu sao chép."]);
-  sent.length = 0;
-  press(); assert.equal(sent.length,1,"copying itself stays instant");
+  assert.equal(input.bbAimingUlt(now()),true);
+  combat.actors[2].buffs = {}; run(20);
+  assert.equal(input.bbAimingUlt(now()),false);
+  assert.ok(sent.length>1,"shooting comes back");
+});
+
+test("Luffy's copied ultimate follows the mouse without holding a key", async () => {
+  catalog.luffyCombat = {tankId:10000046,space:320401,dash:320901,punch:320301,markers:[],hakiMarkers:[],
+    stages:[{channelRange:400,channelMs:2000,channelAngle:60}]};
+  try {
+    const {input,me,sent,run,aims,mouse} = await copying(320401,0,{bbCopyUlt:true,readyCast:{skillId:320401,receivedAt:900}});
+    input.autoFire = true; run(100);
+    input.pointerMove({...mouse,clientX:640,clientY:700}); run(100);
+    assert.deepEqual(aims.at(-1),[640,700]);
+    assert.deepEqual(sent,[]);
+    me.readyCast = null; aims.length = 0; run(100);
+    assert.deepEqual(aims,[]);
+  } finally { delete catalog.luffyCombat; }
 });

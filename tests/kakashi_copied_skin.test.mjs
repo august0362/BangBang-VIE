@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const dist = new URL("../client/dist/", import.meta.url);
+const { noteCopyTarget } = await import(new URL("bundles/kakashi_shock.js", dist));
 const { narutoSkin, sageSequence, trackCloneHit } = await import(new URL("bundles/sage_wind.js", dist));
 const registry = readFileSync(new URL("bundles/ui_asset_registry-934f8b9bc9f2.js", dist), "utf8");
 const KAKASHI = 10000055, NARUTO = 10000044;
@@ -33,10 +34,13 @@ test("clone marks keep the skin they were made with", () => {
 
 test("copying records the opponent's skin and the E button reads it", () => {
   const start = registry.indexOf("/*bb-copy-form*/"), end = registry.indexOf(";", start);
-  const record = new Function("n", "i", "t", "bbCopyForm", registry.slice(start, end));
-  const player = {};
-  record(player, { tankId: NARUTO, externalId: 10944 }, { skillId: 330201 }, () => 0);
-  record(player, { tankId: 10000064, externalId: 10608 }, { skillId: 470201 }, () => 0);
+  const record = new Function("noteCopyTarget", "n", "i", "t", "bbCopyForm", registry.slice(start, end))
+    .bind(null, noteCopyTarget);
+  const player = { tankId: KAKASHI, objectId: 1, buffs: { 7: { templateId: 330212, stackCount: 3, receivedAt: 5 } } };
+  record(player, { objectId: 2, tankId: NARUTO, externalId: 10944 }, { skillId: 330201 }, () => 0);
+  assert.deepEqual(player.bbCopyMark, { id: 2, at: 5, ult: true });
+  record(player, { objectId: 3, tankId: 10000064, externalId: 10608 }, { skillId: 470201 }, () => 0);
+  assert.equal(player.bbCopyMark.id, 3);
   record(player, { tankId: NARUTO, externalId: null }, { skillId: 330301 }, () => 0);
   assert.deepEqual(player.bbCopySkins, { [NARUTO]: 10944, 10000064: 10608 });
   record(player, { tankId: NARUTO, externalId: null }, { skillId: 330201 }, () => 0);
