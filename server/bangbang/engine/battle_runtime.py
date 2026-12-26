@@ -58,8 +58,9 @@ _V1_FALLBACK_BUFFS = {
     # Ichigo display-only counter of Kiem Sieu Ap charges (client row in ui_asset_registry).
     339131: {'nBuffId': '339131', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '2', 'iAspect': '1'},
 }
-# Native rows whose stack cap was raised by a user rule (Ichigo holds 2 Kiem Ap charges).
-_STACK_CAP_OVERRIDES = {339111: '2'}
+# Native rows whose stack cap was raised by a user rule (Ichigo holds 2 Kiem Ap
+# charges, Kakashi up to 20 blink-shocks).
+_STACK_CAP_OVERRIDES = {339111: '2', 330111: '20'}
 
 
 def _buff_row(template):
@@ -984,6 +985,10 @@ class TankActions:
 
     @classmethod
     def borrowed_e_overrides(cls):
+        return {}
+
+    def borrowed_form(self, now):
+        """The form this tank's E is in, as actor state: Kakashi's copy keeps it."""
         return {}
 
     def blocks_projectile(self, flight, now):

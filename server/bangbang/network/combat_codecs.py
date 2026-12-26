@@ -10,6 +10,8 @@ LONG_SAT_PRESS, LONG_SAT_TAP, LONG_SAT_DRAG = 1, 2, 3
 LONG_SAT_INPUTS = (LONG_SAT_PRESS, LONG_SAT_TAP, LONG_SAT_DRAG)
 # Optional C503 byte on slot 0: the client's auto-fire basic (not a click).
 AUTO_BASIC_INPUT = 1
+# Optional C503 byte on slot 1: Kakashi held E to give up the copied skill.
+DROP_COPY_INPUT = 1
 
 
 def read_map_ping(payload):

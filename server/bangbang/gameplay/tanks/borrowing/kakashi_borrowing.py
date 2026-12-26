@@ -4,11 +4,18 @@ import struct
 
 from bangbang.engine.battle_runtime import TankActions, tank_action_classes
 from bangbang.gameplay.tanks.borrowing.borrowed_e import executor
-from bangbang.network.combat_codecs import props, scene
+from bangbang.network.combat_codecs import DROP_COPY_INPUT, props, scene
 from bangbang.engine.combat_math import D
+from bangbang.persistence.template_repo import table_row
+
+COPY_GUARD = 300  # A repeated copy packet must not fire the copied skill.
 
 
 class BorrowedKits:
+    # Exterior of the last opponent copied, per tank. Only the packet layer
+    # (skin_effects) reads it; combat keeps base IDs. Replaced, never mutated.
+    borrow_skins = {}
+
     def attr_bonus(self,attributes,now):
         value=super().attr_bonus(attributes,now)
         if 34 in attributes:
@@ -17,7 +24,7 @@ class BorrowedKits:
         return value
 
     def borrowed_damage(self,view,raw,now,**kwargs):
-        # Borrowed E strips donor guaranteed criticals; do not inherit their visual tag.
+        # Guaranteed criticals of the donor's E keep their damage, not their visual tag.
         kwargs['critical_display']=False
         pen=getattr(self,'_borrow_pen',None);multiplier=getattr(self,'_borrow_damage_multiplier',None)
         self._borrow_pen=getattr(view,'_borrow_pen',view._session.get('pen',D(0)))
@@ -77,9 +84,12 @@ class BorrowedKits:
         return packets
 
     def cast_borrowed(self, start, dest, target_id, now):
-        if self.ready or self.dash or self.vanish or TankActions.blocked(self,'attack',now) or self.skill_sealed(1,now):return []
         view=executor(self,self.borrowed) if self.borrowed is not None else None
-        if any(v is not view and v.blocked('attack',now) for v in self.borrowed_views()):return []
+        # Some E (Panda, Teddy) are made to be used while stunned.
+        in_cc=view is not None and table_row('SkillTemplate_table.xml',nId=view._session['base_skill']).get('iUseInStun')=='1'
+        if (not self.alive or self.in_stasis() or self.ready or self.dash or self.vanish or self.skill_sealed(1,now)
+                or not in_cc and (TankActions.blocked(self,'attack',now)
+                                  or any(v is not view and v.blocked('attack',now) for v in self.borrowed_views()))):return []
         stealth=self.stealth_versions(now)
         if view is None:
             target=self.arena.actors.get(target_id)
@@ -94,7 +104,12 @@ class BorrowedKits:
                 if not team_visible(self.arena,self,target,now):return []
             self.borrow_serial+=1;serial=self.borrow_serial
             self.borrow_sessions[serial]=dict(serial=serial,tank=target.info['tank_id'],generation=self.generation,
-                                               used=False,copied_at=now)
+                                               used=False,copied_at=now,
+                                               form={k:target.info[k] for k in getattr(donor_cls,'BORROWED_FORM',())
+                                                     if k in target.info},
+                                               form_state=target.borrowed_form(now))
+            self.borrow_sessions[serial]['source']=target.id
+            self.borrow_skins={**self.borrow_skins,target.info['tank_id']:int(target.info.get('tank_ext') or 0)}
             self.borrowed=serial
             view=executor(self,serial)
             view._session['base_skill']=view.native_slot(1)[0]
@@ -103,9 +118,17 @@ class BorrowedKits:
             packets+=self._buff(330203,now,duration=-1)
             packets.append(scene(skills=(self._skill_event(330201,start,target.position_at(now),target.id),)))
             return packets+[self._cooldown(1,True),self._cooldown(1)]
+        if now<view._session.get('copied_at',0)+COPY_GUARD and not view._session['used']:return []
         packets=view.run('cast',1,start,dest,target_id,now)
         if packets:packets+=self.break_borrowed_stealth(now,stealth)+self._empower(now)
         return packets
+
+    def drop_borrowed(self):
+        # Holding E gives up an unused copy: no refund and no charge.
+        session=self.borrow_sessions.get(self.borrowed)
+        if not self.alive or session is None or session['used']:return []
+        self.borrowed=None
+        return [self._cooldown(1,True),self._cooldown(1)]
 
     def blocked(self, action, now):
         return super().blocked(action,now) or any(v.blocked(action,now) for v in self.borrowed_views())
@@ -113,6 +136,9 @@ class BorrowedKits:
     def _speed(self, now):
         values=[super()._speed(now)]+[v._speed(now) for v in self.borrowed_views()]
         return min(values)
+
+    def ignores_water_walls(self, now):
+        return super().ignores_water_walls(now) or any(v.ignores_water_walls(now) for v in self.borrowed_views())
 
     def is_untargetable(self):
         return super().is_untargetable() or any(v.is_untargetable() for v in self.borrowed_views())
@@ -125,6 +151,19 @@ class BorrowedKits:
 
     def damage_immune(self, school, now, periodic=False):
         return super().damage_immune(school,now,periodic) or any(v.damage_immune(school,now,periodic) for v in self.borrowed_views())
+
+    def fog_views(self):
+        return [v for v in self.borrowed_views() if v._session['tank']==10000084]
+
+    def effect_blocked(self):
+        return super().effect_blocked() or any(v.effect_blocked() for v in self.fog_views())
+
+    def block_hit(self, key, amount, now, **kwargs):
+        # Zhuge's fog E stops one enemy skill; other donors' blocks are passives.
+        for view in self.fog_views():
+            blocked,packets=view.block_hit(key,amount,now,**kwargs)
+            if blocked:return blocked,packets
+        return super().block_hit(key,amount,now,**kwargs)
 
     def reject_buff(self, row, source, now):
         return super().reject_buff(row,source,now) or any(v.reject_buff(row,source,now) for v in self.borrowed_views())
@@ -149,6 +188,9 @@ class BorrowedKits:
             if serial==self.borrowed or serial in pending|summoned|buffs:continue
             state=session['state']
             if state.get('combo_until',0)>now:continue
+            # Live clone marks stay cleansable after Naruto's last shot.
+            marks=self.borrow_memory.get((session['generation'],session['tank']),{}).get('e_hits',{})
+            if any(mark['end']>now for mark in marks.values()):continue
             del self.borrow_sessions[serial]
             self.__dict__.get('_borrow_views',{}).pop(serial,None)
         self.borrow_buff_owners={t:s for t,s in self.borrow_buff_owners.items() if s in self.borrow_sessions}
@@ -156,7 +198,9 @@ class BorrowedKits:
         self.borrow_memory={k:v for k,v in self.borrow_memory.items() if k[0]==self.generation or k in retained}
         return packets+super().update(now)
 
-    def interrupt(self, now):
+    def interrupt(self, now, *, own_only=False):
+        # A silence stops K's own cast; a copied E reacts in its on_control.
+        if own_only:return super().interrupt(now)
         packets=[]
         motion=self.motion
         for view in self.borrowed_views():packets+=view.run('interrupt',now)
@@ -205,6 +249,11 @@ class BorrowedKits:
         return False
 
     def handle(self, message, payload):
+        if message==503 and len(payload)==14 and payload[8]==1:
+            packets=self.arena.tick(self.clock())
+            if (payload[13]==DROP_COPY_INPUT and struct.unpack_from('<I',payload)[0]==self.scene_id
+                    and self.arena.input_open(self.clock(),self)):packets+=self.drop_borrowed()
+            return packets
         views=self.borrowed_views()
         if message==510 and len(payload)>=12:
             view=next((v for v in views if v._session['tank']==10000111 and v.reflections),None)

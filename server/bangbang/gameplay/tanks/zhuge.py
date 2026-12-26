@@ -20,6 +20,9 @@ class ZhugeActions(TankActions):
         self.weather=0;self.mp=100;self.assists={};self.hitting=None
         self.guard_version=0;self.blocked_attacks=[]
 
+    def borrowed_form(self,now):
+        return dict(weather=self.weather)
+
     def _cooldown(self,slot,changed=False):
         body=props(SLOTS[self.weather][slot],slot,end=self.cooldowns[slot])
         return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))

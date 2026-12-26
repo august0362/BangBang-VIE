@@ -19,6 +19,9 @@ class NatsuActions(TankActions):
         self.power_stacks = 0
         self.ready = self.dash = self.aura = None
 
+    def borrowed_form(self,now):
+        return dict(flame_dragon=self.has_buff(365405,now))
+
     def _slot(self, slot):
         if slot in (1,10) and self.has_buff(365405 if slot==1 else 365406,self.clock()):
             return 365501 if slot==1 else 365601

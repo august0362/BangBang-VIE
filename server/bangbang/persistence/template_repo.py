@@ -163,6 +163,8 @@ EXTRA_BUFF_ROWS = {
     339347: {'nBuffId': '339347', 'nEffectType': '0', 'iPersistTime': '2500', 'iStackCount': '1', 'iAspect': '-1'},
     # Ichigo display-only counter of Kiem Sieu Ap charges (client row in ui_asset_registry).
     339131: {'nBuffId': '339131', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '2', 'iAspect': '1'},
+    # Kakashi's held shocks (client row in kakashi_shock.js).
+    330112: {'nBuffId': '330112', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '20', 'iAspect': '1'},
 }
 
 

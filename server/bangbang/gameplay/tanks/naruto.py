@@ -115,6 +115,15 @@ class NarutoActions(TankActions):
                 packets.append(self._clone_marker(target, key[0], 0, 0))
         return packets
 
+    def _basic_reward(self,target,now):
+        # Passive of every basic attack, not of E: never lent to Kakashi.
+        from bangbang.gameplay.tanks.medusa import MedusaActions
+        packets=MedusaActions._drain_mp(target,5,now)+self._resource(5)
+        for slot,base in ((1,5000),(2,25000),(10,8000)):
+            self.cooldowns[slot]=max(now,self.cooldowns[slot]-base//20)
+            packets.append(self._cooldown(slot))
+        return packets
+
     def _basic_hit(self,flight,target,now):
         current=self.alive and self.generation==flight['source_generation']
         enhanced=flight['template']==318211;raw=flight['raw']
@@ -124,12 +133,7 @@ class NarutoActions(TankActions):
         if target.has_buff(318313,now) and target.buff_sources.get(318313)==self.id:raw*=D('1.5')
         packets=self._deal(target,raw,now,generation=flight['source_generation'],basic=True,
                            lifesteal=flight['lifesteal'] if current else 0)
-        if current:
-            from bangbang.gameplay.tanks.medusa import MedusaActions
-            packets.extend(MedusaActions._drain_mp(target,5,now)+self._resource(5))
-            for slot,base in ((1,5000),(2,25000),(10,8000)):
-                self.cooldowns[slot]=max(now,self.cooldowns[slot]-base//20)
-                packets.append(self._cooldown(slot))
+        if current:packets.extend(self._basic_reward(target,now))
         if enhanced and target.alive:
             # Count hits across E casts for this pair of lives, independently of slow.
             key = flight['source_generation'], target.id, target.generation

@@ -178,6 +178,14 @@ class IchigoActions(TankActions):
         radius=SLASH_RADIUS if flight['template']==339305 else 36
         return piercing_step(self,flight,now,self._blade,pierce=not flight['basic'],contact_radius=radius)
 
+    def _slashes(self,start,dest,now):
+        # User rule: one click spends every held charge, one full slash each (2 charges = x2).
+        packets=self._enhanced(start,dest,now)
+        while self.kiem:
+            self.arena.damage_context=(self.id,self.generation,0,self._new_id(2))  # Own crystal rolls.
+            packets.extend(self._enhanced(start,dest,now))
+        return packets
+
     def _enhanced(self,start,dest,now):
         power=self.combat_stat('iAttack',now);packets=[];landed=False
         span=math.dist(start,dest) or 1
@@ -291,15 +299,17 @@ class IchigoActions(TankActions):
         skill=self._skill(slot,now)
         if slot!=2 or skill in (339305,339306):
             if self.blocked('attack',now) or self.skill_sealed(slot,now):return []
-        # User rule: a clicked Kiem Ap has priority: it ignores the fire interval (no gap between
-        # two held charges either). Charges (max 2) are the only limit.
+        # User rule: a clicked Kiem Ap has priority: it ignores the fire interval.
         kiem_click=slot==0 and skill==339121 and not self.auto_basic
         # The Bankai chain (slash, Gai Hac Luu) ignores Space's 25 s Bankai cooldown.
-        if not kiem_click and skill not in (339305,339306) and self.cooldowns[slot]>now:return []
+        # Auto-fire while a charge is held is paced by the client's clock: accept a
+        # shot up to 80 ms early instead of losing a whole interval (see kakashi.cast).
+        early=self.cooldowns[0]-now if slot==0 and skill==339121 and self.auto_basic else 0
+        if not kiem_click and skill not in (339305,339306) and self.cooldowns[slot]>now and not 0<early<=80:return []
         if (slot in (0,10) or skill==339305) and start==dest or self.ready:return []
         target=self.arena.actors.get(target_id)
         if slot==1:
-            if not self.e_count or self.mp<40 or not target or target is self or not target.alive or target.is_untargetable() or math.dist(start,target.position_at(now))>432:return []
+            if not self.e_count or self.mp<40 or not target or target.id==self.id or not target.alive or target.is_untargetable() or math.dist(start,target.position_at(now))>432:return []
             if target.has_buff(339210,now) and target.buff_sources.get(339210)==self.id:return []
             if target.camp!=self.camp:
                 from bangbang.ai.legacy_policy import team_visible
@@ -315,8 +325,8 @@ class IchigoActions(TankActions):
             # User rule: auto-fire never spends Kiem Ap; only a mouse click does.
             skill=339106 if self.has_buff(339308,now) else 339100
         if slot==0:
-            self.cooldowns[0]=now+self.fire_interval(now)  # Auto-fire waits a full interval after a slash too.
-            packets=self._enhanced(start,dest,now) if skill==339121 else self.shoot(skill,start,dest,now,power*BASIC_POWER,school='physical',basic=True)
+            self.cooldowns[0]=now+max(0,early)+self.fire_interval(now)  # Auto-fire waits a full interval after a slash too.
+            packets=self._slashes(start,dest,now) if skill==339121 else self.shoot(skill,start,dest,now,power*BASIC_POWER,school='physical',basic=True)
         elif slot==1:
             return self._start_step(start,dest,target,now,power)
         elif slot==10:

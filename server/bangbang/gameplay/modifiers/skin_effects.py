@@ -5,6 +5,7 @@ The protocol boundary is deliberate:
 damage, buff ownership, pending events and checkpoints never use cosmetic IDs.
 """
 import struct
+from functools import lru_cache
 from bangbang.gameplay.modifiers import skin_catalog_overrides
 from bangbang.network.combat_codecs import immediate_positions, team_space_cooldowns
 
@@ -28,6 +29,20 @@ def preload(db):
     _maps = {int(ext): {**spec, **{kind: {int(k): int(v) for k, v in spec.get(kind, {}).items()}
               for kind in ('skill', 'buff', 'scene', 'npc')}}
              for ext, spec in effects.items()}
+    _with_copied.cache_clear()
+
+
+@lru_cache(maxsize=512)
+def _with_copied(own, copied):
+    """Kakashi's map plus the maps of the skins whose E he copied.
+
+    Base IDs belong to one tank, so the maps never overlap. `copied` holds
+    (tank, exterior) pairs; a donor without its own IDs adds nothing.
+    """
+    specs=[_maps[ext] for tank,ext in copied if ext in _maps and _maps[ext]['tank']==tank]
+    if own in _maps:specs.append(_maps[own])
+    return {kind:{k:v for spec in specs for k,v in spec[kind].items()}
+            for kind in ('skill','buff','scene','npc')} if specs else None
 
 
 def present_packets(packets, state, arena=None, viewer=None):
@@ -50,6 +65,14 @@ def translate_packets(packets, state, arena=None, viewer=None):
                 for owner, info in fighters.items()
                 if info.get('tank_ext') in _maps
                 and _maps[info['tank_ext']]['tank'] == info.get('tank_id')}
+    if arena is not None:
+        for actor in arena.actors.values():
+            copied = getattr(actor, 'borrow_skins', None)
+            if copied:
+                own = actor.info.get('tank_ext') if actor.id in selected else None
+                spec = _with_copied(own, tuple(sorted(copied.items())))
+                if spec:
+                    selected[actor.id] = spec
     if not selected:
         return packets
 

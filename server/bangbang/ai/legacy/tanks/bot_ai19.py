@@ -53,13 +53,30 @@ def recast(actor,slot,now):
     return slot==1 and actor.borrowed is not None or slot==2 and bool(actor.kamui)
 
 
+def charge_ready(actor,slot,now):
+    # A held charge or a ready storm ignores its slot's cooldown. Unlike a
+    # recast it can wait, so it must not mark the bot busy (guild_ai).
+    return (slot==2 and actor.storm_ready
+            or slot==0 and bool(actor.blinks or actor.shocks) and not actor.borrowed_basic(now))
+
+
+def storm_point(actor,seen,now):
+    # The enemy in range with most others around it; 240 px is the tier 1 radius.
+    if not actor.storm_ready:return None
+    pos=actor.position_at(now)
+    points=[row['pos'] for row in seen if math.dist(pos,row['pos'])<=600]
+    return max(points,key=lambda p:near(p,seen,220),default=None)
+
+
 def basic_range(actor,now):
     view=actor.borrowed_basic(now)
     if view:
         donor=PolicyView(view);_,module=policy(donor.info['tank_id'])
         if module and hasattr(module,'basic_range'):return module.basic_range(donor,now)
         return 600
-    return 420 if actor.has_buff(330111,now) else int(actor.stats['nFireRange'])
+    # Plain shocks do not change the range: unless an enemy is close, the native
+    # cast shoots a normal bullet and keeps the charge for the storm.
+    return 420 if actor.blinks else int(actor.stats['nFireRange'])
 
 
 def desired_range(actor,now):
@@ -70,7 +87,7 @@ def desired_range(actor,now):
             reach=module.desired_range(view) if number<=3 else module.desired_range(view,now)
             return min(420,reach)
         if view.info['tank_id']==10000056:return 220
-    return 260 if actor.has_buff(330111,now) and not actor.borrowed_basic(now) else 380
+    return 260 if actor.blinks and not actor.borrowed_basic(now) else 380
 
 
 def can_recover(actor,now):
@@ -138,7 +155,7 @@ def borrowed_choices(actor,brain,target,seen,dest,retreat,blocked,now):
 def basic_choice(actor,brain,target,seen,dest,retreat,blocked,now):
     pos=actor.position_at(now)
     if blocked or math.dist(pos,target['pos'])>basic_range(actor,now):return None
-    if not actor.borrowed_basic(now) and actor.has_buff(330111,now):
+    if not actor.borrowed_basic(now) and actor.blinks:
         end=actor.blink_destination(pos,aim_in_range(actor,dest,300,now))
         if not mobility_goal_ok(brain,pos,end) or not safe_endpoint(actor,brain,seen,end,now):return None
         if retreat and math.dist(end,target['pos'])<math.dist(pos,target['pos']):return None
@@ -171,7 +188,9 @@ def support_choices(actor,allies,seen,now,brain=None,recovering=False):
     if hold_stealth(actor,recovering,now) or actor.ready or actor.dash or actor.vanish:return []
     options=borrowed_support(actor,allies,seen,brain,now,recovering)
     if options:return options
-    if (actor.mp>=75 and ratio(actor)<.55 and (near(pos,seen,240) or incoming(actor,brain,now))
+    point=storm_point(actor,seen,now)
+    if point is not None:return [(2,point,actor.id)]
+    if (not actor.storm_ready and actor.mp>=75 and ratio(actor)<.55 and (near(pos,seen,240) or incoming(actor,brain,now))
             and kamui_safe(actor,allies,brain,now)):
         return [(2,pos,actor.id)]
     choice=copy_choice(actor,allies,seen,now)
@@ -198,7 +217,7 @@ def decide(actor,brain,allies,target,seen,dest,retreat,blocked,now):
     # melee distance. Do not overwrite that motion with our own R/basic blink.
     if actor.has_buff(310211,now) and math.dist(pos,target['pos'])>192:return []
     basic=basic_choice(actor,brain,target,seen,dest,retreat,blocked,now)
-    if basic and (actor.borrowed_basic(now) or actor.has_buff(330111,now)):
+    if basic and (actor.borrowed_basic(now) or actor.blinks):
         packets=perform(actor.arena,actor,*basic,now)
         if packets:return packets
     if actor.mp>=25 and (retreat or ratio(actor)>.5 and math.dist(pos,target['pos'])>250):
@@ -206,7 +225,7 @@ def decide(actor,brain,allies,target,seen,dest,retreat,blocked,now):
         if point is not None:
             packets=perform(actor.arena,actor,10,point,target['id'],now)
             if packets:return packets
-    if (actor.mp>=75 and near(pos,seen,192)>=2 and kamui_safe(actor,allies,brain,now)):
+    if (not actor.storm_ready and actor.mp>=75 and near(pos,seen,192)>=2 and kamui_safe(actor,allies,brain,now)):
         packets=perform(actor.arena,actor,2,pos,actor.id,now)
         if packets:return packets
     return perform(actor.arena,actor,*basic,now) if basic else []

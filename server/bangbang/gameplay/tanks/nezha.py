@@ -17,6 +17,9 @@ class NezhaActions(TankActions):
         super().__init__(*args)
         self.ready=self.form=self.e_follow=None;self.passive_ready_at=0
 
+    def borrowed_form(self,now):
+        return dict(three_heads=bool(self.form and self.form['landed']))
+
     def _skill(self,slot):
         if slot==1 and self.e_follow:return 356211
         if self.form and self.form['landed']:return {0:356601,1:356221,2:356301,10:356411}[slot]

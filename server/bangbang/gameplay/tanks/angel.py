@@ -19,6 +19,9 @@ class AngelActions(TankActions):
         self.fallen=False
         self.ready=self.sanctuary=None
 
+    def borrowed_form(self,now):
+        return dict(fallen=self.fallen)
+
     def _skill(self,slot):
         return (FALLEN if self.fallen else SLOTS)[slot]
 

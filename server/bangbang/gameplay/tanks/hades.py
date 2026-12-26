@@ -18,6 +18,9 @@ class HadesActions(TankActions):
         self.ready=self.vanish=None
         self.domains={}
 
+    def borrowed_form(self,now):
+        return dict(melee=self.melee)
+
     def _skill(self,slot,now):
         if not self.melee:return SLOTS[slot]
         if slot==0:

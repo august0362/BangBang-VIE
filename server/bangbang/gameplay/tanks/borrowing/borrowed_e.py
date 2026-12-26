@@ -16,7 +16,8 @@ SHARED = frozenset(('arena','state','clock','id','camp','scene_id','stats',
     'position','spawn','motion','motion_kind','hp','max_hp','generation','forced_until',
     'last_speed','speed_lock','last_interval','last_attack','buff_started','buff_stacks',
     'buff_versions','buff_sources','shields','athena_shield','stat_loans','mp',
-    'noel_box','dora_travel','damage_credit','caocao_hostage','crystal_crits','crystal_heal_at'))
+    'noel_box','dora_travel','damage_credit','caocao_hostage','crystal_crits','crystal_heal_at',
+    'water_motion_reclip'))
 CACHES = frozenset(('skills','buffs','effects','dash_effect'))
 MEMORY = {10000044:('e_hits',),10000060:('turret_marks',),10000095:('combo_count','combo_until')}
 
@@ -45,7 +46,9 @@ def executor(host, serial):
     fields = vars(view).copy()
     if 'state' not in session:
         session['state'] = {k:v for k,v in fields.items() if k not in SHARED and k not in CACHES}
-        session['state']['info'] = dict(host.info)
+        # Gear/form the donor had when it was copied.
+        session['state']['info'] = dict(host.info,**session.get('form',{}))
+        session['state'].update(session.get('form_state',{}))
     vars(view).clear()
     vars(view).update({k:v for k,v in fields.items() if k in CACHES})
     object.__setattr__(view, '_host', host)
@@ -96,7 +99,7 @@ class BorrowedE:
         packet = self._donor._cooldown(self,slot)
         return struct.unpack_from('<IBbQQ',packet[1])
 
-    def _cooldown(self, slot, changed=False):
+    def _cooldown(self, slot, changed=False, **_):
         # Donors may report their native charge pool. Only one chain is lent.
         return (-slot-1, bool(changed))
 
@@ -108,7 +111,6 @@ class BorrowedE:
 
     def _resource(self, amount, *args):
         if not self.alive:return []
-        if self._session['tank']==10000033 and amount>0:return []
         if self._session['tank']==10000081 and amount==-100: amount=-min(100,self._host.mp)
         return self._host._resource(amount)
 
@@ -122,10 +124,6 @@ class BorrowedE:
         result=self._host.borrowed_damage(self,raw,now,**kwargs)
         if result[1] and not kwargs.get('basic') and not kwargs.get('reflected'):credited.add(key)
         return result
-
-    def add_shield(self, template, amount, now, **kwargs):
-        if self._session['tank']==10000109 and template==384111:return []
-        return super().add_shield(template,amount,now,**kwargs)
 
     def restore_hp(self, amount, now):
         return self._host.restore_hp(amount,now) if self.alive else []
@@ -149,6 +147,8 @@ class BorrowedE:
 
     def _buff(self, template, now, owner=None, **kwargs):
         if self._session['tank']==10000072 and template in (346131,346132):return []
+        if self._session['tank']==10000008 and template==303111:return []  # Spider's 0.5 s immunity is passive.
+        if self._session['tank']==10000092 and template in (367602,367603):return []  # Only for Harvester's own basics.
         packets=TankActions._buff(self,template,now,owner,**kwargs)
         if packets and (owner is None or owner==self.id):
             self._host.borrow_buff_owners[template]=self._session['serial']
@@ -198,7 +198,7 @@ class BorrowedE:
                 self._session['used_at']=now
         for slot in (1,2,10):
             if not self.alive:continue
-            if slot==1 and (not refunding or self._session['tank']-10000000 not in (8,31,36,44,58,63,76,82,86,105,112)):continue
+            if slot==1 and (not refunding or self._session['tank']-10000000 not in (8,31,36,42,44,58,63,76,82,86,89,105,112)):continue
             end = state['e_next_charge'] if slot==1 and charge else cds[slot]
             if 0<=end<before[slot]:
                 scale={31:1.25,58:1.25,86:10/6,44:2}.get(self._session['tank']-10000000,1) if slot==1 else 1

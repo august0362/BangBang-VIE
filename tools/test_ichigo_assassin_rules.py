@@ -92,7 +92,7 @@ class IchigoTest(Base):
         self.tick(20000)
         self.assertTrue(self.player.has_buff(339111, self.now()))
 
-    def test_two_charges_super_first_death_clears(self):
+    def test_click_spends_both_charges_and_dispel_clears(self):
         now = self.now()
         for _ in range(3): self.player._empower(now)
         self.assertEqual(self.player.kiem, [False, False])
@@ -105,10 +105,10 @@ class IchigoTest(Base):
         self.player.cooldowns[0] = 0
         self.player.position, self.player.motion = PLAYER, None
         self.cast(0, PLAYER[0]+408)
-        self.assertEqual(self.player.kiem, [True])
-        self.assertTrue(self.player.has_buff(339111, self.now()))
-        self.assertEqual(self.player.buff_stacks[339111], 1)
-        self.assertEqual(self.player.buff_stacks[339131], 1)
+        self.assertEqual(self.player.kiem, [])  # One click spends both.
+        self.assertFalse(self.player.has_buff(339111, self.now()))
+        self.assertFalse(self.player.has_buff(339131, self.now()))
+        self.player._buff(339308, self.now()); self.player._empower(self.now())
         self.player.remove_buff(339111, self.now())  # dispel/death path
         self.assertEqual(self.player.kiem, [])
         self.assertFalse(self.player.has_buff(339131, self.now()))
@@ -129,12 +129,19 @@ class IchigoTest(Base):
         with patch.object(self.arena.rng, 'random', return_value=.5):
             packets = self.cast(0, PLAYER[0]+408)
         sup_dmg = float(hp-self.target.hp)
-        self.assertEqual(self.player.kiem, [True])  # Both held charges were upgraded.
-        self.player.remove_buff(339111, self.now())
-        self.assertIn(struct.pack('<I', 339305), b''.join(p[1] if isinstance(p, tuple) else p for p in packets if isinstance(p, (bytes, tuple)) and isinstance(p[1] if isinstance(p, tuple) else p, bytes)))
+        self.assertEqual(self.player.kiem, [])
+        self.assertIn(struct.pack('<I', 339401), b''.join(p[1] if isinstance(p, tuple) else p for p in packets if isinstance(p, (bytes, tuple)) and isinstance(p[1] if isinstance(p, tuple) else p, bytes)))
         self.tick(3000); self.target.hp = self.target.max_hp
         normal_dmg, _ = self.slash_at(400, .5)
-        self.assertAlmostEqual(sup_dmg/float(normal_dmg), 1.25, delta=.08)
+        self.assertAlmostEqual(sup_dmg/float(normal_dmg), 1.25*2, delta=.16)
+
+    def test_one_click_slashes_once_per_charge(self):
+        one, _ = self.slash_at(40, .99)
+        self.tick(3000); self.target.hp = self.target.max_hp
+        self.player._empower(self.now())
+        two, _ = self.slash_at(40, .99)
+        self.assertEqual(self.player.kiem, [])
+        self.assertAlmostEqual(float(two)/float(one), 2, delta=.1)
 
     def test_auto_flag_ignored_for_other_slots(self):
         self.player.cooldowns[10] = 0

@@ -29,6 +29,7 @@ class LuffyActions(TankActions):
     HAS_MP_BAR = True
     MAX_MP = GATLING_ENERGY
     ENERGY = ResourcePool(GATLING_ENERGY, regen_per_sec=GATLING_REGEN)
+    BORROWED_FORM = ('luffy_gear',)  # Kakashi's copy keeps the Gear it saw.
 
     def __init__(self, *args):
         super().__init__(*args)
@@ -114,8 +115,6 @@ class LuffyActions(TankActions):
     def _cooldown(self, slot, changed=False, *, now=None, r_wire=None):
         now = self.clock() if now is None else now
         skill, count, end, expiry = self.SLOT_SKILLS[slot], -1, self.cooldowns[slot], 0
-        if slot == 1 and getattr(self, '_session', None):
-            skill = PUNCH
         if slot == 10:
             skill, count, end = r_wire if r_wire is not None else self.r_action(now)
             if skill == EVOLUTION and self.cooldowns[10] > now:
@@ -217,10 +216,13 @@ class LuffyActions(TankActions):
         return packets + (self.sync_speed(now) if self.alive else [])
 
     def update(self, now):
-        if getattr(self, '_session', None):
-            return self.sync_speed(now)
         sealed = self.channel and self.skill_sealed(2, now) or self.punch and self.skill_sealed(1, now)
         packets = self.interrupt(now) if sealed else []
+        return packets + self._upkeep(now) + super().update(now)
+
+    def _upkeep(self, now):
+        """R button and energy bar: not part of E, so never lent to Kakashi."""
+        packets = []
         if self.alive and now >= self.next_context_at and 10 not in getattr(self.arena, 'disabled_slots', ()):
             self.next_context_at = now + 150
             wire = self.r_action(now)
@@ -229,7 +231,7 @@ class LuffyActions(TankActions):
                 packets.append(self._cooldown(10, now=now, r_wire=wire))
         if not self.channel:
             packets.extend(self.ENERGY.tick(self, now))
-        return packets + super().update(now)
+        return packets
 
     def handle(self, message, payload):
         if message != 514 or len(payload) != 8:
@@ -419,9 +421,9 @@ class LuffyActions(TankActions):
     def _attack_line(self, start, dest, gear, reach):
         return self._attack_muzzle(start, dest, gear), aimed(start, dest, reach, fixed=True)
 
-    def _elastic_punch(self, start, dest, now, gear, *, borrowed=False):
+    def _elastic_punch(self, start, dest, now, gear):
         profile = GEARS[gear]
-        origin, endpoint = (start, dest) if borrowed else self._attack_line(start, dest, gear, profile.punch_range)
+        origin, endpoint = self._attack_line(start, dest, gear, profile.punch_range)
         packets = []
         contact = 0
         power = self.combat_stat('iAttack', now)
@@ -431,16 +433,21 @@ class LuffyActions(TankActions):
             if in_strip(target.position_at(now), start, dest, profile.punch_range, profile.punch_width):
                 contact = contact or target.id
                 struck += bool(self._hostile_damage(target))
-                packets.extend(self.damage(power * (D('1.24') if borrowed else profile.punch_power), now, target=target)[0])
+                packets.extend(self.damage(power * profile.punch_power, now, target=target)[0])
                 if self.arena.pk and self.arena.pk['finished']:
                     break
                 packets.extend(self._push(target, (dest[0] - start[0], dest[1] - start[1]), now, pairs,
-                                          profile.push, 0 if borrowed else profile.punch_stun_ms))
-        if struck and not borrowed and self.cooldowns[2] > now:
-            cut = min(struck * PUNCH_ULT_REFUND_MS, PUNCH_ULT_REFUND_MAX_MS)
-            self.cooldowns[2] = max(now, self.cooldowns[2] - cut)
-            packets.append(self._cooldown(2, now=now))
+                                          profile.push, profile.punch_stun_ms))
+        packets.extend(self._punch_refund(struck, now))
         return [scene(skills=(self._skill_event(PUNCH, origin, endpoint, contact),))] + packets
+
+    def _punch_refund(self, struck, now):
+        """Each enemy hit shortens Luffy's own Gatling cooldown; not lent to Kakashi."""
+        if not struck or self.cooldowns[2] <= now:
+            return []
+        cut = min(struck * PUNCH_ULT_REFUND_MS, PUNCH_ULT_REFUND_MAX_MS)
+        self.cooldowns[2] = max(now, self.cooldowns[2] - cut)
+        return [self._cooldown(2, now=now)]
 
     def _cast_r(self, start, now):
         skill, count, end = self.r_action(now)
@@ -488,13 +495,6 @@ class LuffyActions(TankActions):
         )]
 
     def cast(self, slot, start, dest, target_id, now):
-        if getattr(self, '_session', None):
-            if slot != 1 or self.blocked('attack', now) or self.skill_sealed(slot, now) or self.cooldowns[1] > now:
-                return []
-            if start == dest or not self._inside(dest):
-                return []
-            self.cooldowns[1] = now + self.skill_cooldown(RUSH_COOLDOWN, 1)
-            return [self._cooldown(1)] + self._elastic_punch(start, dest, now, 0, borrowed=True)
         if (slot not in self.SLOT_SKILLS or not self.alive or self.forced_until > now
                 or self.blocked('attack', now) or self.skill_sealed(slot, now)):
             return []

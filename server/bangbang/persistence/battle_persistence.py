@@ -483,6 +483,11 @@ def resume_packets(arena, viewer=None):
     presentations=list(arena.actors.values())
     for actor in list(presentations):
         if hasattr(actor,'borrowed_views'):presentations.extend(actor.borrowed_views())
+        # The client learns the copied tank, form and skin from the copy itself.
+        source=arena.actors.get(actor.borrow_sessions[actor.borrowed].get('source')) if getattr(actor,'borrowed',None) is not None else None
+        if source is not None:
+            position=actor.position_at(now)
+            packets.append(scene(skills=(actor._skill_event(330201,position,position,source.id),)))
     for actor in presentations:
         donor=getattr(actor,'_session',{}).get('tank',actor.info['tank_id'])
         channel = getattr(actor,'channel',None)

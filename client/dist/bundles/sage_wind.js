@@ -98,14 +98,20 @@ const inkEffects = {...effects,
   "zh_CN/swf/buff/yingfenshenjiansu.swf":"slow",
 };
 
+// Kakashi's copied E wears the skin of the Naruto he copied (set in the registry).
+export function narutoSkin(actor) {
+  return Number(actor?.tankId) === 10000055 ? actor.bbCopySkins?.[TANK] : actor?.externalId;
+}
+
 // Reuse the game timeline, pivots and audio. Only the texture page changes.
 export function sageSequence(actor, sequence, catalog) {
-  if (actor?.externalId === DARK) {
+  const skin = narutoSkin(actor);
+  if (skin === DARK) {
     const name = inkEffects[sequence?.source?.logical];
     const page = name && catalog.assets["sage/ink_"+name+".png"];
     return page ? {...sequence,sagePage:page} : sequence;
   }
-  if (actor?.externalId !== EXTERNAL) return sequence;
+  if (skin !== EXTERNAL) return sequence;
   const name = effects[sequence?.source?.logical];
   const page = name && catalog.assets["sage/" + name + ".png"];
   return page ? {...sequence, sagePage:page} : sequence;
@@ -231,7 +237,7 @@ export function trackCloneHit(state, target, buff, duration, now) {
     return;
   }
   const source = state.actors[casterId];
-  marks[casterId] = {count, generation:instanceId, skin:source?.externalId,
+  marks[casterId] = {count, generation:instanceId, skin:narutoSkin(source),
     epoch:target.lifeEpoch, casterEpoch:source?.lifeEpoch, start:now, end:duration===0xffffffff ? Infinity : now+duration};
 }
 

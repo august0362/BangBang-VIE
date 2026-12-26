@@ -146,7 +146,11 @@ class WolfActions(TankActions):
                 if npc:
                     attack=getattr(target,'taunt_attack',None)
                     if attack:packets.extend(attack(self,now))
-                else:packets.extend(target.cast(0,pos,dest,self.id,now))
+                else:
+                    # A forced attack is not a click: it spends no held charge.
+                    target.auto_basic = True
+                    try:packets.extend(target.cast(0,pos,dest,self.id,now))
+                    finally:target.auto_basic = False
             finally:self.arena.forced_basic_actor = None
         self._queue(min(now+100,cast['end']),'wolf_taunt',cast)
         return packets

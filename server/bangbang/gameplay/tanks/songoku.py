@@ -24,6 +24,7 @@ class SongokuActions(TankActions):
     SLOT_SKILLS = {0: BASIC, 1: TELEPORT, 2: BEAM, 10: EVOLUTION}
     MULTI_SHOT_BASIC_TEMPLATES = KI_TEMPLATES
     PERSISTENT_PRESENTATION_BUFFS = frozenset(FORM_AURAS[1:])
+    BORROWED_FORM = ("songoku_stage",)  # Kakashi's copy keeps the form it saw.
     burst_cooldown_until = 0
     evolution_cooldown_until = 0
     empower_until = 0
@@ -317,7 +318,7 @@ class SongokuActions(TankActions):
 
     def _teleport_target(self, target_id, start, now):
         target = self.arena.actors.get(target_id)
-        if (not target or target is self or not target.alive or target.is_untargetable()
+        if (not target or target.id == self.id or not target.alive or target.is_untargetable()
                 or target.info.get("npc_template")
                 or math.dist(start, target.position_at(now)) > self.teleport_range):
             return None

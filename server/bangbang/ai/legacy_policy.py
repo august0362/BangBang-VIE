@@ -628,7 +628,7 @@ def _native_perform(arena,actor,slot,dest,target,now):
     ai16=actor.info['tank_id'] in bot_ai16.TANKS
     ai17=actor.info['tank_id'] in bot_ai17.TANKS
     if actor.info['tank_id']==10000079 and actor.ice:return []
-    repeat=(actor.info['tank_id'] in bot_ai20.TANKS and bot_ai20.recast(actor,slot,now) or actor.info['tank_id'] in bot_ai19.TANKS and bot_ai19.recast(actor,slot,now) or ai05 and bot_ai05.recast(actor,slot,now) or ai06 and bot_ai06.recast(actor,slot,now) or
+    repeat=(actor.info['tank_id'] in bot_ai20.TANKS and bot_ai20.recast(actor,slot,now) or actor.info['tank_id'] in bot_ai19.TANKS and (bot_ai19.recast(actor,slot,now) or bot_ai19.charge_ready(actor,slot,now)) or ai05 and bot_ai05.recast(actor,slot,now) or ai06 and bot_ai06.recast(actor,slot,now) or
             ai07 and bot_ai07.recast(actor,slot,now) or ai08 and bot_ai08.recast(actor,slot,now) or
             ai09 and bot_ai09.recast(actor,slot,now) or ai10 and bot_ai10.recast(actor,slot,now) or
             ai11 and bot_ai11.recast(actor,slot,now) or ai12 and bot_ai12.recast(actor,slot,now) or

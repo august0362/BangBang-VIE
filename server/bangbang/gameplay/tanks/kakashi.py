@@ -6,15 +6,39 @@ from bangbang.engine.battle_runtime import TankActions
 from bangbang.persistence.template_repo import table_row
 from bangbang.engine.collision import actor_contact, circle_contact, point_at
 from bangbang.engine.combat_math import D
+from bangbang.engine.viewers import human
 from bangbang.network.combat_codecs import props, scene, stop_move
 from bangbang.gameplay.tanks._melee_common import aimed, enemies, prepare_displacement
 from bangbang.gameplay.tanks.strange import StrangeShadow
 from bangbang.gameplay.tanks.borrowing.kakashi_borrowing import BorrowedKits
 
 SLOTS = {0:330100, 1:330201, 2:330301, 10:330401}
+# User rules: a skill gives one blink-shock for 3 s; unused, it becomes a plain
+# shock, held until spent or death. From 5 shocks the storm covers Space until it
+# is released: 5/10/15/20 shocks are tiers 1-4, each 1.2x the last one's radius
+# and damage. It spends whole tiers, so fewer than 5 remain and Kamui is back.
+BLINK_BUFF, SHOCK_BUFF, STUN_BUFF = 330111, 330112, 330145
+BLINK_SKILL, SHOCK_SKILL, STORM_SKILL = 330141, 330161, 330321  # Storm tiers: 330321-330324.
+SHOCK_MAX = 20
+STORM_COST = 5
+STORM_GROWTH = D('1.2')
+BLINK_LIFE = 3000
+STUN_MS = 500
+BLINK_STUN, SHOCK_STUN = .70, .25
+SHOCK_RADIUS, STORM_RADIUS = 120, 240
+SHOCK_RANGE, STORM_RANGE = 480, 600  # User rule: both land on the chosen point.
+FIRE_SLACK = 80  # Early arrival allowed to auto-fire, see cast().
+SHOCK_POWER = D('.6')  # Plain shock only; the blink-shock keeps 100%.
+STORM_POWER = 3
+STORM_GUARD = 400  # A repeated Space packet must not open Kamui right after the storm.
+# Scene items of kakashi_shock.js; storm tiers use the storm skill ids.
+SHOCK_MARK, BLINK_MARK = 330161, 330162
+STRIKE_MS = 60  # The marker must exist on the client before its removal plays the lightning.
 
 
 class KakashiActions(BorrowedKits, TankActions):
+    storm_until = 0
+
     def __init__(self, *args):
         super().__init__(*args)
         self.mp = 150
@@ -25,15 +49,19 @@ class KakashiActions(BorrowedKits, TankActions):
         self.borrow_serial = 0
         self.borrow_buff_owners = {}
         self.borrow_memory = {}
+        self.shocks = 0
+        self.blinks = []  # Each charge is dict(end=deadline); checkpoints rebase 'end'.
 
     def _cooldown(self, slot, changed=False):
         borrowed=self.borrowed_slot(slot,self.clock())
         if borrowed is not None:
             return (1579,borrowed) if changed and self.id==1 else (1572,borrowed+struct.pack('<I',self.id))
-        skill = 330141 if slot==0 and self.has_buff(330111,self.clock()) else SLOTS[slot]
-        end = self.cooldowns[slot]
-        if slot==2 and self.kamui:
-            skill,end = 330311,self.kamui['begin']+1000
+        skill,end = SLOTS[slot],self.cooldowns[slot]
+        # A held charge shows as ready: a click does not wait for the fire interval.
+        if slot==0 and self.blinks: skill,end = BLINK_SKILL,0
+        elif slot==0 and self.shocks: skill,end = SHOCK_SKILL,0
+        elif slot==2 and self.kamui: skill,end = 330311,self.kamui['begin']+1000
+        elif slot==2 and self.storm_ready: skill,end = STORM_SKILL+self.shocks//STORM_COST-1,0
         body = props(skill,slot,-1,end)
         return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
 
@@ -47,6 +75,7 @@ class KakashiActions(BorrowedKits, TankActions):
         self.ready = self.dash = self.vanish = self.kamui = None
         self.passive_ready_at = 0
         self.borrowed = None
+        self.shocks,self.blinks = 0,[]
         self._queue(now+1000,'kakashi_regen',self.generation)
         packets = self._resource(0)
         for template in (330101,330102,330103): packets.extend(self._buff(template,now))
@@ -76,8 +105,97 @@ class KakashiActions(BorrowedKits, TankActions):
             packets.extend(self._resource(10)+self._buff(330122,now))
         return packets,lost
 
+    @property
+    def storm_ready(self):
+        return self.shocks>=STORM_COST
+
     def _empower(self, now):
-        return self._buff(330111,now)+[self._cooldown(0,True)]
+        packets = self._fade(now)
+        self.blinks = (self.blinks+[dict(end=now+BLINK_LIFE)])[-SHOCK_MAX:]
+        return packets+self._sync_charges(now)
+
+    def _fade(self, now):
+        # An unused blink-shock turns into a plain shock.
+        late = sum(cast['end']<=now for cast in self.blinks)
+        if not late: return []
+        self.blinks = [cast for cast in self.blinks if cast['end']>now]
+        self.shocks = min(SHOCK_MAX,self.shocks+late)
+        return self._sync_charges(now)
+
+    def _sync_charges(self, now):
+        packets = []
+        # The blink buff counts down to the first charge that will fade.
+        for template,count,left in ((BLINK_BUFF,len(self.blinks),self.blinks[0]['end']-now if self.blinks else 0),
+                                    (SHOCK_BUFF,self.shocks,-1)):
+            if not count:
+                if self.has_buff(template,now): packets.extend(super().remove_buff(template,now))
+                continue
+            active = self.active_buffs.get((self.id,template))
+            end = now+left if left>=0 else 2**63-1
+            if active is None or active[1]!=end or self.buff_stacks.get(template)!=count:
+                packets.extend(self._buff(template,now,duration=left,stacks=count))
+        # 1579 only reaches the player's own HUD; 1572 keeps later packets in step.
+        for slot in (0,2): packets.extend(dict.fromkeys((self._cooldown(slot,True),self._cooldown(slot))))
+        return packets
+
+    def update(self, now):
+        packets = self._fade(now)
+        # Stasis rejects buffs; show the held shocks again afterwards.
+        if self.alive and self.shocks and not self.has_buff(SHOCK_BUFF,now) and not self.in_stasis():
+            packets.extend(self._sync_charges(now))
+        return packets+super().update(now)
+
+    def on_death(self):
+        self.shocks,self.blinks = 0,[]
+        return super().on_death()
+
+    def _strike(self, now, template, point):
+        # Visual only: the client plays the lightning when the marker is removed.
+        ident,packet = self.add_object(template,point)
+        self._queue(now+STRIKE_MS,'kakashi_strike',ident,None)
+        return [packet]
+
+    def _shock(self, now, center, power, *, radius=SHOCK_RADIUS, chance=SHOCK_STUN, basic=True, pen=None):
+        packets = []
+        for target in enemies(self,area=True):
+            if math.dist(center,target.position_at(now))>radius: continue
+            if self.arena.rng.random()<chance:
+                packets.extend(self._buff(STUN_BUFF,now,target.id,duration=STUN_MS))
+            packets.extend(self.damage(power,now,target=target,school='energy',basic=basic,pen_snapshot=pen)[0])
+            if self.arena.pk and self.arena.pk['finished']: break
+        return packets
+
+    def _shock_clicked(self, start, dest, now):
+        # Bots have no auto-fire flag: they keep shocks for the storm unless an
+        # enemy is close and the shock would land.
+        if self.auto_basic or not self.shocks: return False
+        point = aimed(start,dest,SHOCK_RANGE)
+        return human(self) or any(math.dist(start,p)<=SHOCK_RADIUS*2 and math.dist(point,p)<=SHOCK_RADIUS
+                                  for p in (t.position_at(now) for t in enemies(self,area=True)))
+
+    def _spend_shock(self, start, dest, now):
+        # Lands on the chosen point: no blink, no wind-up, movement and the gun go on.
+        stealth = self.break_borrowed_stealth(now,self.stealth_versions(now))
+        point = aimed(start,dest,SHOCK_RANGE)
+        self.shocks -= 1
+        packets = stealth+self._sync_charges(now)+self._strike(now,SHOCK_MARK,point)
+        packets.append(scene(skills=(self._skill_event(SHOCK_SKILL,start,point),)))
+        return packets+self._shock(now,point,self.combat_stat('iEgAtk',now)*SHOCK_POWER)
+
+    def _storm(self, start, dest, now):
+        # Evolved ultimate: no Chakra, Kamui's cooldown is untouched.
+        stealth = self.break_borrowed_stealth(now,self.stealth_versions(now))
+        tier = self.shocks//STORM_COST
+        self.shocks -= tier*STORM_COST
+        self.storm_until = now+STORM_GUARD
+        if getattr(self.arena,'recap_action',None):  # The slot's own id is Kamui's.
+            self.arena.recap_action = (self.id,STORM_SKILL+tier-1,2,0)
+        growth = STORM_GROWTH**(tier-1)
+        radius = float(STORM_RADIUS*growth)
+        center = aimed(start,dest,STORM_RANGE)
+        packets = stealth+self._sync_charges(now)+self._strike(now,STORM_SKILL+tier-1,center)
+        packets.append(scene(skills=(self._skill_event(STORM_SKILL+tier-1,start,center),)))
+        return packets+self._shock(now,center,self.combat_stat('iEgAtk',now)*STORM_POWER*growth,radius=radius,basic=False)
 
     def _break_stealth(self, now):
         return self.remove_buff(330131,now) if self.has_buff(330131,now) else []
@@ -115,8 +233,12 @@ class KakashiActions(BorrowedKits, TankActions):
 
     def remove_buff(self, template, now, *, expired=False):
         packets = super().remove_buff(template,now,expired=expired)
-        if template==330111: packets.append(self._cooldown(0,True))
-        return packets
+        if template==BLINK_BUFF and expired: return packets+self._fade(now)
+        # Lost outside a spend (dispel): that kind of charge goes.
+        if template==BLINK_BUFF and self.blinks: self.blinks = []
+        elif template==SHOCK_BUFF and self.shocks: self.shocks = 0
+        else: return packets
+        return packets+self._sync_charges(now)
 
     def _substitute(self, now, *, lethal=False):
         if lethal:
@@ -164,10 +286,10 @@ class KakashiActions(BorrowedKits, TankActions):
         packets=super().on_control(source,template,now)
         row = table_row('BuffTemplate_table.xml',nBuffId=template)
         if row['nEffectType'] in ('30','35','66') and template!=330304:
-            return packets+self.interrupt(now)
+            return packets+self.interrupt(now,own_only=row['nEffectType']!='30')
         return packets
 
-    def interrupt(self, now):
+    def interrupt(self, now, *, own_only=False):
         packets = []
         if self.ready:
             packets.append((1583,struct.pack('<II',self.id,self.ready['skill'])))
@@ -183,7 +305,7 @@ class KakashiActions(BorrowedKits, TankActions):
         if not self.alive:
             self.vanish = None
             if self.kamui: packets.extend(self._end_kamui(now,explode=False))
-        return packets+super().interrupt(now)+self.sync_speed(now)
+        return packets+super().interrupt(now,own_only=own_only)+self.sync_speed(now)
 
     def _end_kamui(self, now, *, explode):
         cast,self.kamui = self.kamui,None
@@ -239,11 +361,12 @@ class KakashiActions(BorrowedKits, TankActions):
             if self.vanish is not cast or not self.alive or self.generation!=cast['generation']: return []
             self.vanish = None
             packets = self.remove_buff(330143,now)
-            for target in enemies(self,area=True):
-                if math.dist(cast['pos'],target.position_at(now))<=120:
-                    packets.extend(self._buff(330145,now,target.id))
-                    packets.extend(self.damage(cast['power'],now,target=target,school='true',basic=True)[0])
-            return packets+self.sync_speed(now)
+            return packets+self._shock(now,cast['pos'],cast['power'],chance=BLINK_STUN,pen=cast['pen'])+self.sync_speed(now)
+        if kind=='kakashi_strike':
+            ident,cast = data
+            # An interrupted blink-shock removes its marker silently.
+            landed = cast is None or self.vanish is cast
+            return self.remove_object(ident,destroyed=landed)
         if kind=='kakashi_open':
             cast, = data
             packets = []
@@ -322,9 +445,21 @@ class KakashiActions(BorrowedKits, TankActions):
         if slot==2 and self.kamui:
             if not self.alive or self.in_stasis() or now<self.kamui['begin']+1000: return []
             return self._end_kamui(now,explode=False)
-        if slot not in SLOTS or self.blocked('attack',now) or self.skill_sealed(slot,now) or now<self.cooldowns[slot]: return []
+        if slot not in SLOTS or self.blocked('attack',now) or self.skill_sealed(slot,now): return []
+        if slot==2 and now<self.storm_until: return []
+        if slot==2 and self.storm_ready: return self._storm(start,dest,now)
+        borrowed = self.borrowed_basic(now) if slot==0 else None
+        # User rule: only a mouse click spends a charge, and it does not wait for
+        # the fire interval. Auto-fire keeps shooting normal bullets.
+        blink = slot==0 and not borrowed and not self.auto_basic and bool(self.blinks) and start!=dest
+        if slot==0 and not borrowed and not self.blinks and self._shock_clicked(start,dest,now):
+            return self._spend_shock(start,dest,now)
+        # While a charge is held the client sees slot 0 as ready and paces auto-fire
+        # by its own clock, so a shot can arrive a few ms early. Dropping it would
+        # cost a whole interval; accept it and keep the rhythm of the last deadline.
+        early = self.cooldowns[0]-now if slot==0 and self.auto_basic and (self.blinks or self.shocks) else 0
+        if not blink and now<self.cooldowns[slot] and not 0<early<=FIRE_SLACK: return []
         if slot==0:
-            borrowed=self.borrowed_basic(now)
             if borrowed:
                 stealth=self.stealth_versions(now)
                 packets=borrowed.run('cast',0,start,dest,target_id,now)
@@ -334,14 +469,18 @@ class KakashiActions(BorrowedKits, TankActions):
         power = self.combat_stat('iEgAtk',now)
         self._cast_pen=D('.25') if self.has_buff(305201,now) else D(0)
         packets = self.break_borrowed_stealth(now,self.stealth_versions(now))+self._resource(-fee)
-        self.cooldowns[slot] = now+self.skill_cooldown({0:self.fire_interval(now),2:30000,10:8000}[slot], slot)
-        if slot==0 and not self.has_buff(330111,now):
+        if not blink:  # Charges never make the gun wait.
+            self.cooldowns[slot] = now+max(0,early)+self.skill_cooldown({0:self.fire_interval(now),2:30000,10:8000}[slot], slot)
+        if slot==0 and not blink:
+            if self.has_buff(322212,now): power *= D('1.5')  # Copied Assassin E: just out of stealth.
             return packets+self.shoot(330100,start,dest,now,power,school='energy',basic=True)+[self._cooldown(0)]
         if slot==0:
-            packets.extend(self.remove_buff(330111,now))
-            skill = 330141
-            warning,packet=self.add_object(330151,self.blink_destination(start,aimed(start,dest,300)))
-            packets.append(packet);self._queue(now+450,'object_expire',warning)
+            self.blinks.pop(0)
+            packets.extend(self._sync_charges(now))
+            skill = BLINK_SKILL
+            # Removing the marker plays the landing lightning as the shock lands.
+            warning,packet=self.add_object(BLINK_MARK,self.blink_destination(start,aimed(start,dest,300)))
+            packets.append(packet)
         else:
             packets.extend(self._empower(now))
             skill = SLOTS[slot]
@@ -359,6 +498,7 @@ class KakashiActions(BorrowedKits, TankActions):
             self.position,self.motion = body,None
             self.ready = dict(slot=slot,skill=skill,dest=dest,power=power,generation=self.generation,pen=self._cast_pen)
             self._queue(now+50,'kakashi_ready',self.ready)
+            if slot==0: self._queue(now+425,'kakashi_strike',warning,self.ready)
             packets.append(scene(skills=(self._skill_event(skill,start,dest,ready=1),)))
             movement = []
         return self._stop_packets(packets+[self._cooldown(slot)]+self.sync_speed(now)+handoff,body,movement)
