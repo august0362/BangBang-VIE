@@ -98,7 +98,7 @@ def _skin_item_record(template_id: int, slot: int, now: int) -> dict:
 def build_fresh_character_data(
     db,
     ident: int,
-    username: str,
+    display_name: str,
     profile_cfg: dict,
     seed: dict,
     *,
@@ -157,7 +157,7 @@ def build_fresh_character_data(
     state.update(
         char_id=ident,
         char_uuid=f'multiplayer-char-{ident}',
-        name=username,
+        name=display_name,
         level=player_level,
         exp=0,
         room=None,

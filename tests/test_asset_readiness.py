@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
 
 from bangbang.services import asset_manifest  # noqa: E402
-from bangbang.services.room_service import RoomHub, decode_request, validate_request  # noqa: E402
+from bangbang.services.room_service import ALL_LOCKED_SECONDS, RoomHub, decode_request, validate_request  # noqa: E402
 
 
 ROOM_CONFIG = {
@@ -118,6 +118,8 @@ class ReadinessTests(unittest.TestCase):
         self.hub.begin_selection(1, self.gen_a, seconds=30)
         self.hub.lock(1, self.gen_a)
         self.hub.lock(2, self.gen_b)
+        # Players can still select skins during the final countdown.
+        self.now[0] += ALL_LOCKED_SECONDS
 
     def test_readiness_gates_start_and_is_idempotent(self):
         self._negotiate()

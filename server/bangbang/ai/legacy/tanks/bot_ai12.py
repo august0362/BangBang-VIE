@@ -31,6 +31,7 @@ def desired_range(actor,now):
 
 
 def recast(actor,slot,now):
+    if actor.info['tank_id']==10000044:return slot==2 and actor.vortex_recast(now) is not None
     return actor.info['tank_id']==10000093 and (slot==2 and actor.has_buff(368304,now) or slot==10 and actor.has_buff(368404,now))
 
 
@@ -102,6 +103,7 @@ def choices(actor,brain,target,seen,dest,retreat,blocked,now):
             end=actor.blink_destination(pos,target['pos'])
             if safe_endpoint(actor,brain,seen,end,now):result.append((2,dest,ident))
     elif tank==10000044:
+        if actor.vortex_recast(now) is not None:result.append((2,dest,ident))
         # Finish the four native piercing shots before refreshing E or spending
         # another preparation window; hits own chakra and cooldown refunds.
         if actor.shots and actor.has_buff(318201,now) and distance<=basic_range(actor,now):result.append((0,dest,ident))

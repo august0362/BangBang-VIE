@@ -1036,6 +1036,9 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    # A single HTTP/2 page load fans out into dozens of upstream connections.
+    request_queue_size = 128
+
     def handle_error(self, request, client_address):
         log.exception('[http] Request failed from %s', client_address)
 

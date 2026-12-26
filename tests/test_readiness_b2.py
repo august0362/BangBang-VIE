@@ -16,7 +16,7 @@ if str(_TESTS) not in sys.path:
     sys.path.insert(0, str(_TESTS))
 
 from test_asset_readiness import ROOM_CONFIG, _request, asset_manifest  # noqa: E402
-from bangbang.services.room_service import RoomHub  # noqa: E402
+from bangbang.services.room_service import ALL_LOCKED_SECONDS, RoomHub  # noqa: E402
 
 
 class IntegrationReadinessTests(unittest.TestCase):
@@ -41,6 +41,8 @@ class IntegrationReadinessTests(unittest.TestCase):
         self.hub.begin_selection(1, self.gen_a, seconds=30)
         self.hub.lock(1, self.gen_a)
         self.hub.lock(2, self.gen_b)
+        # Preparation starts after the final skin selection countdown.
+        self.now[0] += ALL_LOCKED_SECONDS
 
     def _assets(self, profile=1, generation=None):
         return self.hub.snapshot(profile, generation or self.gen_a)["assets"]

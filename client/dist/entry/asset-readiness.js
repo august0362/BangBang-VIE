@@ -149,7 +149,36 @@
     return ids;
   }
 
+  // A lock is speculative. Only the final, generation-bound list may send an ACK.
+  function warmLocked(socket, assets) {
+    var key = assets.manifest + ':' + assets.config;
+    if (socket.__warmKey === key || socket.__bbReadinessController?.signal.aborted === false &&
+        !socket.__bbReadinessActive?.finished_at) return;
+    socket.__warmKey = key;
+    if (socket.__warmController) socket.__warmController.abort();
+    var controller = socket.__warmController = new AbortController();
+    var signal = controller.signal;
+    fetch(manifestURL(assets), {cache:'force-cache', signal:signal, credentials:'same-origin'})
+      .then(function (response) {
+        if (!response.ok) throw new Error('manifest HTTP ' + response.status);
+        return response.json();
+      }).then(async function (manifest) {
+        var ids = mergeRequired(assets), next = 0;
+        async function worker() {
+          while (!signal.aborted && next < ids.length) {
+            var record = manifest.assets[ids[next++]];
+            if (record) await loadOne(assets, record, signal).catch(function () {});
+          }
+        }
+        await Promise.all(Array.from({length:Math.min(ids.length,4)},worker));
+      }).catch(function (err) {
+        if (!signal.aborted) { socket.__warmKey = ''; note('warm_error', String(err)); }
+      });
+  }
+
   function prepareAndAck(socket, assets) {
+    if (socket.__warmController) socket.__warmController.abort();
+    socket.__warmKey = '';
     var key = String(assets.manifest) + ':' + String(assets.config);
     if (socket.__bbReadinessKey === key) return;
     socket.__bbReadinessKey = key;
@@ -182,12 +211,25 @@
           return (manifest.assets || {})[id];
         }).filter(Boolean);
         info.records = records.length;
+        info.failed = info.required - records.length;
+        var lastReport = -Infinity;
+        function report() {
+          if (controller.signal.aborted || socket.__bbReadinessActive !== info) return;
+          var percent = Math.floor(100 * info.fetched / Math.max(info.required, 1));
+          if (performance.now() - lastReport < 250 && percent !== 100) return;
+          lastReport = performance.now();
+          send(socket, encodeFrame(REQUEST, encodeRoom({
+            v:1, request_id:requestId('progress'), action:'asset_progress',
+            config:assets.config, percent:percent
+          })));
+        }
         var cursor = 0;
         function worker() {
           if (cursor >= records.length) return Promise.resolve();
           var record = records[cursor++];
           return loadOne(assets, record, controller.signal).then(function () {
             info.fetched += 1;
+            report();
           }, function (error) {
             if (controller.signal.aborted) { info.aborted = true; return; }
             info.failed += 1;
@@ -287,6 +329,8 @@
       return result;
     };
     socket.addEventListener('close', function (event) {
+      if (socket.__warmController) socket.__warmController.abort();
+      if (socket.__bbReadinessController) socket.__bbReadinessController.abort();
       note('gate_close', { code: event.code, reason: event.reason || '' });
     });
     socket.addEventListener('message', function (event) {
@@ -320,6 +364,11 @@
         state.inbound.replies += 1;
         var message;
         try { message = decodeRoom(payload); } catch (_) { continue; }
+        if (message && message.warmup) warmLocked(socket, message.warmup);
+        if (message && !message.room && socket.__warmController) {
+          socket.__warmController.abort();
+          socket.__warmKey = '';
+        }
         if (message && message.assets && message.assets.manifest && message.assets.config) {
           state.inbound.assets += 1;
           var assets = message.assets;

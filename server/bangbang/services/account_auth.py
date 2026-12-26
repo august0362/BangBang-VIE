@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 import hashlib
+import json
 import logging
 import os
 import re
@@ -16,7 +17,7 @@ from urllib.parse import urlsplit
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
-from bangbang.persistence.storage import connection
+from bangbang.persistence.storage import connection, table_exists
 from bangbang.services import access_keys
 from bangbang.services.account_lifecycle import account_lock, block_reason
 
@@ -50,6 +51,43 @@ def normalize_email(value):
     return ''
 
 
+def _player_name(value):
+    text = unicodedata.normalize('NFKC', value)
+    if not all(c.isalnum() or c in ' _-.' for c in text):
+        return ''
+    text = ' '.join(text.split())
+    if not 3 <= len(text) <= 16 or not any(c.isalnum() for c in text):
+        return ''
+    return text
+
+
+def _name_key(value):
+    return ' '.join(normalize_username(value).split())
+
+
+class _NameTaken(Exception):
+    """Abort the entire registration, including any access-key binding."""
+
+
+def _ensure_player_names(db):
+    db.execute('CREATE TABLE IF NOT EXISTS player_names_v1 ('
+               'username TEXT PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,'
+               'display_name TEXT NOT NULL,name_key TEXT UNIQUE NOT NULL)')
+    # Reserve actual legacy character names before usernames without a character.
+    # Never rewrite a saved world, including old names that collide after normalization.
+    existing = table_exists(db, 'characters') and table_exists(db, 'worlds')
+    query = ('SELECT u.username, w.state FROM users u '
+             'LEFT JOIN characters c ON c.username=u.username '
+             'LEFT JOIN worlds w ON w.profile_id=c.profile_id ' if existing else
+             'SELECT u.username, NULL FROM users u ')
+    query += ('LEFT JOIN player_names_v1 n ON n.username=u.username WHERE n.username IS NULL '
+              + ('ORDER BY w.state IS NULL, u.username' if existing else 'ORDER BY u.username'))
+    for username, raw in db.execute(query).fetchall():
+        name = (json.loads(raw).get('name') if raw else None) or username
+        db.execute('INSERT INTO player_names_v1(username,display_name,name_key) VALUES (?,?,?) '
+                   'ON CONFLICT DO NOTHING', (username, name, _name_key(name)))
+
+
 def ensure_schema(db):
     db.execute('CREATE TABLE IF NOT EXISTS account_auth_v1 ('
                'username TEXT PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,'
@@ -61,6 +99,7 @@ def ensure_schema(db):
                'digest TEXT PRIMARY KEY,username TEXT NOT NULL REFERENCES account_auth_v1(username) ON DELETE CASCADE,'
                "purpose TEXT NOT NULL CHECK(purpose IN ('verify','reset')), email_norm TEXT NOT NULL,"
                'expires_at INTEGER NOT NULL, UNIQUE(username,purpose))')
+    _ensure_player_names(db)
     missing = db.execute('SELECT u.username FROM users u LEFT JOIN account_auth_v1 a '
                          'ON a.username=u.username WHERE a.username IS NULL').fetchall()
     reserved = {row[0] for row in db.execute('SELECT username_norm FROM account_auth_v1')}
@@ -271,6 +310,11 @@ def _register(store, data):
     if (not 3 <= len(username) <= 32 or
             any(not (c.isalnum() or c in ' _-.') for c in username)):
         return _result(False, 'Tên tài khoản cần 3–32 ký tự gồm chữ, số, dấu cách hoặc _-.')
+    display_name = _player_name(_value(data, 'displayName'))
+    if display_name.casefold() == 'admin':
+        return _result(False, 'Tên trong game này được dành cho quản trị viên.')
+    if not display_name:
+        return _result(False, 'Tên trong game cần 3–16 ký tự, có chữ hoặc số. Có thể dùng dấu cách và _ - .')
     if not _password_valid(password):
         return _result(False, 'Mật khẩu cần từ 12 đến 128 ký tự.')
     norm = normalize_username(username)
@@ -287,6 +331,8 @@ def _register(store, data):
     with connection(store.path, write=True) as db:
         if _maintenance_block(db, username) or block_reason(db, username):
             return _result(True, generic)
+        if db.execute('SELECT 1 FROM player_names_v1 WHERE name_key=?', (_name_key(display_name),)).fetchone():
+            raise _NameTaken()
         if db.execute('SELECT 1 FROM account_auth_v1 WHERE username_norm=? OR email_norm=?', (norm, email)).fetchone():
             return _result(True, generic)
         if store.require_access_key:
@@ -297,6 +343,10 @@ def _register(store, data):
         db.execute('INSERT INTO account_auth_v1(username,username_norm,email_norm,password_required,enrollment_pending) '
                    'VALUES (?,?,?,1,?)',
                    (username, norm, email, int(not store.password_signup)))
+        saved = db.execute('INSERT INTO player_names_v1(username,display_name,name_key) VALUES (?,?,?) '
+                           'ON CONFLICT(name_key) DO NOTHING', (username, display_name, _name_key(display_name)))
+        if saved.rowcount != 1:
+            raise _NameTaken()
         if store.password_signup:
             return _result(True, generic)
         token = _issue(db, username, email, 'verify')
@@ -395,7 +445,10 @@ def dispatch(store, action, data, cookie):
     if store.password_signup and action in ('forgot', 'resend', 'verify', 'reset', 'link'):
         return _result(False, 'Tính năng email chưa được bật.')
     if action == 'register':
-        return _register(store, data)
+        try:
+            return _register(store, data)
+        except _NameTaken:
+            return _result(False, 'Tên trong game đã có người dùng. Hãy chọn tên khác.')
     if action == 'recover-legacy':
         return _recover_legacy(store, data)
     if action in ('forgot', 'resend'):
@@ -410,8 +463,11 @@ def dispatch(store, action, data, cookie):
         if session:
             with connection(store.path) as db:
                 record = _record(db, session['username'])
+                named = db.execute('SELECT display_name FROM player_names_v1 WHERE username=?',
+                                   (session['username'],)).fetchone()
             if record is not None:
                 return dict(success=True, username=session['username'], email=record['email_norm'],
+                            displayName=named[0] if named else session['username'],
                             verified=bool(record['verified_at']), passwordRequired=bool(record['password_required']))
         return dict(success=False)
     raise ValueError('Thao tác tài khoản không được hỗ trợ.')

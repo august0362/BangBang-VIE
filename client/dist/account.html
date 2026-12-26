@@ -5,34 +5,53 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Tài khoản · Bang Bang VIE</title>
-  <link rel="stylesheet" href="entry/account.css?v=1">
-  <script type="module" src="entry/account.js?v=3"></script>
+  <link rel="stylesheet" href="entry/login.css?v=4">
+  <link rel="stylesheet" href="entry/showcase.css?v=1">
+  <link rel="stylesheet" href="entry/account.css?v=names-2">
+  <script type="module" src="entry/showcase.js?v=1"></script>
+  <script type="module" src="entry/account.js?v=names-4"></script>
 </head>
-<body>
-  <main>
-    <a href="./" id="game-link" hidden>Vào game</a>
-    <h1>Tài khoản Bang Bang VIE</h1>
-    <p id="account-status" role="status"></p>
-    <nav aria-label="Thao tác tài khoản" id="actions">
-      <button data-action="login">Đăng nhập</button>
-      <button data-action="register">Đăng ký</button>
-      <button data-action="forgot">Quên mật khẩu</button>
-      <button data-action="resend">Gửi lại xác minh</button>
-      <button data-action="recover-legacy" hidden>Khôi phục tài khoản cũ</button>
-      <button data-action="change" hidden>Đổi hoặc tạo mật khẩu</button>
-      <button data-action="link" hidden>Liên kết email</button>
-      <button data-action="logout" hidden>Đăng xuất</button>
-    </nav>
-    <form id="account-form" hidden>
-      <h2 id="action-title"></h2>
-      <label data-field="username">Tên tài khoản<input name="username" autocomplete="username" maxlength="32"></label>
-      <label data-field="email">Email<input name="email" type="email" autocomplete="email" maxlength="254"></label>
-      <label data-field="accessKey"><span id="access-key-label">Mã truy cập</span><input name="accessKey" type="password" autocomplete="off" spellcheck="false" maxlength="32"></label>
-      <label data-field="currentPassword">Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" maxlength="256"></label>
-      <label data-field="password"><span id="password-label">Mật khẩu</span><input name="password" type="password" maxlength="128"></label>
-      <button type="submit" id="submit-action">Tiếp tục</button>
-    </form>
-    <p id="feedback" role="status" aria-live="polite"></p>
+<body id="m8-shell" data-screen="login">
+  <main class="m8-stage">
+    <div class="m8-content">
+      <section class="vie-entry-hero" aria-label="Bang Bang VIE">
+        <h1 class="vie-entry-wordmark">Bang Bang<span>VIE</span></h1>
+        <vie-tank-showcase autoplay></vie-tank-showcase>
+        <div id="nameplate" hidden aria-hidden="true"><span id="preview-name"></span></div>
+      </section>
+      <section id="actions" class="m8-login" aria-label="Tài khoản">
+        <a href="./" id="game-link" hidden>Vào game</a>
+        <p id="account-status" role="status"></p>
+        <nav aria-label="Tài khoản" id="tabs">
+          <button data-action="login">Đăng nhập</button>
+          <button data-action="register">Đăng ký</button>
+        </nav>
+        <form id="account-form" hidden>
+          <h2 id="action-title"></h2>
+          <label class="m8-field" data-field="username">Tên tài khoản
+            <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="Tên dùng để đăng nhập">
+          </label>
+          <label class="m8-field" data-field="displayName" hidden>Tên người dùng trong game
+            <input name="displayName" autocomplete="nickname" spellcheck="false" maxlength="16" minlength="3" placeholder="Ví dụ · Tia Chớp" aria-describedby="name-guide" disabled>
+            <small id="name-guide">Tên mọi người sẽ thấy trong game. Dùng 3–16 ký tự, có thể viết tiếng Việt có dấu.</small>
+          </label>
+          <label class="m8-field" data-field="email">Email<input name="email" type="email" autocomplete="email" maxlength="254"></label>
+          <label class="m8-field" data-field="accessKey"><span id="access-key-label">Mã truy cập</span><input name="accessKey" type="password" autocomplete="off" spellcheck="false" maxlength="32"></label>
+          <label class="m8-field" data-field="currentPassword">Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" maxlength="256"></label>
+          <label class="m8-field" data-field="password"><span id="password-label">Mật khẩu</span><input name="password" type="password" maxlength="128"></label>
+          <button class="primary" type="submit" id="submit-action">Tiếp tục</button>
+        </form>
+        <p id="feedback" role="status" aria-live="polite"></p>
+        <nav aria-label="Hỗ trợ tài khoản" id="helpers">
+          <button data-action="forgot" hidden>Quên mật khẩu</button>
+          <button data-action="resend" hidden>Gửi lại xác minh</button>
+          <button data-action="recover-legacy" hidden>Khôi phục tài khoản cũ</button>
+          <button data-action="change" hidden>Đổi hoặc tạo mật khẩu</button>
+          <button data-action="link" hidden>Liên kết email</button>
+          <button data-action="logout" hidden>Đăng xuất</button>
+        </nav>
+      </section>
+    </div>
   </main>
 </body>
 </html>

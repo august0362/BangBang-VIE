@@ -1263,11 +1263,11 @@ class TankActions:
             if actor.info.get('npc_template'):
                 continue
             if actor.info['tank_id']==10000044:
-                actor.e_hits={k:v for k,v in actor.e_hits.items() if k[1:]!=(self.id,self.generation)}
+                packets.extend(actor.clear_clone_hits(self))
             if actor.info['tank_id']==10000055:
                 for view in actor.borrowed_views(current=False):
                     if view._session['tank']==10000044:
-                        view.e_hits={k:v for k,v in view.e_hits.items() if k[1:]!=(self.id,self.generation)}
+                        packets.extend(view.clear_clone_hits(self))
             if actor.info['tank_id']==10000057:
                 if actor.link and self.id in (actor.id,actor.link['target']):packets.extend(actor._end_link(now,True))
                 packets.extend(actor.clear_loans(self,now))
@@ -1779,6 +1779,19 @@ class TankActions:
                 reduced = min(ready_at, max(reduced, now + floor_ms))
         self.cooldowns[slot] = reduced
 
+    def _hp_change_packet(self, delta, critical):
+        # S1605 styles: physical 0/1, true 2, energy 3/4 (normal/critical).
+        # Keep the native 13-byte record and use only the resolved HP delta.
+        credit = getattr(self, 'damage_credit', None)
+        style = 0
+        if delta < 0:
+            school = getattr(self, 'damage_school', None)
+            if school == 'true':
+                style = 2
+            else:
+                style = (3 if school == 'energy' else 0) + int(bool(critical))
+        return 1605, struct.pack('<HIiBI', 1, self.id, delta, style, credit[0] if credit else self.id)
+
     def commit_hp(self, hp, now, *, critical=False):
         if self.arena.pk and self.arena.pk['finished']:return []
         # Level/form max HP can have more precision than the 0.001 HP ledger.
@@ -1788,9 +1801,7 @@ class TankActions:
         self.info['hp'] = math.ceil(self.hp)
         delta=math.ceil(self.hp)-math.ceil(before)
         credit=getattr(self,'damage_credit',None)
-        # S1605 is presentation metadata; it must not calculate damage again.
-        fury = int(bool(critical) and delta < 0)
-        packets = ([(1605,struct.pack('<HIiBI',1,self.id,delta,fury,credit[0] if credit else self.id))] if delta else [])
+        packets = [self._hp_change_packet(delta, critical)] if delta else []
         packets.append(self._hp_packet(self.id,self.hp))
         if self.arena.pk:
             (_pk_rules_mod or _get_pk_rules()).record_hp(self.arena,self,before,now)
@@ -2138,8 +2149,11 @@ class TankActions:
         if hit.hp_loss > 0 and human(target):
             source = self.arena.actors.get(credit[0]) or self
             target.recap_damage = battle_recap.source_details(target, source, basic=basic, school=school, reflected=reflected)
+        previous_school = getattr(target, 'damage_school', None)
+        target.damage_school = school
         try:packets=transfer_packets+target.commit_hp(hit.hp_after,now,critical=display_critical)
         finally:
+            target.damage_school = previous_school
             target.damage_credit=None
             if previous_recap is not None:
                 target.recap_damage=previous_recap

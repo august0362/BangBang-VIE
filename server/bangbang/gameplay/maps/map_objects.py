@@ -153,8 +153,7 @@ class MapObject(TankActions):
         record_structure_hp(self.arena,self,before)
         delta=math.ceil(self.hp)-math.ceil(before)
         credit=getattr(self,'damage_credit',None)
-        fury=int(bool(critical) and delta<0)
-        packets=[(1605,struct.pack('<HIiBI',1,self.id,delta,fury,credit[0] if credit else self.id)),self._hp_packet(self.id,self.hp)]
+        packets=[self._hp_change_packet(delta, critical),self._hp_packet(self.id,self.hp)]
         if not self.alive:
             from bangbang.gameplay.modifiers.battle_levels import reward_death
             packets+=reward_death(self,now)

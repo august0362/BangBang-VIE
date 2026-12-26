@@ -266,6 +266,13 @@ class MultiplayerGate:
             packets.append((1728, struct.pack('<III', account, s['tank_id'], 0)))
         self._send(packets)
 
+    def selection_seconds(self, selection_id):
+        active = self._room()
+        if (not active or active['phase'] != 'selecting' or active['start_claimed']
+                or active['selection_id'] != selection_id):
+            return 0
+        return active['selection_remaining_ms'] / 1000
+
     def selection_updated(self):
         if not self.enabled or not self.managed:
             return False
@@ -592,7 +599,8 @@ class MultiplayerGate:
                 if action == 'rank_queue' and self.state.get('room') is None:
                     with storage.connection(write=True) as opened:
                         self.state.update(ranked_matches.brief(opened, self.profile))
-                self._refresh_profile(freeze=action == 'rank_queue')
+                if action not in ('asset_progress', 'match_chat'):
+                    self._refresh_profile(freeze=action == 'rank_queue')
                 bot = self._add_bot(request) if action == 'add_bot' else None
                 cfg, bots = self._create_from_request(request) if action == 'create' else (None, None)
                 reply = self.hub.command(self.profile, self.generation, request, config=cfg, bots=bots, bot=bot)
@@ -600,6 +608,8 @@ class MultiplayerGate:
                 # client parser only accepts the legacy rooms-v1 action set, so
                 # never echo asset_hello/battle_ready as a REPLY. State is
                 # delivered through the normal polled snapshots instead.
+                if action == 'asset_progress':
+                    return True  # The next poll batches progress events for all peers.
                 if action not in ASSET_READY_ACTIONS:
                     self._send([(REPLY, encode_reply(reply))])
                 self.poll(force=True)
@@ -621,7 +631,7 @@ class MultiplayerGate:
         room = self._room()
         try:
             if mid == 607:
-                rooms = [self.wire.serialize_room_info(room_id=r['room_id'], num=r['human_count'],
+                rooms = [self.wire.serialize_room_info(room_id=r['room_id'], num=r['human_count'] + r['bot_count'],
                     max_num=r.get('team_size', 5) * 2, map_id=r['map_id'], mode=r['mode'], state=0, is_validate=1,
                     room_type=r['room_type'], name=r['name']) for r in self.hub.list_rooms()]
                 self.conn.sendall(self.wire.make_hall_display_list(rooms=rooms))
@@ -653,7 +663,7 @@ class MultiplayerGate:
                 if code:
                     self.hub.join(self.profile, self.generation, str(code))
                 else:
-                    eligible = [r for r in self.hub.list_rooms() if r['human_count'] < r.get('team_size', 5) * 2]
+                    eligible = [r for r in self.hub.list_rooms() if r['human_count'] + r['bot_count'] < r.get('team_size', 5) * 2]
                     joined = False
                     for candidate in eligible:
                         try:

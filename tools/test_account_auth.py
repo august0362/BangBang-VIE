@@ -15,6 +15,43 @@ from bangbang.services import access_keys
 
 
 class AccountAuthTest(unittest.TestCase):
+    def test_public_name_is_required_and_unique_across_existing_characters(self):
+        import json
+        import unicodedata
+        from bangbang.services import character_service
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as cleanup:
+            path = Path(directory) / 'names.sqlite3'
+            with closing(sqlite3.connect(path)) as copy, storage.connection() as source:
+                source.backup(copy)
+                # Isolate the older character and a fresh registration from real credentials.
+                copy.execute('DROP TABLE IF EXISTS player_names_v1')
+                old = copy.execute('SELECT profile_id,username FROM characters LIMIT 1').fetchone()
+                old_state = json.loads(copy.execute('SELECT state FROM worlds WHERE profile_id=?', (old[0],)).fetchone()[0])
+                old_state['name'] = 'Rồng Lửa'
+                copy.execute('UPDATE worlds SET state=? WHERE profile_id=?', (json.dumps(old_state), old[0]))
+                copy.commit()
+            cleanup.callback(storage.close_cached_connections)
+            store = Store(path, account_auth=True, password_signup=True)
+            store.initialize()
+            data = dict(username='login_only_qa', password='Test-account-2468')
+            self.assertFalse(store.account_action('register', data)['success'])
+            for name in (' ', 'ab', 'a'*17, '<b>abc', 'Admin', 'rỒng  lửa', 'a\nb'):
+                with self.subTest(name=name):
+                    self.assertFalse(store.account_action('register', dict(data, displayName=name))['success'])
+            data['displayName'] = unicodedata.normalize('NFD', '  Tia  Chớp  ')
+            self.assertTrue(store.account_action('register', data)['success'])
+            self.assertFalse(store.account_action('register',
+                dict(data, username='other_login_qa', displayName='tia chớp'))['success'])
+            store.initialize()
+            with storage.connection(path, write=True) as db:
+                self.assertIsNone(db.execute("SELECT 1 FROM users WHERE username='other_login_qa'").fetchone())
+                self.assertEqual(character_service.for_username(old[1], db), old[0])
+                ident = character_service.for_username(data['username'], db)
+                self.assertEqual(character_service.for_username(data['username'], db), ident)
+                for pid, expected in ((old[0], 'Rồng Lửa'), (ident, 'Tia Chớp')):
+                    saved = db.execute('SELECT state FROM worlds WHERE profile_id=?', (pid,)).fetchone()
+                    self.assertEqual(json.loads(saved[0])['name'], expected)
+
     def test_password_signup_works_without_mail_or_key(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as cleanup:
             path = Path(directory) / 'accounts.sqlite3'
@@ -27,10 +64,13 @@ class AccountAuthTest(unittest.TestCase):
             cleanup.callback(storage.close_cached_connections)
             store = Store(path, account_auth=True, password_signup=True)
             store.initialize()
-            data = {'username': 'Người chơi mới', 'password': 'Mật khẩu đủ dài 123'}
+            data = {'username': 'Người chơi mới', 'displayName': 'Gió  Bấc', 'password': 'Mật khẩu đủ dài 123'}
             with patch('bangbang.services.account_auth.queue_mail') as mail:
                 self.assertTrue(store.account_action('register', data)['success'])
-                self.assertTrue(store.login('người chơi mới', data['password'])['success'])
+                login = store.login('người chơi mới', data['password'])
+                self.assertTrue(login['success'])
+                self.assertFalse(store.login('Gió Bấc', data['password'])['success'])
+                self.assertEqual(store.account_action('status', {}, login['cookie'])['displayName'], 'Gió Bấc')
                 self.assertFalse(store.login('Người chơi mới')['success'])
                 self.assertFalse(store.account_action('forgot', {'email': 'test@example.test'})['success'])
                 self.assertFalse(store.account_action('register', {**data, 'username': 'Ａdmin'})['success'])
@@ -89,7 +129,7 @@ class AccountAuthTest(unittest.TestCase):
             with patch('bangbang.services.account_auth.queue_mail') as mail, patch(
                     'bangbang.services.account_auth._smtp_settings', return_value=('mock',)):
                 self.assertTrue(store.account_action('register', {
-                    'username': 'Thử Nghiệm', 'email': 'Test@example.test',
+                    'username': 'Thử Nghiệm', 'displayName': 'Sấm Chớp', 'email': 'Test@example.test',
                     'password': 'Mật khẩu đủ dài 123', 'accessKey': key})['success'])
                 verify = mail.call_args.args[2]
                 self.assertFalse(store.login('', 'Mật khẩu đủ dài 123', key)['success'])

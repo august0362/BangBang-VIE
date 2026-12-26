@@ -39,6 +39,16 @@ class OptimusRageTest(unittest.TestCase):
         request = struct.pack('<IIBhh', self.arena.scene_id, 0, slot, x, y)
         return self.arena.handle_for(self.player.id, 503, request)
 
+    def test_base_skill_intervals_with_current_modifiers(self):
+        for slot, duration in ((1, 7500), (10, 10000)):
+            with self.subTest(slot=slot):
+                case = type(self)()
+                case.setUp()
+                self.addCleanup(case.doCleanups)
+                expected = case.clock() + case.player.skill_cooldown(duration, slot)
+                self.assertTrue(case.cast(slot, 900))
+                self.assertEqual(case.player.cooldowns[slot], expected)
+
     def ult(self):
         start = self.player.position_at(self.clock())
         return self.cast(2, *map(int, start))
@@ -57,7 +67,7 @@ class OptimusRageTest(unittest.TestCase):
         self.player.mp = 50
         self.assertTrue(self.ult())
         self.assertEqual(self.player.mp, 25)
-        self.assertEqual(self.player.cooldowns[2], self.clock() + 400, 'Space shows the 0.4 s wait after the burst')
+        self.assertEqual(self.player.cooldowns[2], self.clock() + 500, 'Space shows the 0.5 s wait after the burst')
         self.player.mp = 25                         # Ignore passive decay between casts.
         self.ult()
         self.assertEqual(self.player.mp, 25, 'a second press right away is refused')
@@ -97,7 +107,7 @@ class OptimusRageTest(unittest.TestCase):
         skill, s, d = spy.call_args[0][:3]
         self.assertEqual((skill, tuple(d)), (819012, dest))
 
-    def test_burst_slash_is_true_damage_heals_18_percent_on_one_tank_and_enters_justice_knight(self):
+    def test_burst_slash_is_true_damage_heals_14_percent_on_one_tank_and_enters_justice_knight(self):
         self.player.mp = 200
         self.player.hp = Decimal(100)
         before = self.target.hp
@@ -108,7 +118,7 @@ class OptimusRageTest(unittest.TestCase):
         self.assertTrue(self.player.form)
         self.assertTrue(self.player.has_buff(8190312, now))
         self.assertFalse(self.player.has_buff(8190311, now), 'basic attack is never replaced by a melee swing')
-        self.assertEqual(self.player.hp, 100 + self.player.max_hp * Decimal('.18'))
+        self.assertEqual(self.player.hp, 100 + self.player.max_hp * Decimal('.14'))
         # True damage ignores armour: compare against the raw falloff formula.
         power = self.player.combat_stat('iAttack', now)
         expected = power * (optimus.BURST_POWER[0] - optimus.BURST_POWER[1] * Decimal(100) / 216)
@@ -141,23 +151,23 @@ class OptimusRageTest(unittest.TestCase):
         self.player.mp = 200
         self.player.hp = Decimal(100)
         self.target.hp = self.target.max_hp
-        self.ult()                                  # Second slash, one tank hit: 10%.
-        self.assertEqual(self.player.hp, 100 + self.player.max_hp * Decimal('.10'))
+        self.ult()                                  # Second slash, one tank hit: 8%.
+        self.assertEqual(self.player.hp, 100 + self.player.max_hp * Decimal('.08'))
         self.assertEqual(self.player.ult_stage, 2)
         self.tick(3000)
         self.add_enemy(3, (560, 600))
         self.player.hp = Decimal(100)
-        self.ult()                                  # Third slash, two tanks hit: 13.75%.
-        self.assertEqual(self.player.hp, 100 + self.player.max_hp * Decimal('.1375'))
+        self.ult()                                  # Third slash, two tanks hit: 11%.
+        self.assertEqual(self.player.hp, 100 + self.player.max_hp * Decimal('.11'))
         self.assertEqual(self.player.ult_stage, 0, 'after the last slash the burst comes back')
         self.tick(optimus.ULT_GAPS_MS[2])
         self.ult()                                  # Burst again.
         self.tick(optimus.ULT_RESET_MS)
         self.assertEqual(self.player.ult_stage_at(self.clock()), 0, '7 s idle resets the sequence')
 
-    def test_chain_waits_point_four_between_slashes_and_one_point_two_after_the_chain(self):
+    def test_chain_waits_half_a_second_between_slashes_and_one_and_a_half_after(self):
         self.target.position = (1500, 540)          # Out of range: no hit rage.
-        for stage, gap in enumerate((400, 400, 1200)):
+        for stage, gap in enumerate((500, 500, 1500)):
             self.player.mp = 100
             self.ult()
             self.assertEqual(self.player.cooldowns[2], self.clock() + gap)
@@ -171,11 +181,22 @@ class OptimusRageTest(unittest.TestCase):
         self.ult()
         self.assertEqual((self.player.mp, self.player.ult_stage), (75, 1))
 
+    def test_full_space_chain_one_target_heals_thirty_percent_for_75_rage(self):
+        self.player.mp = 100
+        self.player.hp = Decimal(100)
+        for stage, total in enumerate(('.14', '.22', '.30')):
+            if stage:
+                self.tick(optimus.ULT_GAPS_MS[stage - 1])
+            self.target.hp = self.target.max_hp
+            self.ult()
+            self.assertEqual(self.player.hp, 100 + self.player.max_hp * Decimal(total))
+            self.assertEqual(self.player.mp, 100 - 25 * (stage + 1))
+
     def test_heal_tables_scale_up_to_five_tanks(self):
         def table(heal):
             return [float(heal[min(n, len(heal) - 1)]) for n in range(8)]
-        self.assertEqual(table(optimus.SLASH_HEAL), [0, .10, .1375, .175, .2125, .25, .25, .25])
-        self.assertEqual(table(optimus.BURST_HEAL), [0, .18, .2225, .265, .3075, .35, .35, .35])
+        self.assertEqual(table(optimus.SLASH_HEAL), [0, .08, .11, .14, .17, .20, .20, .20])
+        self.assertEqual(table(optimus.BURST_HEAL), [0, .14, .175, .21, .245, .28, .28, .28])
 
     def test_each_extra_target_takes_fifteen_percent_less_down_to_half(self):
         self.player.mp = 200

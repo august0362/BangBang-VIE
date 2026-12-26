@@ -357,6 +357,18 @@ def _proof(context, operation_id, intent, value, expires):
                 token=hmac.new(context['secret'], text(signed).encode('utf-8'), hashlib.sha256).hexdigest())
 
 
+def _selection_offer(db, state, intent):
+    selection = state.get('tank_selection') or {}
+    if (selection.get('remaining', 0) <= 0 or intent['kind'] != 'buy' or intent['quantity'] != 1):
+        return False
+    offer = next((o for o in catalog()['offers'] if o['goodsId'] == intent['goods_id']), None)
+    if not offer or offer['grantKind'] != 'skin' or not offer.get('available'):
+        return False
+    from bangbang.gameplay.modifiers import skin_catalog_overrides
+    item = skin_catalog_overrides.item_template(db, offer['itemId'])
+    return bool(item and int(item['iReuseA']) == state.get('tank_id'))
+
+
 def apply(state, body, db, context):
     request_id = action = operation_id = ''
     known_absent = False
@@ -379,9 +391,11 @@ def apply(state, body, db, context):
             native = _snapshot_packets(db, state)
         else:
             known_absent = True
-            if (state.get('battle') or state.get('tank_selection') or state.get('room')
-                    or state.get('multiplayer_room_id') or state.get('started_room')):
+            if state.get('battle') or state.get('started_room'):
                 raise RewardError('shop_phase', 'Về sảnh để mua hoặc mở vật phẩm.')
+            if state.get('tank_selection') or state.get('room') or state.get('multiplayer_room_id'):
+                if not _selection_offer(db, state, request['intent']):
+                    raise RewardError('shop_phase', 'Chỉ mua được skin của tank đang chọn trước khi hết giờ.')
             value = plan(db, request['intent'])
             _preflight_values(value['values'], state)
             if action == 'preview':

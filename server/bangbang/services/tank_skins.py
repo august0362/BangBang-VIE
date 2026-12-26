@@ -17,6 +17,7 @@ CATALOG_SETTING = 'skin_support_phase1'
 # tokens; arbitrary external IDs and another tank's appearances remain invalid.
 LEVEL_LOOK_PREFIX = 'level-look:'
 LEVEL_LOOKS = {
+    10000044: ((10944, 1),),
     10000094: ((761, 1), (762, 4), (763, 5)),
     10000097: ((791, 1), (792, 4), (793, 5)),
     10000113: ((892, 1), (893, 4), (894, 5)),

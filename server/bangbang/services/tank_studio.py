@@ -1083,6 +1083,11 @@ class _PracticeSession:
                 ("r", 10, _safe_int(self._base_row.get("nSkill3"))),
             ]
         self._skill_icon_map = _skill_icons_from_manifest(org_manifest, self.slug, origin, slot_cands)
+        for sid, row in self._custom_skills.items():
+            icon = row.get("customIcon")
+            if icon and icon in c_man.get("assets", {}):
+                filename = Path(c_man["assets"][icon]).name
+                self._skill_icon_map[sid] = f"/api/dev/tank-studio/custom-asset/{self.slug}/{filename}"
         if self.tank_id == TANK_ID and BEAM in self._skill_icon_map:
             self._skill_icon_map.setdefault(EVOLUTION, self._skill_icon_map[BEAM])
             self._skill_icon_map.setdefault(BURST, self._skill_icon_map[BEAM])

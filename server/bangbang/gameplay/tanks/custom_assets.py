@@ -189,6 +189,7 @@ def build_custom_catalogs(
     ui_assets: dict[str, Any] = {}
     ui_tanks: dict[str, Any] = {}
     ui_levels: dict[str, Any] = {}
+    ui_wizard_tanks: dict[str, Any] = {}
     ui_portraits: dict[str, Any] = {}
     ui_selection_heads: dict[str, Any] = {}
     ui_skills: dict[str, Any] = {}
@@ -231,7 +232,9 @@ def build_custom_catalogs(
             battle_assets[logical] = rec
             ui_assets[logical] = rec
             pkg_logical_urls[akey] = rec
-            logical_list.append(logical)
+            # Animated menu portraits are loaded on demand by the lobby and garage.
+            if not akey.startswith("portrait_"):
+                logical_list.append(logical)
 
         ext_row = dict(tpl["TankExternalTemplate_table.xml"][0])
         body_id = int(ext_row["nBodyId"])
@@ -281,8 +284,8 @@ def build_custom_catalogs(
         skill_icon_by_slot = {
             int(base_row.get("nBullet") or 0): pkg_logical_urls["skill_basic"],
             int(base_row.get("nSkill1") or 0): pkg_logical_urls["skill_e"],
-            int(base_row.get("nSkill2") or 0): pkg_logical_urls["skill_r"],
-            int(base_row.get("nSkill3") or 0): pkg_logical_urls["skill_space"],
+            int(base_row.get("nSkill2") or 0): pkg_logical_urls["skill_space"],
+            int(base_row.get("nSkill3") or 0): pkg_logical_urls["skill_r"],
             int(base_row.get("nSkill4") or 0): pkg_logical_urls["skill_passive"],
         }
         skill_ids: list[int] = []
@@ -290,12 +293,17 @@ def build_custom_catalogs(
             sid = int(srow["nId"])
             sid_s = str(sid)
             skill_ids.append(sid)
-            icon_rec = skill_icon_by_slot.get(sid, pkg_logical_urls["skill_basic"])
+            icon_rec = pkg_logical_urls.get(srow.get("customIcon")) or skill_icon_by_slot.get(sid, pkg_logical_urls["skill_basic"])
             merged_skill = dict(srow)
             merged_skill["asset"] = dict(icon_rec)
             merged_skill["logical"] = icon_rec["logical"]
             skills[sid_s] = merged_skill
-            ui_skills[sid_s] = {**merged_skill, "nId": sid, "logical": icon_rec["logical"], "asset": dict(icon_rec)}
+            ui_skills[sid_s] = {
+                **merged_skill, "nId": sid, "skillId": sid, "level": 1,
+                "icon": icon_rec["logical"], "name": srow.get("szName") or "",
+                "description": srow.get("szDesc") or "", "description2": srow.get("szDesc2") or "",
+                "cooldownMs": int(srow.get("iCoolTime") or 0), "mpCost": int(srow.get("iMpCost") or 0),
+            }
             runtime_deps["skill"][sid_s] = {"logicalResources": [icon_rec["logical"], pkg_logical_urls["fire"]["logical"]]}
 
         buff_ids: list[int] = []
@@ -311,16 +319,18 @@ def build_custom_catalogs(
 
         for erow in tpl.get("BulletExhibit_table.xml", ()):
             eid = int(erow["nBulletId"])
+            bullet = pkg_logical_urls[erow.get("customBullet", "bullet")]
+            explode = pkg_logical_urls[erow.get("customExplode", "explode")]
             exhibits[str(eid)] = {
                 **dict(erow),
                 "resources": {
-                    "szBulletImage": dict(pkg_logical_urls["bullet"]),
-                    "szExplodeFileName": dict(pkg_logical_urls["explode"]),
+                    "szBulletImage": dict(bullet),
+                    "szExplodeFileName": dict(explode),
                     "szFireSound": dict(pkg_logical_urls["fire"]),
                     "szExplodeSound": dict(pkg_logical_urls["hit"]),
                 },
-                "bulletAsset": dict(pkg_logical_urls["bullet"]),
-                "explodeAsset": dict(pkg_logical_urls["explode"]),
+                "bulletAsset": dict(bullet),
+                "explodeAsset": dict(explode),
                 "fireSoundAsset": dict(pkg_logical_urls["fire"]),
                 "explodeSoundAsset": dict(pkg_logical_urls["hit"]),
             }
@@ -329,6 +339,7 @@ def build_custom_catalogs(
             "tankId": tid,
             "name": str(tm["name"]),
             "base": base_row,
+            "hudIcon": dict(pkg_logical_urls["micro"]),
             "supportedSkinIds": [],
             "baseExternalByLevel": {str(lv): ext_id for lv in range(1, 7)},
             "botExternalByLevel": {str(lv): ext_id for lv in range(1, 7)},
@@ -362,6 +373,8 @@ def build_custom_catalogs(
 
         micro_rec = pkg_logical_urls["micro"]
         port_rec = pkg_logical_urls["portrait"]
+        if tm.get("garage"):
+            ui_wizard_tanks[tid_s] = dict(tm["garage"])
         ui_tanks[tid_s] = {
             "tankId": tid,
             "name": str(tm["name"]),
@@ -371,6 +384,8 @@ def build_custom_catalogs(
             "microIcon": micro_rec["logical"],
             "icon": dict(micro_rec),
             "description": str(base_row.get("szDescription") or tm["name"]),
+            "nativeTips": base_row.get("szTips") or "",
+            "nativeStory": base_row.get("szDesc") or "",
             "nativeName": str(tm["name"]),
             "deferred": False,
             "custom": True,
@@ -380,8 +395,16 @@ def build_custom_catalogs(
                 for i in range(1, 6)
             },
         }
+        upgrades = {int(row["nLevel"]): row for row in tpl.get("TankUpTemplate_table.xml", ())}
         for lv in range(1, 7):
-            ui_levels[f"{tid}:{lv}"] = {"tankId": tid, "level": lv, "externalId": ext_id, "defaultExternal": ext_id}
+            row = upgrades.get(lv, {})
+            ui_levels[f"{tid}:{lv}"] = {
+                "tankId": tid, "level": lv, "externalId": ext_id, "defaultExternal": ext_id,
+                "stats": {key: int(row[key]) for key in (
+                    "iHp", "iAttack", "iEgAtk", "iArmor", "iEgArmor", "iCentesis", "iEgCtsis",
+                    "iFireInterv", "iSpeed", "iMp", "iMpRecover", "iMpRecInterv", "nFireRange",
+                ) if row.get(key) not in (None, "")},
+            }
         ui_portraits[ext_s] = {
             "externalId": ext_id,
             "nBodyId": body_id,
@@ -423,6 +446,7 @@ def build_custom_catalogs(
         "assets": ui_assets,
         "tanks": ui_tanks,
         "levels": ui_levels,
+        "wizardTanks": ui_wizard_tanks,
         "portraits": ui_portraits,
         "selectionHeads": ui_selection_heads,
         "skills": ui_skills,

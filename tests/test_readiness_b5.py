@@ -15,7 +15,7 @@ if str(_TESTS) not in sys.path:
     sys.path.insert(0, str(_TESTS))
 
 from test_asset_readiness import ROOM_CONFIG, _request, asset_manifest  # noqa: E402
-from bangbang.services.room_service import RoomHub  # noqa: E402
+from bangbang.services.room_service import ALL_LOCKED_SECONDS, RoomHub  # noqa: E402
 from bangbang.services import perf_metrics  # noqa: E402
 
 
@@ -39,6 +39,9 @@ class ReadinessTimeoutPolicyTests(unittest.TestCase):
         self.hub.begin_selection(1, self.gen_a, seconds=30)
         self.hub.lock(1, self.gen_a)
         self.hub.lock(2, self.gen_b)
+        self.assertFalse(self.hub.claim_selection_starts())
+        self.assertIn("warmup", self.hub.snapshot(1, self.gen_a))
+        self.now[0] += ALL_LOCKED_SECONDS
 
     def test_unready_client_blocks_until_deadline_then_continues(self):
         self._ready_room()

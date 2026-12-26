@@ -4,12 +4,17 @@ import struct
 
 from bangbang.engine.battle_runtime import TankActions
 from bangbang.persistence.template_repo import table_row
-from bangbang.engine.collision import actor_contact, circle_contact, point_at
+from bangbang.engine.collision import TANK_CONTACT_RADIUS, TANK_MOVE_HALF, actor_contact, point_at
 from bangbang.engine.combat_math import D
 from bangbang.network.combat_codecs import props,scene,stop_move
 from bangbang.gameplay.tanks._melee_common import aimed,enemies,piercing_step,prepare_displacement
 
 SLOTS={0:318100,1:318201,2:318301,10:318401}
+CLONE_MARK_MS = 4500
+CLONE_HALF_WIDTH = 36  # Skill 318211 has iWidth=72.
+# Include exact tangencies despite rounding on fractional flight segments.
+CLONE_CONTACT = math.nextafter(TANK_CONTACT_RADIUS + CLONE_HALF_WIDTH, math.inf)
+DASH_CONTACT = math.nextafter(TANK_CONTACT_RADIUS + TANK_MOVE_HALF, math.inf)
 
 
 class NarutoActions(TankActions):
@@ -21,7 +26,10 @@ class NarutoActions(TankActions):
 
     def _cooldown(self,slot,changed=False):
         skill=318211 if slot==0 and self.shots and self.has_buff(318201,self.clock()) else SLOTS[slot]
-        body=props(skill,slot,end=self.cooldowns[slot])
+        if slot==2 and self.vortex_recast(self.clock()) is not None:
+            body=props(skill,slot,count=1)
+        else:
+            body=props(skill,slot,end=self.cooldowns[slot])
         return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
 
     def _resource(self,delta):
@@ -61,6 +69,9 @@ class NarutoActions(TankActions):
         for template in (318111,318112,318113,318115,318116,318117):packets.extend(self._buff(template,now))
         return packets
 
+    def modify_incoming_damage(self,source,raw,school,basic,now):
+        return (D('.2'),) if self.has_buff(318111,now) else ()
+
     def _speed(self,now):
         return 0 if self.ready else super()._speed(now)
 
@@ -84,9 +95,25 @@ class NarutoActions(TankActions):
 
     def update(self,now):
         self.assists={k:v for k,v in self.assists.items() if v['end']>now}
-        self.e_hits={k:v for k,v in self.e_hits.items() if v['end']>now}
+        if self.e_hits:
+            self.e_hits = {key: mark for key, mark in self.e_hits.items()
+                           if mark.get('end', 0) > now and key[0] == self.generation
+                           and (enemy := self.arena.actors.get(key[1]))
+                           and enemy.alive and enemy.generation == key[2]}
         packets=self.interrupt(now) if self.ready and self.skill_sealed(2,now) else []
         return packets+super().update(now)
+
+    def _clone_marker(self, target, generation, count, duration):
+        # Presentation only. Slow stacks expire independently and may be resisted.
+        return (1558, struct.pack('<IIIBII', target.id, 318215, generation, count, self.id, duration))
+
+    def clear_clone_hits(self, target):
+        packets = []
+        for key in list(self.e_hits):
+            if key[1:] == (target.id, target.generation):
+                del self.e_hits[key]
+                packets.append(self._clone_marker(target, key[0], 0, 0))
+        return packets
 
     def _basic_hit(self,flight,target,now):
         current=self.alive and self.generation==flight['source_generation']
@@ -104,34 +131,80 @@ class NarutoActions(TankActions):
                 self.cooldowns[slot]=max(now,self.cooldowns[slot]-base//20)
                 packets.append(self._cooldown(slot))
         if enhanced and target.alive:
-            key=flight['source_generation'],target.id,target.generation
-            mark=self.e_hits.get(key)
-            count=mark['count'] if mark and mark['end']>now else 0
+            # Count hits across E casts for this pair of lives, independently of slow.
+            key = flight['source_generation'], target.id, target.generation
+            mark = self.e_hits.get(key)
+            count = mark['count'] if mark and mark.get('end', 0) > now else 0
+            slow=318212
             for t in (318212,318213,318214):
-                if target.buff_sources.get(t)==self.id:packets.extend(target.remove_buff(t,now))
+                if target.buff_sources.get(t)==self.id:
+                    if target.has_buff(t,now):slow=min(t+1,318214)
+                    packets.extend(target.remove_buff(t,now))
             if count==3:
                 self.e_hits.pop(key,None)
                 packets.extend(self._deal(target,target.max_hp*D('.1'),now,generation=flight['source_generation'],school='true'))
                 packets.extend(self._buff(318216,now,target.id))
             else:
-                self.e_hits[key]=dict(count=count+1,end=now+1500)
-                packets.extend(self._buff(318212+count,now,target.id))
+                self.e_hits[key] = dict(count=count+1, end=now+CLONE_MARK_MS)
+                packets.extend(self._buff(slow,now,target.id))
+            if target.alive:
+                duration = 1000 if count == 3 else CLONE_MARK_MS
+                packets.append(self._clone_marker(target, key[0], count + 1, duration))
         return packets
+
+    def vortex_recast(self,now):
+        if not self.alive:return None
+        for ident,field in self.fields.items():
+            if field.get('boost') and field['generation']==self.generation and now<field['end']:
+                return ident
+        return None
+
+    def _accelerate(self,ident,now):
+        # Replace the scene item, extending its lifetime and preserving fractional
+        # progress to the next tick. The pending event for the old ID is inert.
+        field=self.fields.pop(ident)
+        rate=field.pop('boost')
+        packets=self.remove_object(ident,destroyed=True)
+        new_id,packet=self.add_object(318302+rate,field['pos'])
+        self.fields[new_id]=field
+        # Duration is measured from impact, not from the second button press.
+        field['end']=field['begin']+2000*rate
+        field.update(rate=rate,progress=(now-field['begin'])*2,begin=now)
+        self._queue_pulse(new_id,field)
+        return packets+[packet,self._cooldown(2)]
+
+    def _queue_pulse(self,ident,field):
+        # Half-speed units: 2/3/4/5/6 give 1/1.5/2/2.5/3x. Absolute
+        # deadlines avoid drift at 333.33 and 166.67 ms per pulse.
+        rate=field['rate']
+        remaining=(field['ticks']+1)*1000-field['progress']
+        due=field['begin']+(remaining+rate-1)//rate
+        self._queue(min(due,field['end']),'naruto_vortex',ident,due<=field['end'])
 
     def _vortex(self,flight,pos,now):
         packets=[]
+        hits=0
         for target in enemies(self,area=True):
             if math.dist(pos,target.position_at(now))<=144:
+                if not any(target.info.get(k) for k in ('npc_template','map_object','bomb_cart','totem')):
+                    hits+=1
                 packets.extend(self._deal(target,flight['power']*D('3.5'),now,generation=flight['source_generation']))
                 packets.extend(self._buff(318302,now,target.id)+self._buff(318303,now,target.id))
         ident,packet=self.add_object(318304,pos);packets.append(packet)
-        self.fields[ident]=dict(pos=pos,power=flight['power'],generation=flight['source_generation'])
-        self._queue(now+500,'naruto_vortex',ident,1)
+        field=dict(pos=pos,power=flight['power'],generation=flight['source_generation'],
+                   begin=now,end=now+4000,ticks=0,rate=2,progress=0)
+        self.fields[ident]=field
+        if hits>=2 and self.alive and self.generation==field['generation'] and not self.arena.disable_passives:
+            field['boost']=min(6,hits+1)
+            packets.append(self._cooldown(2))
+        self._queue_pulse(ident,field)
         return packets
 
     def _flight(self,flight,now):
         if flight['template']!=318301:
-            return piercing_step(self,flight,now,self._basic_hit,pierce=flight['template']==318211)
+            clone = flight['template'] == 318211
+            radius = CLONE_CONTACT if clone else TANK_CONTACT_RADIUS
+            return piercing_step(self,flight,now,self._basic_hit,pierce=clone,contact_radius=radius)
         start=point_at(flight['start'],flight['end'],(flight['previous']-flight['begin'])/(flight['finish']-flight['begin']))
         end=point_at(flight['start'],flight['end'],min(1,(now-flight['begin'])/(flight['finish']-flight['begin'])))
         contacts=[(hit,t.id,t) for t in enemies(self)
@@ -154,25 +227,36 @@ class NarutoActions(TankActions):
             cast,=data
             if self.ready is not cast or not self.alive:return []
             self.ready=None
-            return self.shoot(318301,cast['start'],cast['dest'],now,0,school='physical',power=cast['power'],through_walls=True)+self.sync_speed(now)
+            # Shorten the flight, not the launch speed. A direct hit still
+            # ends the projectile before it reaches the chosen point.
+            max_range = int(table_row('SkillTemplate_table.xml', nId=318301)['iFlyRange'])
+            scale = min(D(1), D(str(math.dist(cast['start'], cast['dest']))) / max_range)
+            return self.shoot(318301,cast['start'],cast['dest'],now,0,school='physical',
+                              power=cast['power'],through_walls=True,range_multiplier=scale)+self.sync_speed(now)
         if kind=='naruto_vortex':
-            ident,index=data;cast=self.fields.get(ident)
+            ident,pulse=data;cast=self.fields.get(ident)
             if cast is None:return []
+            if 'end' not in cast:  # Restore a pre-update eight-pulse vortex.
+                cast.update(begin=now-pulse*500,end=now+(8-pulse)*500,ticks=pulse-1,rate=2,progress=0)
             packets=[]
-            for target in enemies(self,area=True):
+            for target in enemies(self,area=True) if pulse else ():
                 if math.dist(cast['pos'],target.position_at(now))<=144:
                     packets.extend(self._buff(318311,now,target.id)+self._buff(318313,now,target.id))
                     packets.extend(self._deal(target,cast['power']*D('.5'),now,generation=cast['generation'],periodic=True))
-            if index<8:self._queue(now+500,kind,ident,index+1)
+            if pulse:cast['ticks']+=1
+            if now<cast['end']:
+                self._queue_pulse(ident,cast)
             else:
                 self.fields.pop(ident,None);packets.extend(self.remove_object(ident,destroyed=True))
+                if cast.get('boost') and cast['generation']==self.generation:
+                    packets.append(self._cooldown(2))
             return packets
         if kind=='naruto_dash':
             cast,=data
             if self.dash is not cast or not self.alive:return []
             start,end=self.position_at(cast['previous']),self.position_at(now)
             contacts=[(hit,t.id,t) for t in enemies(self)
-                      if (hit:=actor_contact(start,end,t,cast['previous'],now)) is not None]
+                      if (hit:=actor_contact(start,end,t,cast['previous'],now,DASH_CONTACT)) is not None]
             if contacts:
                 hit,_,_=min(contacts,key=lambda v:v[:2])
                 impact=tuple(round(v) for v in point_at(start,end,hit))
@@ -211,12 +295,15 @@ class NarutoActions(TankActions):
         return super()._event(now,kind,data)
 
     def cast(self,slot,start,dest,target_id,now):
-        if slot not in SLOTS or self.blocked('attack',now) or self.skill_sealed(slot,now) or self.cooldowns[slot]>now:return []
+        if slot not in SLOTS or self.blocked('attack',now) or self.skill_sealed(slot,now):return []
+        if slot==2 and (ident:=self.vortex_recast(now)) is not None:
+            return self._accelerate(ident,now)
+        if self.cooldowns[slot]>now:return []
         if slot in (0,2,10) and start==dest:return []
         cost={0:0,1:25,2:50,10:25}[slot]
         if self.mp<cost:return []
         power=self.combat_stat('iAttack',now);packets=self._resource(-cost);handoff=[]
-        self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:5000,2:25000,10:8000}[slot], slot)
+        self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:6250,2:30000,10:10000}[slot], slot)
         if slot==0:
             enhanced=self.shots>0 and self.has_buff(318201,now);nine=self.has_buff(318111,now)
             packets.extend(self.shoot(318211 if enhanced else 318100,start,dest,now,power*(D('1.5') if nine else 1),

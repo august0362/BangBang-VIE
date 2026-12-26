@@ -88,7 +88,9 @@ def remote_state() -> tuple[dict[str, str], set[str]]:
 
 def add_bytes(tar: tarfile.TarFile, name: str, data: bytes, mtime: float) -> None:
     info = tarfile.TarInfo(name)
-    info.size, info.mtime, info.mode = len(data), int(mtime), 0o644
+    # PAX keeps the same fractional timestamp as tar.add() does for the JSON.
+    # Rounding down makes the server reject an otherwise valid compressed file.
+    info.size, info.mtime, info.mode = len(data), mtime, 0o644
     tar.addfile(info, io.BytesIO(data))
 
 

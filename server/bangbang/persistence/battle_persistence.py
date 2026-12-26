@@ -413,6 +413,13 @@ def resume_packets(arena, viewer=None):
             angle=beam.get('beam_angle',math.atan2(beam['dest'][1]-start[1],beam['dest'][0]-start[0]))
             packets.append((1603,struct.pack('<Ihh',actor.id,
                 round(start[0]+2000*math.cos(angle)),round(start[1]+2000*math.sin(angle)))))
+        # Reconnect must not refresh the Phân Thân timer.
+        if actor.info['tank_id'] == 10000044 and not actor.info.get('npc_template'):
+            for (generation, tid, life), mark in actor.e_hits.items():
+                enemy = arena.actors.get(tid)
+                remaining = mark.get('end', 0) - now
+                if remaining > 0 and generation == actor.generation and enemy and enemy.alive and enemy.generation == life:
+                    packets.append(actor._clone_marker(enemy, generation, mark['count'], remaining))
         for (owner,template),(ident,end) in arena.active_buffs.items():
             if owner==actor.id and end>now:
                 duration = 0xffffffff if end==2**63-1 else end-now

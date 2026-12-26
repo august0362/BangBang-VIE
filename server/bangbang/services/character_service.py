@@ -80,15 +80,20 @@ def for_username(username, db=None):
     seed = json.loads(row[0])
     ident = account_lifecycle.next_profile_id(db)
     from bangbang.services import starter_profile
+    display_name = username
+    if storage.table_exists(db, 'player_names_v1'):
+        name_row = db.execute('SELECT display_name FROM player_names_v1 WHERE username=?', (username,)).fetchone()
+        if name_row:
+            display_name = name_row[0]
     active_profile = starter_profile.load_active_profile(db)
     if active_profile is not None:
         is_admin = (username == str((active_profile.get('admin_account') or {}).get('username') or 'admin'))
         state, records, skins, currency = starter_profile.build_fresh_character_data(
-            db, ident, username, active_profile, seed, is_admin=is_admin
+            db, ident, display_name, active_profile, seed, is_admin=is_admin
         )
     else:
         state = deepcopy(seed['state'])
-        state.update(char_id=ident, char_uuid=f'multiplayer-char-{ident}', name=username,
+        state.update(char_id=ident, char_uuid=f'multiplayer-char-{ident}', name=display_name,
                      room=None, battle=None, avatar=starter_appearance.ASH, decorate_id=0,
                      crystal_build={}, military_build={}, military_star=0, guild_build={},
                      booster_build={}, booster_attack=0)

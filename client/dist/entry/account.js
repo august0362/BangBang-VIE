@@ -17,7 +17,7 @@ let requireKey = false;
 let passwordSignup = false;
 let enabled = false;
 const fields = {
-  login: ['username', 'password'], register: ['username', 'email', 'password'],
+  login: ['username', 'password'], register: ['username', 'displayName', 'email', 'password'],
   forgot: ['email'], resend: ['email'], verify: [], reset: ['password'],
   change: ['password'], link: ['email'], logout: [], 'recover-legacy': ['accessKey', 'password'],
 };
@@ -33,9 +33,23 @@ async function post(path, body = {}) {
   return response.json();
 }
 
+const nameplate = document.getElementById('nameplate');
+const preview = document.getElementById('preview-name');
+const nickname = form.elements.displayName;
+const buttons = {login: 'Vào game', register: 'Tạo tài khoản', logout: 'Xác nhận đăng xuất',
+  verify: 'Xác nhận email', change: 'Lưu mật khẩu', reset: 'Lưu mật khẩu'};
+function previewName() {
+  const name = nickname.value.normalize('NFKC').trim().split(/\s+/u).join(' ');
+  preview.textContent = name;
+  nameplate.hidden = action !== 'register' || !name;
+}
+nickname.addEventListener('input', previewName);
+
 function choose(mode) {
   action = mode;
   form.reset();
+  nav.dataset.mode = mode;
+  previewName();
   feedback.textContent = '';
   form.hidden = false;
   const visible = new Set(fields[mode]);
@@ -52,21 +66,25 @@ function choose(mode) {
     input.required = !label.hidden && !(mode === 'login' && requireKey && ['username', 'password'].includes(field));
   }
   const password = form.elements.password;
+  password.placeholder = mode === 'login' ? 'Nhập mật khẩu' : 'Ít nhất 12 ký tự';
+  form.elements.username.placeholder = mode === 'register' ? 'Tên đăng nhập riêng, 3–32 ký tự' : 'Tên dùng để đăng nhập';
+  form.elements.username.minLength = mode === 'register' ? 3 : 0;
   password.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   password.minLength = mode === 'login' ? 0 : 12;
   password.maxLength = mode === 'login' ? 256 : 128;
   document.getElementById('password-label').textContent = mode === 'login' ? 'Mật khẩu' : 'Mật khẩu mới';
   document.getElementById('access-key-label').textContent = mode === 'recover-legacy' ? 'Mã truy cập cũ' : 'Mã truy cập';
-  for (const button of nav.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.action === mode));
+  for (const button of nav.querySelectorAll('button[data-action]')) button.setAttribute('aria-pressed', String(button.dataset.action === mode));
   document.getElementById('action-title').textContent = titles[mode] || nav.querySelector(`[data-action="${mode}"]`).textContent;
-  submit.textContent = mode === 'verify' ? 'Xác nhận email' : mode === 'logout' ? 'Xác nhận đăng xuất' : 'Tiếp tục';
+  document.getElementById('action-title').hidden = ['login', 'register'].includes(mode);
+  submit.textContent = buttons[mode] || 'Tiếp tục';
 }
 
 async function refreshStatus() {
   session = await post('auth/status');
   gameLink.hidden = !session.success && !requireKey;
   nav.querySelector('[data-action="recover-legacy"]').hidden = requireKey || session.success;
-  status.textContent = session.success ? session.username : '';
+  status.textContent = session.success ? (session.displayName || session.username) : '';
   if (session.success && !passwordSignup) {
     status.textContent += ` · ${session.verified ? 'Email đã xác minh' : session.email ? 'Email đang chờ xác minh' : 'Chưa liên kết email'}`;
   }
@@ -77,7 +95,7 @@ async function refreshStatus() {
 }
 
 nav.addEventListener('click', event => {
-  if (event.target.dataset.action && !submit.disabled) choose(event.target.dataset.action);
+  if (event.target.dataset.action && event.target.dataset.action !== action && !submit.disabled) choose(event.target.dataset.action);
 });
 
 window.addEventListener('hashchange', () => {
@@ -93,6 +111,7 @@ form.addEventListener('submit', async event => {
   const submitted = action;
   try {
     const data = Object.fromEntries(new FormData(form));
+    if (submitted === 'register') data.displayName = data.displayName.normalize('NFKC').trim();
     if (submitted === 'reset' || submitted === 'verify') data.token = fragment.get(submitted) || '';
     const path = ['login', 'logout'].includes(submitted) ? submitted : `auth/${submitted}`;
     const result = await post(path, data);
@@ -106,6 +125,7 @@ form.addEventListener('submit', async event => {
       form.elements.password.focus();
     } else if (result.success) {
       form.reset();
+      previewName();
       if (['logout', 'change', 'verify', 'reset', 'link'].includes(submitted)) await refreshStatus();
       if (['logout', 'change'].includes(submitted)) choose('login');
     }
@@ -122,7 +142,7 @@ form.addEventListener('submit', async event => {
 try {
   const config = await fetch(endpoint('auth_config'), {cache: 'no-store'}).then(response => response.json());
   if (!config.accountAuth) {
-    nav.hidden = true;
+    document.getElementById('tabs').hidden = true;
     status.textContent = 'Tính năng tài khoản chưa khả dụng.';
   } else {
     requireKey = Boolean(config.requireAccessKey);

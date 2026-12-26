@@ -44,7 +44,9 @@ _FIELDS = {
     'status': set(), 'subscribe': set(), 'online': set(),
     'create': {'mode', 'team_size', 'entertainment_mode', 'name'},
     'join': {'code', 'camp'}, 'leave': set(), 'ready': {'ready'},
-    'team': {'camp', 'account_id', 'revision'},
+    'team': {'camp', 'account_id', 'revision', 'slot'},
+    'match_chat': {'match_id', 'channel', 'text'},
+    'asset_progress': {'config', 'percent'},
     'kick': {'slot', 'expected_account_id', 'revision'},
     'remove_bot': {'slot', 'expected_account_id', 'revision'},
     'add_bot': {'camp', 'level', 'revision'},
@@ -57,7 +59,7 @@ _FIELDS = {
     'battle_ready': {'manifest', 'config', 'ready'},
 }
 ASSET_PROTOCOL = 1
-ASSET_READY_ACTIONS = frozenset(('asset_hello', 'battle_ready'))
+ASSET_READY_ACTIONS = frozenset(('asset_hello', 'battle_ready', 'asset_progress'))
 _ASSET_DEBUG = os.environ.get('BB_ASSET_DEBUG') == '1'
 
 
@@ -139,6 +141,17 @@ def validate_request(value):
     if action in ('accept', 'decline') and (not isinstance(value.get('invite_id'), str)
                                            or not _IDENTIFIER.fullmatch(value['invite_id'])):
         raise ValueError('Invitation ID is required')
+    if action == 'team' and 'slot' in value and not _integer(value['slot'], 0, 9):
+        raise ValueError('Vị trí không hợp lệ.')
+    if action == 'asset_progress' and (not _integer(value.get('percent'), 0, 100)
+                                       or not isinstance(value.get('config'), str)):
+        raise ValueError('Tiến độ không hợp lệ.')
+    if action == 'match_chat':
+        body = value.get('text')
+        if (value.get('channel') not in ('team', 'all') or not isinstance(value.get('match_id'), str)
+                or not isinstance(body, str) or not body.strip() or len(body) > 120
+                or not body.isprintable()):
+            raise ValueError('Tin nhắn không hợp lệ.')
     if action == 'asset_hello' and not _integer(value.get('protocol'), 1, 0xffff):
         raise ValueError('Asset protocol version is required')
     if action == 'battle_ready':
@@ -334,15 +347,11 @@ class RoomHub:
         base = 0 if camp == 1 else 5
         return list(range(base, base + limit))
 
-    def _empty_slot(self, room, camp, *, replace_bot=False):
+    def _empty_slot(self, room, camp):
         choices = self._camp_slots(room, camp)
         for slot in choices:
             if room['seats'][slot] is None:
                 return slot
-        if replace_bot:
-            for slot in reversed(choices):
-                if room['seats'][slot]['kind'] == 'bot':
-                    return slot
         return None
 
     def _join_slot(self, room, camp=None):
@@ -359,7 +368,7 @@ class RoomHub:
             _need(_integer(camp, 1, 2), 'invalid_camp', 'Phe không hợp lệ.')
             camps = [camp]
         for side in camps:
-            slot = self._empty_slot(room, side, replace_bot=True)
+            slot = self._empty_slot(room, side)
             if slot is not None:
                 return slot
         limit = self._team_size(room)
@@ -843,9 +852,14 @@ class RoomHub:
                 self._owner(profile, room)
             seat = next((s for s in self._human_seats(room) if s['account_id'] == target), None)
             _need(seat is not None, 'member_missing', 'Người chơi không còn trong phòng.')
-            if seat['camp'] == request['camp']:
-                return
-            slot = self._join_slot(room, request['camp'])
+            camp = request['camp']
+            slot = request.get('slot')
+            if slot is None:
+                if seat['camp'] == camp:
+                    return
+                slot = self._empty_slot(room, camp)
+            _need(slot in self._camp_slots(room, camp) and room['seats'][slot] is None,
+                  'seat_unavailable', 'Vị trí đã có người hoặc bị khóa. Hãy chọn ô trống khác.')
             room['seats'][seat['slot']] = None
             seat.update(slot=slot, camp=request['camp'])
             room['seats'][slot] = seat
@@ -1181,7 +1195,7 @@ class RoomHub:
         for key in ('clone_tanks', 'clone_tank_names', '_clone_resolved_selection_id'):
             room['config'].pop(key, None)
         room.update(phase='selecting', selection_deadline=self._clock() + seconds,
-                    selection_id=secrets.token_hex(12), start_claim=None,
+                    selection_id=secrets.token_hex(12), start_claim=None, match_messages=[], chat_times={},
                     locked=set(), runtime_ids=self._runtime_ids(room),
                     asset_state=self._new_asset_state())
         for seat in self._human_seats(room):
@@ -1224,7 +1238,8 @@ class RoomHub:
         with self._guard:
             self._peer(profile_id, generation)
             room = self._room_for(profile_id)
-            _need(room['phase'] == 'selecting' and not room['start_claim'], 'selection_locked', 'Phòng đã khóa chọn xe.')
+            _need(room['phase'] == 'selecting' and not room['start_claim']
+                  and self._clock() < room['selection_deadline'], 'selection_locked', 'Phòng đã khóa chọn xe.')
             if profile_id not in room['locked']:
                 room['locked'].add(profile_id)
                 next(s for s in self._human_seats(room) if s['account_id'] == profile_id)['ready'] = True
@@ -1432,6 +1447,44 @@ class RoomHub:
                     seat['grace_reported'] = True
                     self._broadcast(room, 'peer_grace_expired', account_id=seat['account_id'])
 
+    def _match_chat(self, profile, request):
+        room = self._room_for(profile)
+        now = self._clock()
+        _need(room['selection_id'] == request['match_id'] and
+              (room['phase'] == 'battle' or self._selection_done(room)),
+              'wrong_match', 'Kênh chat chưa mở hoặc trận đã kết thúc.')
+        times = room['chat_times']
+        _need(now - times.get(profile, -1) >= .6, 'rate_limit', 'Bạn gửi tin nhắn quá nhanh.')
+        times[profile] = now
+        seat = next(s for s in self._human_seats(room) if s['account_id'] == profile)
+        camp = seat['camp'] if request['channel'] == 'team' else 0
+        messages = room['match_messages']
+        messages.append(dict(camp=camp, name=seat['public']['name'], text=request['text'].strip()))
+        del messages[:-20]
+        for recipient in self._human_seats(room):
+            if not camp or recipient['camp'] == camp:
+                self._emit(recipient['account_id'], 'match_message', room_id=room['room_id'])
+
+    def _match_snapshot(self, room, profile, result):
+        state = self._asset_state(room)
+        seat = next(s for s in self._human_seats(room) if s['account_id'] == profile)
+        result['match'] = dict(id=room['selection_id'], progress=dict(state.get('progress', {})),
+                               messages=[m.copy() for m in room['match_messages']
+                                         if not m['camp'] or m['camp'] == seat['camp']][-8:])
+        if room['phase'] != 'selecting' or state['prepared'] or not room['locked']:
+            return
+        # Warm up only confirmed appearances. Never reuse this as the final readiness generation.
+        if room.get('warm_revision') != room['revision']:
+            from bangbang.services import asset_manifest
+            players = [a for a in self._battle_participants(room) if a['object_id'] in room['locked']]
+            try:
+                room['warmup'] = asset_manifest.RESOLVER.requirements(room['config'], players)
+            except (OSError, ValueError, KeyError, RuntimeError):
+                room['warmup'] = None
+            room['warm_revision'] = room['revision']
+        if room.get('warmup'):
+            result['warmup'] = deepcopy(room['warmup'])
+
     def _snapshot(self, peer, request_id='', action='status', ok=True, error=None):
         started = time.perf_counter()
         profile = peer['profile_id']
@@ -1454,6 +1507,8 @@ class RoomHub:
                       online=online, invites=invites, queue=queue, server_time_ms=int(self._wall() * 1000))
         if room is not None:
             state = room.get('asset_state') or {}
+            if room.get('selection_id') and room['phase'] in ('selecting', 'battle'):
+                self._match_snapshot(room, profile, result)
             requirements = state.get('requirements')
             if state.get('prepared') and requirements is not None:
                 payload = dict(requirements)
@@ -1513,6 +1568,17 @@ class RoomHub:
             try:
                 if action in ('status', 'subscribe', 'online'):
                     pass
+                elif action == 'match_chat':
+                    self._match_chat(profile_id, request)
+                elif action == 'asset_progress':
+                    room = self._room_for(profile_id)
+                    state = self._asset_state(room)
+                    _need(room['phase'] == 'selecting' and state.get('config') == request['config']
+                          and profile_id in state['required'], 'stale_asset_readiness', 'Lượt tải đã thay đổi.')
+                    progress = state.setdefault('progress', {})
+                    if request['percent'] > progress.get(profile_id, 0):
+                        progress[profile_id] = request['percent']
+                        self._broadcast(room, 'load_progress')
                 elif action == 'asset_hello':
                     self.asset_hello(profile_id, generation, request['protocol'])
                 elif action == 'battle_ready':

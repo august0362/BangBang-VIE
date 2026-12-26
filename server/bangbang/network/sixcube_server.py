@@ -1195,6 +1195,18 @@ def _client_handler(conn: socket.socket, addr) -> None:
                         continue  # The native choice screen has no room/team editing controls.
                     if not owns_world and mid not in (52, 54, 61):
                         raise ValueError('GATE must bind a valid account session first')
+                    selection = session_state.get('tank_selection')
+                    if selection and mid in (203, 204, 207, 210, 215, 322, 427, 614, normal_shop.REQUEST):
+                        shared = selection.get('shared_selection_id')
+                        if shared:
+                            remaining = multiplayer_gate.selection_seconds(shared) if multiplayer_gate else 0
+                        else:
+                            remaining = max(0, (selection_deadline or 0) - time.monotonic())
+                        selection['remaining'] = remaining
+                        # Keep shop receipt/status reconciliation available after the deadline.
+                        if remaining <= 0 and mid != normal_shop.REQUEST:
+                            send_actions([cosmetic_shop.tip(mid, 'Đã hết thời gian chọn. Đang tải trận.')])
+                            continue
                     if multiplayer_gate is not None and multiplayer_gate.handle(mid, payload):
                         continue
                     if mid == 0x003D:

@@ -14,3 +14,5 @@ node_modules/
 *.bak*
 *.before-*
 .index.before-*
+/Bang-Bang-Test-Tank*.html
+.pytest_cache/

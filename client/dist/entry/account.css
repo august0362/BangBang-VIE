@@ -1,17 +1,60 @@
-:root { color-scheme: dark; font: 16px system-ui, "Segoe UI", Arial, sans-serif; }
-body { margin: 0; background: #111925; color: #edf1f7; }
-main { box-sizing: border-box; width: min(100% - 28px, 650px); margin: 7vh auto; padding: 24px;
-  border: 1px solid #536581; border-radius: 9px; background: #202b3a; }
-a { color: #f5d790; }
-h1 { font-size: clamp(1.45rem, 4vw, 2rem); }
-h2 { font-size: 1.15rem; }
-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-label { display: grid; gap: 5px; margin: 12px 0; }
-input, button { font: inherit; padding: 8px 10px; border-radius: 5px; border: 1px solid #7788a1; }
-input { background: #131c28; color: inherit; }
-button { color: #f7e7be; background: #33435a; cursor: pointer; }
-button[aria-pressed="true"], button[type="submit"] { color: #1b1b19; background: #edcd7e; }
-button:disabled { opacity: .65; cursor: wait; }
-:focus-visible { outline: 2px solid #f5d790; outline-offset: 3px; }
-[hidden] { display: none !important; }
-#feedback[data-error="true"] { color: #ffb9ad; }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root { color-scheme: dark }
+body, h1, h2, p { margin: 0 }
+#m8-shell[data-screen="login"] .m8-content {
+  grid-template-columns: minmax(0, 1.35fr) minmax(360px, 426px);
+  gap: clamp(36px, 6vw, 90px);
+  padding-block: clamp(32px, 6vh, 76px);
+}
+.vie-entry-hero { position: relative }
+.vie-entry-wordmark { margin-inline:auto }
+.vie-entry-wordmark span { text-align: center }
+#nameplate {
+  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
+  top: 28%; max-width: 92%; pointer-events:none; text-align:center;
+}
+#preview-name {
+  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font: 800 17px/1.45 Tahoma, sans-serif; color:#ffd97b; text-shadow:0 2px 3px #001a36;
+  background:linear-gradient(90deg,transparent,#062341e6 18% 82%,transparent);
+  padding:4px 38px;
+}
+#preview-name::after {
+  content:""; display:block; height:5px; margin:4px auto 0; width:100px;
+  border-radius:2px; border:1px solid #06172d; background:linear-gradient(#7ffffc,#05adcb);
+}
+#tabs { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px;
+  background:#071629; border:1px solid #304863; border-radius:9px; margin-bottom:22px }
+#actions button { font-family:inherit; cursor:pointer }
+#actions nav button { border:0; background:transparent; font-size:14px; color:#c3d6ee }
+#tabs button { padding:10px 4px; border-radius:6px; font-weight:700; font-size:16px }
+#actions #tabs [aria-pressed="true"] {
+  color:white; background:linear-gradient(#20719b,#15527b); box-shadow:inset 0 1px 0 #47b6da,0 2px 6px #00132d;
+}
+#actions nav button:hover { color:white; background:#203956 }
+#action-title { font-size:22px; margin-bottom:20px }
+#account-form .m8-field { display:grid; gap:6px }
+#account-form input, #account-form .primary { width:100%; min-width:0 }
+#account-form input:focus { border-color:var(--entry-cyan); outline-offset:1px }
+#name-guide { font:400 13px/1.45 "Segoe UI",sans-serif; color:var(--entry-muted) }
+#helpers { display:flex; justify-content:center; gap:5px; flex-wrap:wrap }
+#actions #helpers button { padding:6px; color:var(--entry-cyan); border-radius:4px; margin-top:10px }
+#actions[data-mode="register"] #helpers { display:none }
+#feedback:empty, #account-status:empty { display:none }
+#feedback, #account-status { color:var(--entry-cyan); font-size:14px; overflow-wrap:anywhere }
+#feedback { margin-top:14px }
+#feedback[data-error="true"] { color:#ffb9ad }
+#account-status { margin:0 0 18px; padding-top:4px; color:var(--entry-amber); font-weight:600 }
+#game-link { float:right; text-decoration:none; color:var(--entry-cyan); font-weight:700; padding:4px }
+@media (max-width:800px) {
+  #m8-shell[data-screen="login"] .m8-content { grid-template-columns:minmax(0, 460px); gap:16px; padding:20px 15px }
+  .vie-entry-wordmark { font-size:clamp(34px,9.5vw,48px) }
+  .vie-entry-hero .vie-exhibit-stage { min-height:0; height:155px; aspect-ratio:auto; max-width:260px; margin:auto }
+  .vie-entry-hero .vie-exhibit-dock { display:none }
+  #nameplate { top:25% }
+  #preview-name { font-size:14px }
+}
+@media (max-height:690px) and (max-width:800px) {
+  .vie-entry-hero vie-tank-showcase, #nameplate { display:none }
+}

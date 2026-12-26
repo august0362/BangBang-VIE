@@ -1,7 +1,7 @@
 """Optimus base 819xxx: live rage, independent sword area and the rage-fed slash ultimate.
 
 Ultimate (slot 2, 819031) is a three-slash sequence paid only with rage:
-burst slash (true damage, Justice Knight form, 18-35% max-HP heal by enemy tanks hit)
+burst slash (true damage, Justice Knight form, 14-28% max-HP heal by enemy tanks hit)
 followed by two Justice Knight slashes whose heal scales with tanks hit.
 """
 import math
@@ -17,7 +17,7 @@ SLOTS={0:819010,1:819021,2:819031,10:819041}
 
 RAGE_MAX=200
 ULT_COST=25                 # Rage paid per ultimate slash.
-ULT_GAPS_MS=(400,400,1200)   # Wait after burst, left, right slash: a full chain then 1.2 s rest. Fixed, shown as the Space cooldown (not reduced by CDR).
+ULT_GAPS_MS=(500,500,1500)   # Wait after burst, left, right slash: a full chain then 1.5 s rest. Fixed, shown as the Space cooldown (not reduced by CDR).
 ULT_RESET_MS=7000           # Idle time after which the sequence restarts at the burst slash.
 ULT_RAGE_HOLD_MS=1500       # Rage does not decay for this long after each slash (the slash still costs ULT_COST).
 ULT_SEQUENCE=(819031,819012,819013)  # Burst slash, then the two Justice Knight slashes.
@@ -27,8 +27,8 @@ SLASH_POWER=D('.8')              # Follow-up slashes, physical.
 SKILL1_POWER=D('1.2')            # Skill 1 strip slash.
 SWORD_POWER=D('1.5')             # Skill 2 sword landing.
 DASH_POWER=D('1.4')              # Skill 1 dash to the sword (combo).
-BURST_HEAL=(D(0),D('.18'),D('.2225'),D('.265'),D('.3075'),D('.35'))  # 18% on one enemy tank, +4.25% each, 35% cap at 5+ (user-set 2026-12-10).
-SLASH_HEAL=(D(0),D('.10'),D('.1375'),D('.175'),D('.2125'),D('.25'))  # Indexed by enemy tanks hit, 5+ capped.
+BURST_HEAL=(D(0),D('.14'),D('.175'),D('.21'),D('.245'),D('.28'))  # 14% for one enemy tank, +3.5 points per additional tank, capped at five.
+SLASH_HEAL=(D(0),D('.08'),D('.11'),D('.14'),D('.17'),D('.20'))  # Indexed by enemy tanks hit, 5+ capped.
 MULTI_FALLOFF=D('.15')        # Each extra target hit (nearest first) takes 15% less damage...
 MULTI_FLOOR=D('.5')           # ...down to half damage.
 FORM_MS=8000
@@ -225,7 +225,7 @@ class OptimusActions(TankActions):
         if slot in (0,1) and start==dest or slot==2 and (self.mp<ULT_COST or self.ult_ready>now):return []
         if slot==10 and (not self._inside(dest) or math.dist(start,dest)>480):return []
         power=self.combat_stat('iAttack',now);packets=[]
-        self.cooldowns[slot]=now+(ULT_GAPS_MS[self.ult_stage_at(now)] if slot==2 else self.skill_cooldown({0:self.fire_interval(now),1:6000,10:8000}[slot], slot))
+        self.cooldowns[slot]=now+(ULT_GAPS_MS[self.ult_stage_at(now)] if slot==2 else self.skill_cooldown({0:self.fire_interval(now),1:7500,10:10000}[slot], slot))
         if slot==0:
             return self.shoot(819010,start,dest,now,power,school='physical',basic=True)+[self._cooldown(0)]
         elif slot==1:
