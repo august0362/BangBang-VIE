@@ -33,19 +33,19 @@
 
   <meta name="bb-runtime-build" content="vie-match-20261226-1">
 
-  <script type="importmap">{"imports":{"./bundles/garage-x3f738651f66.js":"./bundles/garage-x3f738651f66.js?v=garage-7","./bundles/visual_fixes-xfc1e17a3637.js":"./bundles/visual_fixes-xa463159c3ad.js?v=cast-19","./bundles/main-x58b23dec645.js":"./bundles/main-8dbfca2011e2.js?v=room-8","./bundles/ui_asset_registry-xaea911b380b.js":"./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-58","./bundles/battle-motion-3d4c32b92c35.js":"./bundles/battle-motion-2bd5b85ee3ee.js","./bundles/battle_view-x7892ef35bfb.js":"./bundles/battle_view-a83da8382125.js?v=hud-28"}}</script>
-  <script src="./entry/asset-readiness.js?v=5"></script>
+  <script type="importmap">{"imports":{"./entry/asset-preload.js?v=2":"./entry/asset-preload.js?v=palace-1","./bundles/garage-x3f738651f66.js":"./bundles/garage-x3f738651f66.js?v=garage-7","./bundles/visual_fixes-xfc1e17a3637.js":"./bundles/visual_fixes-xa463159c3ad.js?v=cast-21","./bundles/main-x58b23dec645.js":"./bundles/main-8dbfca2011e2.js?v=room-8","./bundles/ui_asset_registry-xaea911b380b.js":"./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-60","./bundles/battle-motion-3d4c32b92c35.js":"./bundles/battle-motion-2bd5b85ee3ee.js","./bundles/battle_view-x7892ef35bfb.js":"./bundles/battle_view-a83da8382125.js?v=hud-30"}}</script>
+  <script src="./entry/asset-readiness.js?v=6"></script>
   <script type="module" crossorigin src="./bundles/main-8dbfca2011e2.js?v=room-8"></script>
-  <link rel="modulepreload" crossorigin href="./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-58">
+  <link rel="modulepreload" crossorigin href="./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-60">
   <link rel="stylesheet" crossorigin href="./bundles/main-D5bKcn0c.css?v=buff-hud-1">
   <link rel="stylesheet" href="./bundles/prebattle-a09f0d4b23e8.css?v=match-2">
  <link rel="stylesheet" href="./bundles/battle_insights.css?v=kda-recap-1">
-  <link rel="preload" as="image" href="./entry/garage-stage.webp">
-  <link rel="stylesheet" href="./entry/login.css?v=4">
+  <script type="module" src="./entry/realm.js?v=1"></script>
+  <link rel="stylesheet" href="./entry/login.css?v=palace-1">
   <link rel="stylesheet" href="./entry/play-actions.css?v=2">
   <link rel="stylesheet" href="./entry/showcase.css?v=1">
   <link rel="stylesheet" href="./entry/offline.css?v=1">
-  <script type="module" src="./entry/login.js?v=3"></script>
+  <script type="module" src="./entry/login.js?v=palace-1"></script>
   <script type="module" src="./entry/play-actions.js?v=2"></script>
   <script type="module" src="./entry/account-entry.js?v=1"></script>
   <script type="module" src="./entry/server-status.js?v=3"></script>
@@ -53,10 +53,21 @@
 <body>
   <template id="vie-entry-hero">
     <section class="vie-entry-hero" aria-label="Bang Bang VIE">
-      <div class="vie-entry-wordmark" aria-hidden="true">Bang Bang<span>VIE</span></div>
       <vie-tank-showcase autoplay></vie-tank-showcase>
     </section>
   </template>
+  <main id="loading" class="vie-asset-loading" aria-label="Chuẩn bị vào game">
+    <vie-realm-mark>Bang Bang VIE</vie-realm-mark>
+    <section class="vie-departure">
+      <h1>Chuẩn bị vào game</h1>
+      <div class="vie-meter">
+        <progress max="100" value="0" aria-label="Tiến độ tải tài nguyên"></progress>
+        <output aria-live="off">0%</output>
+      </div>
+      <p role="status">Đang kết nối máy chủ…</p>
+      <a href="./" hidden>Tải lại</a>
+    </section>
+  </main>
   <div id="m8-shell"></div>
   <div class="shell">
     <header class="topbar">

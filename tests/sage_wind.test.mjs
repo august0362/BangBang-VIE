@@ -1,3 +1,4 @@
+import { artBytes, pictureSize } from "./art_file.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -19,11 +20,10 @@ test("Hiền Nhân registers the complete native skin and both HUD assets", () =
   const art = manifest.logicalResources.filter(name => name.startsWith("sage/"));
   assert.equal(art.length,17);
   for (const asset of [...art.map(key => catalog.assets[key]), hud.portraits[10944].asset]) {
-    const bytes = readFileSync(new URL(asset.url));
+    const bytes = artBytes(asset);
     assert.equal(createHash("sha256").update(bytes).digest("hex"),asset.sha256);
-    assert.equal(bytes.readUInt32BE(16),asset.width);
-    assert.equal(bytes.readUInt32BE(20),asset.height);
-    assert.equal(bytes[25],6); // RGBA
+    assert.equal(pictureSize(bytes)[0],asset.width);
+    assert.equal(pictureSize(bytes)[1],asset.height);
   }
   for (const part of [skin.body,skin.cannon]) assert.ok(manifest.imageUrls.includes(part.source.url));
 });
@@ -128,7 +128,7 @@ test("Only Hiền Nhân has cloth animation, with fixed pivots and no stand-alon
   const {cloth} = catalog.appearances[10944].body;
   const portrait = sagePortraitSequence();
   for (const seq of [cloth,portrait]) {
-    const image = readFileSync(new URL(seq.asset.url));
+    const image = artBytes(seq.asset);
     assert.equal(createHash("sha256").update(image).digest("hex"),seq.asset.sha256);
     assert.equal(seq.frames.length,32);
     for(const f of seq.frames) {
@@ -159,11 +159,10 @@ test("Ninja Hắc Ám loads native recolors and keeps native pivots and timeline
   let count=0;
   for (const name of manifest.logicalResources.filter(name=>name.startsWith("sage/ink_"))) {
     const asset=catalog.assets[name];
-    const bytes=readFileSync(new URL(asset.url));
+    const bytes=artBytes(asset);
     assert.equal(createHash("sha256").update(bytes).digest("hex"),asset.sha256);
-    assert.equal(bytes.readUInt32BE(16),asset.width);
-    assert.equal(bytes.readUInt32BE(20),asset.height);
-    assert.equal(bytes[25],6);
+    assert.equal(pictureSize(bytes)[0],asset.width);
+    assert.equal(pictureSize(bytes)[1],asset.height);
     count++;
   }
   assert.equal(count,15);

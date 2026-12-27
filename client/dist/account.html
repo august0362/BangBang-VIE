@@ -5,22 +5,23 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Tài khoản · Bang Bang VIE</title>
-  <link rel="stylesheet" href="entry/login.css?v=4">
+  <link rel="stylesheet" href="entry/login.css?v=palace-1">
   <link rel="stylesheet" href="entry/showcase.css?v=1">
-  <link rel="stylesheet" href="entry/account.css?v=names-2">
+  <link rel="stylesheet" href="entry/account.css?v=palace-1">
+  <script type="module" src="./entry/realm.js?v=1"></script>
   <script type="module" src="entry/showcase.js?v=1"></script>
-  <script type="module" src="entry/account.js?v=names-5"></script>
+  <script type="module" src="entry/account.js?v=palace-1"></script>
 </head>
 <body id="m8-shell" data-screen="login">
   <main class="m8-stage">
     <div class="m8-content">
       <section class="vie-entry-hero" aria-label="Bang Bang VIE">
-        <h1 class="vie-entry-wordmark">Bang Bang<span>VIE</span></h1>
         <vie-tank-showcase autoplay></vie-tank-showcase>
         <div id="nameplate" hidden aria-hidden="true"><span id="preview-name"></span></div>
       </section>
       <section id="actions" class="m8-login" aria-label="Tài khoản">
-        <a href="./" id="game-link" hidden>Vào game</a>
+        <h1><vie-realm-mark>Bang Bang VIE</vie-realm-mark></h1>
+        <a href="./#loading" id="game-link" hidden>Vào game</a>
         <p id="account-status" role="status"></p>
         <nav aria-label="Tài khoản" id="tabs">
           <button data-action="login">Đăng nhập</button>
@@ -38,7 +39,10 @@
           <label class="m8-field" data-field="email">Email<input name="email" type="email" autocomplete="email" maxlength="254"></label>
           <label class="m8-field" data-field="accessKey"><span id="access-key-label">Mã truy cập</span><input name="accessKey" type="password" autocomplete="off" spellcheck="false" maxlength="32"></label>
           <label class="m8-field" data-field="currentPassword">Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" maxlength="256"></label>
-          <label class="m8-field" data-field="password"><span id="password-label">Mật khẩu</span><input name="password" type="password" maxlength="128"></label>
+          <label class="m8-field" data-field="password"><span id="password-label">Mật khẩu</span><span class="vie-password"><input name="password" type="password" maxlength="128">
+            <button type="button" id="reveal" aria-label="Hiện mật khẩu" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>
+            </button></span></label>
           <button class="primary" type="submit" id="submit-action">Tiếp tục</button>
         </form>
         <p id="feedback" role="status" aria-live="polite"></p>

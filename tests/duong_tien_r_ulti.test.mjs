@@ -1,3 +1,4 @@
+import { artBytes, pictureSize } from "./art_file.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -15,6 +16,7 @@ import {
   erlangSlashScale,
   erlangUltScale,
 } from "../client/dist/bundles/duong_tien.js";
+import {zoroSkillFx} from "../client/dist/bundles/zoro.js";
 
 const root = new URL("../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
@@ -70,10 +72,10 @@ test("all 27 PNG assets match contract sizes, byte lengths and sha256", () => {
       const logical = `duongtien/${prefix}_${look}.png`;
       const asset = scene.assets[logical];
       assert.ok(asset, logical);
-      const bytes = read("client/dist/bb_icons/" + logical);
+      const bytes = artBytes(asset);
       assert.equal(bytes.length, asset.bytes, logical);
       assert.equal(createHash("sha256").update(bytes).digest("hex"), asset.sha256, logical);
-      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [w, h], logical);
+      assert.deepEqual(pictureSize(bytes), [w, h], logical);
     }
   }
 });
@@ -120,6 +122,16 @@ test("exhibits, plant skill, ring skill and 7s mark buff are wired properly", ()
   assert.equal(erlangSkillFx(scene.exhibits[689611], {externalId: 10672}).logical, "duongtien/raise_gold.png");
   assert.equal(erlangSkillFx(scene.exhibits[689612], {externalId: 10673}).logical, "duongtien/plant_red.png");
   assert.equal(erlangSkillFx(scene.exhibits[689411], {tankId: 10000055, bbCopySkins: {10000087: 10673}}).logical, "duongtien/ring_red.png");
+  // The battle asks Zoro first, then Dương Tiễn: Zoro must not answer for these effects.
+  for (const [exhibitId, name] of [[689611, "raise"], [689612, "plant"], [689411, "ring"]]) {
+    for (const [skin, look] of [[691, "base"], [10672, "gold"], [10673, "red"]]) {
+      const exhibit = scene.exhibits[exhibitId];
+      for (const caster of [{tankId: 10000087, externalId: skin}, {tankId: 10000055, bbCopySkins: {10000087: skin}}]) {
+        const fx = zoroSkillFx(exhibit, {targetId: 0}, caster) || erlangSkillFx(exhibit, caster);
+        assert.equal(fx.logical, `duongtien/${name}_${look}.png`);
+      }
+    }
+  }
   for (const [buffId, look] of [[361403, "base"], [495403, "gold"], [496403, "red"]]) {
     const buff = scene.buffs[buffId];
     assert.equal(buff.iPersistTime, 7000);
@@ -232,7 +244,7 @@ test("HUD Space button shows the right icon for every phase and skin", () => {
       skills: {1: {2: {slot: 2, skillId: 361611, count: -1, endTime: "0", nextChargeTime: "0"}}},
     };
     const space = hudButtons(state, scene, hud, 0, null, null)[2];
-    assert.ok(space.icon.url.includes(`duongtien/icon_plant_${look}.png`), `skin ${ext}`);
+    assert.ok(space.icon.url.includes(`duongtien/icon_plant_${look}.`), `skin ${ext}`);
     assert.equal(erlangLook(actor), look);
   }
   assert.equal(erlangPlantIcon(hud, {tankId: 10000055, bbCopySkins: {10000087: 10672}}, 361611).logical, "duongtien/icon_plant_gold.png");

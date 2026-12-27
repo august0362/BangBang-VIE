@@ -1,0 +1,62 @@
+{
+ "quality": 80,
+ "tanks": {
+  "10000055": {
+   "383": [
+    "blink_shock.png",
+    "icon_blink_shock.png",
+    "icon_shock.png",
+    "icon_storm.png",
+    "icon_stun.png",
+    "shock.png",
+    "storm.png",
+    "storm_10.png",
+    "storm_15.png",
+    "storm_20.png",
+    "stun.png"
+   ],
+   "384": [
+    "blink_shock_384.png",
+    "icon_blink_shock.png",
+    "icon_shock.png",
+    "icon_storm.png",
+    "icon_stun.png",
+    "shock_384.png",
+    "storm_10_384.png",
+    "storm_15_384.png",
+    "storm_20_384.png",
+    "storm_384.png",
+    "stun_384.png"
+   ],
+   "385": [
+    "blink_shock_385.png",
+    "icon_blink_shock.png",
+    "icon_shock.png",
+    "icon_storm.png",
+    "icon_stun.png",
+    "shock_385.png",
+    "storm_10_385.png",
+    "storm_15_385.png",
+    "storm_20_385.png",
+    "storm_385.png",
+    "stun_385.png"
+   ],
+   "10644": [
+    "blink_shock_10644_pink.png",
+    "icon_blink_shock_10644_pink.png",
+    "icon_shock_10644_pink.png",
+    "icon_storm_10644_pink.png",
+    "icon_stun_10644_pink.png",
+    "shock_10644_pink.png",
+    "storm_10644_pink.png",
+    "storm_10_10644_pink.png",
+    "storm_15_10644_pink.png",
+    "storm_20_10644_pink.png",
+    "stun_10644_pink.png"
+   ]
+  }
+ },
+ "later": [
+  "*"
+ ]
+}

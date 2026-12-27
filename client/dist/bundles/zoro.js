@@ -1,5 +1,6 @@
 // Zoro (tank 10000077): Kiem Y, 3-tier Space sword waves, Sat Kiem / Tam Kiem, E1+E2, frontal R guard.
-// Art assets are validated & hashed by docs/tanks/zoro_rework/hash_art.py. Rules live in zoro.py.
+// Art: art_src/zoro, packed by tools/art.py. Rules live in zoro.py.
+import {art, artOf} from "./art.js?v=1";
 export const TANK = 10000077;
 export const E1_SKILLS = new Set([351201, 467201, 468201]);
 export const E2_SKILL = 351211;
@@ -23,7 +24,7 @@ export const TAM_KIEM_RANGE = 650;
 export const KIEM_Y_MAX = 20;
 
 // Single table of frame geometry, playback rate, scale and anchor for every Zoro sprite.
-// Replacing any PNG only requires editing its entry here and running docs/tanks/zoro_rework/hash_art.py.
+// Replacing any PNG only requires editing its entry here and running tools/art.py.
 export const ART = Object.freeze({
   wave: Object.freeze({cols: 6, count: 6, w: 348, h: 414, fps: 24, scale: 1 / 1.6, anchor: Object.freeze([174, 207])}),
   // Upright half-moon blades (Tam Kiem: left, middle, right; E2: middle). They fly to the right in the sheet
@@ -45,73 +46,11 @@ export const ART = Object.freeze({
   icon_spacemax: Object.freeze({cols: 1, count: 1, w: 128, h: 128, fps: 1, scale: 1, anchor: Object.freeze([64, 64])}),
 });
 
-const files = {
-  blade_l_base: [1352, 920, 914297, "f7fdf9980def72f22cb601c77da69e7876b7e8d393d71a12adb7a4851629c1d5"],
-  blade_l_ghost: [1352, 920, 810990, "8663f3a756d9e1b387f9507c17f55475ac9f5b5825d75323e329e52416247942"],
-  blade_l_hawk: [1352, 920, 934196, "6a3d14dae4cb5d8b2a6a86925c9f83d410d7211d1602600357e8010e015e689e"],
-  blade_m_base: [1704, 812, 1068266, "e239daa63bd211c71960b313a512edb62360f4dfecb83da5e4fda720ffff40ec"],
-  blade_m_ghost: [1704, 812, 933499, "0de05320f0d84d8c49067520690a0176ebbb5ae0862382059fd73f24bab30ff2"],
-  blade_m_hawk: [1704, 812, 1084833, "ecfd36e2b77256e998f77787227068ce09289b8fd525817382564e2fa56ef4cd"],
-  blade_r_base: [1760, 748, 1136430, "bc36a87b0ebf6b06cf5ab1d757bd88526c8b727114bbbcfdc520c2c8304e154d"],
-  blade_r_ghost: [1760, 748, 999722, "23539cd8727712352f5e492e09c886e373239257c433abfffa614fd87f5ecf86"],
-  blade_r_hawk: [1760, 748, 1145120, "4db009a446d7196427049d34234559922ead19d76b476f048191a7b315f5a875"],
-  icon_e2_base: [128, 128, 29050, "d86e58c4064908cba46f8786cfc9d6bcd7c84dd15326b1051115ec704f3dd2f2"],
-  icon_e2_ghost: [128, 128, 30494, "015e7c9077a6284e52867e072ce115b0e03de1ac0a36e1ee3a69e0e96f74e0fa"],
-  icon_e2_hawk: [128, 128, 25343, "3b7bfde92c820500637bfe1d11621bc846a8c4d3e7330295fac6c6f60341dde7"],
-  icon_kiemy_base: [64, 64, 8002, "36051d34a056abd5a9ce8dadc852d6e30a9ea1dd8fb85e541c45ee78ccef4917"],
-  icon_kiemy_ghost: [64, 64, 8153, "7087e1889896f7fb6f67a0f757b8404ddc3b2cd26d49c7a083d0ca7779f365a3"],
-  icon_kiemy_hawk: [64, 64, 6829, "9db756c45c7862dbc3e621d64d78b59f85a1476095360e9e8b7fc2ecddb6057d"],
-  icon_satkiem_base: [64, 64, 8711, "5eeda0792a603d2f59de9d0323b387313241f7940b08328914d28a2331c0702c"],
-  icon_satkiem_ghost: [64, 64, 8817, "a52d0e65e67ad99b77765bfb7f57a2bc5263af1638ec4cffd4529bcefed07603"],
-  icon_satkiem_hawk: [64, 64, 9126, "bb2c7b210fe2a7d58dfa7045e670837ce904cd86951d3ee112333bfd477a4c0e"],
-  icon_space_base: [128, 128, 23557, "6478c72a282250665e30d1e5bf7990dc208c83761af72a5c45f10f48ba32519e"],
-  icon_space_ghost: [128, 128, 24506, "85ab008cb68e0850bf09b0b0c008eb51a5631ef91eebc9fbd58c59e8afcb24f9"],
-  icon_space_hawk: [128, 128, 26754, "a8e855094ba7df1acf98e22fbbffb25cf2d9df5dbb0b864bca4a621a70b68fea"],
-  icon_spacemax_base: [128, 128, 34586, "4d1ab29f655e5756daeba947e442a2a4ee42de02c84710059a71e5a03efda1c5"],
-  icon_spacemax_ghost: [128, 128, 30505, "7ab0fa7fe8ed4e20b5c8df7d3b80984e7d62945f8b9338b6d967ed7ebdfdc0f4"],
-  icon_spacemax_hawk: [128, 128, 33796, "10e2a67a2af2105b9641f555651454ebec6939170eb3af5cbce17e91568f7d6c"],
-  icon_tamkiem_base: [128, 128, 30423, "82501bba6414903d5bec9bb58baf1127ac3881cca153af9225d9c44b99fc13f9"],
-  icon_tamkiem_ghost: [128, 128, 31425, "e7a31d6c31873573418186a777400d68eef7c709ba9e2704d9ecdcb1d7bed1e9"],
-  icon_tamkiem_hawk: [128, 128, 26205, "f54ce6bdc715999cab38e7a0c4da766f905064ed7e803361d2d48e672d1b977c"],
-  impact_base: [964, 1208, 739941, "59e79614ed714a00939bd39c5cadaa9966591b2b4a27a44f1f255881f3ac0d21"],
-  impact_ghost: [964, 1208, 654830, "63b566512b7d5927991114f333aa3be46fe8a7e19ae76312179db6516b5cdc34"],
-  impact_hawk: [964, 1208, 741468, "a4122b612f95eaa7f27c3a1422bd0909d11221b0d8a7de563832ba1402efadd2"],
-  launch_base: [1116, 888, 411233, "7a4c8f9fedff54073bae2d160ef3136251b7bb12435c603ce0cc004eef5724b6"],
-  launch_ghost: [1116, 888, 365261, "deb88d44bfd330f6d1d3274533104c9b60d378c550e39677850db6c75e541037"],
-  launch_hawk: [1116, 888, 414149, "f559484953727cd6044ff5113fc663ac146ab91a6e26f3c3999a24aa5bd0801a"],
-  ready_base: [2560, 960, 1644987, "e8e7007c48b4d43c7282821897301d916e93288b1a34216876d8c097c87b87f1"],
-  ready_ghost: [2560, 960, 1799989, "5c554415fbeb370bb4cc61885869871e56580bf4aef69cd19a1b7ab55bc41acf"],
-  ready_hawk: [2560, 960, 1636009, "e4b9deb2b3526441bbc569c84e843776775fdd6c1dccf50fc1d978c64747f44b"],
-  scar_base: [1088, 758, 642036, "063ef4d22c85371b4d4e4fbee7bfb48c0ad1e3ad13ccfec9bc643c83cf6b1186"],
-  scar_ghost: [1088, 758, 585132, "ef307017c2830b574705e2e45cb526eae4a2f0b40e46c59ed0419c27cadd8e6d"],
-  scar_hawk: [1088, 758, 632429, "c6c8c01e2856b51a359cd17849559ca6d58fc97d06e7d21825612d1300882810"],
-  wave_base: [2088, 414, 783888, "157fcaad4830c949ef16ba5b710a47714b5b3ae96e9e7e29ce964c8a4df561f1"],
-  wave_ghost: [2088, 414, 770730, "416d93c93af6cc94bb4cdba2150c6255212fdaa0f49b9c0d94d1fc0799a75bca"],
-  wave_hawk: [2088, 414, 1053850, "134737e587388cb7d7a1d245f75b81ee3f0c167ca8537f6ff69c69a79bbbfcd0"],
-};
-
 const LOOKS = ["base", "ghost", "hawk"];
 const LOOKS_BY_SKIN = {593: "base", 594: "base", 595: "base", 10641: "ghost", 10642: "hawk"};
 const LOOK_PREFIXES = Object.keys(ART);
-// name: [bytes, sha256], also refreshed by hash_art.py.
-const sounds = {
-  "tamkiem_hit.mp3": [17756, "fb3c1b833d28cd11eeff1751c2ea7fef76f1c1b896aa5aba20d0beddd9facb7c"],
-  "tamkiem_launch.wav": [37484, "1b9c3cf374a50d15f4fcda1b80a73844b6b9d7ee5c1c91654ce1a51b91977ebc"],
-};
-
-function sound(name) {
-  const [bytes, sha256] = sounds[name];
-  const logical = "zoro/" + name;
-  const url = new URL("../bb_icons/" + logical + "?v=" + sha256.slice(0, 12), import.meta.url).href;
-  return {logical, url, bytes, sha256, exists: true, category: "original", status: "ready"};
-}
-
-function sprite(name) {
-  const [width, height, bytes, sha256] = files[name];
-  const logical = "zoro/" + name + ".png";
-  const url = new URL("../bb_icons/" + logical + "?v=" + sha256.slice(0, 12), import.meta.url).href;
-  return {logical, url, width, height, bytes, sha256, exists: true, category: "original", status: "ready", mode: "RGBA"};
-}
+const sound = name => art("zoro/" + name);
+const sprite = name => art("zoro/" + name + ".png");
 
 function sheet(name, look) {
   const spec = ART[name];
@@ -280,7 +219,11 @@ export function zoroFireScale(packet) {
   return {};
 }
 
+// Other tanks (Dương Tiễn) use bbSkinFx too: only answer for our own exhibits, or their skins lose their colour.
+const OWN_EXHIBITS = new Set([579321, 579322, 579211, 579212]);
+
 export function zoroSkillFx(exhibit, packet, caster) {
+  if (!OWN_EXHIBITS.has(Number(exhibit?.nBulletId))) return null;
   const look = zoroLook(caster);
   if (Number(packet?.targetId) > 0 && exhibit?.bbSkinHitFx) {
     return exhibit.bbSkinHitFx[look] ?? exhibit.bbSkinHitFx.base;
@@ -371,7 +314,6 @@ export function installZoroBattle(catalog) {
   const baseIcons = iconsFor("base");
   const ghostIcons = iconsFor("ghost");
   const hawkIcons = iconsFor("hawk");
-  const launchSound = sound("tamkiem_launch.wav");
   const hitSound = sound("tamkiem_hit.mp3");
 
   // Space wave projectile sprites (3 skins).
@@ -416,7 +358,7 @@ export function installZoroBattle(catalog) {
     bbSkinBullet: bladeFx,
     bbSkinFx: scarFx,
     lifecycle: {layer: "below-actors", keepFireEffect: true, keepExplodeEffect: false, needDirection: true, rotateBlow: false},
-    resources: {szBulletImage: bladeFx.base, szFireEffectSwf: scarFx.base, szFireSound: launchSound},
+    resources: {szBulletImage: bladeFx.base, szFireEffectSwf: scarFx.base},
   };
   catalog.exhibits[579322] = {
     nBulletId: 579322,
@@ -445,7 +387,7 @@ export function installZoroBattle(catalog) {
     bbSkinBullet: bladeFx,
     bbSkinFx: scarFx,
     lifecycle: {layer: "below-actors", keepFireEffect: true, keepExplodeEffect: false, needDirection: true, rotateBlow: false},
-    resources: {szBulletImage: bladeFx.base, szFireEffectSwf: scarFx.base, szFireSound: launchSound},
+    resources: {szBulletImage: bladeFx.base, szFireEffectSwf: scarFx.base},
   };
   catalog.exhibits[579212] = {
     nBulletId: 579212,
@@ -586,11 +528,8 @@ export function installZoroBattle(catalog) {
   }
 
   // Register every PNG globally, preload only each skin's own ones in its manifest.
-  for (const name of Object.keys(files)) {
-    const asset = sprite(name);
-    catalog.assets[asset.logical] = asset;
-  }
-  for (const clip of [launchSound, hitSound]) catalog.assets[clip.logical] = clip;
+  for (const asset of artOf("zoro")) catalog.assets[asset.logical] = asset;
+  catalog.assets[hitSound.logical] = hitSound;
   const tankManifests = catalog.dependencyManifests?.tanks?.[TANK];
   if (tankManifests) {
     for (const [ext, look] of Object.entries(LOOKS_BY_SKIN)) {
@@ -599,11 +538,10 @@ export function installZoroBattle(catalog) {
       for (const prefix of LOOK_PREFIXES) {
         addToManifest(catalog, manifest, sprite(prefix + "_" + look));
       }
-      for (const clip of [launchSound, hitSound]) {
-        if (manifest.logicalResources.includes(clip.logical)) continue;
-        manifest.logicalResources.push(clip.logical);
-        manifest.assetUrls?.push(clip.url);
-        manifest.audioUrls?.push(clip.url);
+      if (!manifest.logicalResources.includes(hitSound.logical)) {
+        manifest.logicalResources.push(hitSound.logical);
+        manifest.assetUrls?.push(hitSound.url);
+        manifest.audioUrls?.push(hitSound.url);
       }
     }
   }

@@ -64,7 +64,7 @@ CACHE_LEGACY = "public, max-age=300, must-revalidate"
 CACHE_LATEST = "public, max-age=60, must-revalidate"
 GZIP_LEVEL = 6
 ALLOWED_TYPES = {
-    "image/png", "image/jpeg", "image/webp", "audio/mpeg",
+    "image/png", "image/jpeg", "image/webp", "audio/mpeg", "audio/wav", "audio/ogg",
     "application/json", "application/octet-stream",
 }
 ALLOWED_ENCODINGS = {"identity", "gzip"}

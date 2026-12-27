@@ -1,60 +1,47 @@
-* { box-sizing: border-box }
-[hidden] { display: none !important }
-:root { color-scheme: dark }
-body, h1, h2, p { margin: 0 }
-#m8-shell[data-screen="login"] .m8-content {
-  grid-template-columns: minmax(0, 1.35fr) minmax(360px, 426px);
-  gap: clamp(36px, 6vw, 90px);
-  padding-block: clamp(32px, 6vh, 76px);
+* {box-sizing:border-box}
+[hidden] {display:none !important}
+body,h1,h2,p {margin:0}
+#tabs {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  border-bottom:1px solid #d7c9af;
+  margin-bottom:22px;
 }
-.vie-entry-hero { position: relative }
-.vie-entry-wordmark { margin-inline:auto }
-.vie-entry-wordmark span { text-align: center }
+#actions button {font-family:inherit;cursor:pointer}
+#actions nav button,#reveal {border:0;background:transparent;color:#586479}
+#actions #tabs button {position:relative;padding:9px 4px 13px;font:600 20px/1.3 var(--serif)}
+#actions #tabs [aria-pressed="true"] {color:var(--blue);box-shadow:0 2px var(--gold)}
+#tabs [aria-pressed="true"]::after {
+  content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;
+  background:var(--gold);border:1px solid var(--paper);transform:translateX(-50%) rotate(45deg);
+}
+#actions nav button:hover,#reveal:hover {color:#9e6314}
+#action-title {font:600 23px/1.3 var(--serif);margin:0 0 18px}
+.vie-password {display:block;position:relative}
+#account-form .vie-password input {padding-right:47px}
+#reveal {position:absolute;inset:0 0 0 auto;display:grid;place-items:center;width:46px}
+#reveal svg {width:22px}
+#reveal[aria-pressed="false"] .slash {display:none}
+#name-guide {font-size:13px;font-weight:400;color:#515e70}
 #nameplate {
-  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
-  top: 28%; max-width: 92%; pointer-events:none; text-align:center;
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  max-width:92%;pointer-events:none;
 }
 #preview-name {
-  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  font: 800 17px/1.45 Tahoma, sans-serif; color:#ffd97b; text-shadow:0 2px 3px #001a36;
-  background:linear-gradient(90deg,transparent,#062341e6 18% 82%,transparent);
-  padding:4px 38px;
+  display:block;padding:5px 24px;border:1px solid #d4b676;border-radius:12px 3px;
+  color:#fff4cf;background:#133858ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-weight:700;
 }
-#preview-name::after {
-  content:""; display:block; height:5px; margin:4px auto 0; width:100px;
-  border-radius:2px; border:1px solid #06172d; background:linear-gradient(#7ffffc,#05adcb);
-}
-#tabs { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px;
-  background:#071629; border:1px solid #304863; border-radius:9px; margin-bottom:22px }
-#actions button { font-family:inherit; cursor:pointer }
-#actions nav button { border:0; background:transparent; font-size:14px; color:#c3d6ee }
-#tabs button { padding:10px 4px; border-radius:6px; font-weight:700; font-size:16px }
-#actions #tabs [aria-pressed="true"] {
-  color:white; background:linear-gradient(#20719b,#15527b); box-shadow:inset 0 1px 0 #47b6da,0 2px 6px #00132d;
-}
-#actions nav button:hover { color:white; background:#203956 }
-#action-title { font-size:22px; margin-bottom:20px }
-#account-form .m8-field { display:grid; gap:6px }
-#account-form input, #account-form .primary { width:100%; min-width:0 }
-#account-form input:focus { border-color:var(--entry-cyan); outline-offset:1px }
-#name-guide { font:400 13px/1.45 "Segoe UI",sans-serif; color:var(--entry-muted) }
-#helpers { display:flex; justify-content:center; gap:5px; flex-wrap:wrap }
-#actions #helpers button { padding:6px; color:var(--entry-cyan); border-radius:4px; margin-top:10px }
-#actions[data-mode="register"] #helpers { display:none }
-#feedback:empty, #account-status:empty { display:none }
-#feedback, #account-status { color:var(--entry-cyan); font-size:14px; overflow-wrap:anywhere }
-#feedback { margin-top:14px }
-#feedback[data-error="true"] { color:#ffb9ad }
-#account-status { margin:0 0 18px; padding-top:4px; color:var(--entry-amber); font-weight:600 }
-#game-link { float:right; text-decoration:none; color:var(--entry-cyan); font-weight:700; padding:4px }
-@media (max-width:800px) {
-  #m8-shell[data-screen="login"] .m8-content { grid-template-columns:minmax(0, 460px); gap:16px; padding:20px 15px }
-  .vie-entry-wordmark { font-size:clamp(34px,9.5vw,48px) }
-  .vie-entry-hero .vie-exhibit-stage { min-height:0; height:155px; aspect-ratio:auto; max-width:260px; margin:auto }
-  .vie-entry-hero .vie-exhibit-dock { display:none }
-  #nameplate { top:25% }
-  #preview-name { font-size:14px }
-}
-@media (max-height:690px) and (max-width:800px) {
-  .vie-entry-hero vie-tank-showcase, #nameplate { display:none }
+#helpers {display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#actions #helpers button {padding:8px 4px 3px;color:#395373;font-size:14px;margin-top:11px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#c6aa77}
+#actions #helpers button:hover {text-decoration-color:currentColor}
+#actions[data-mode="register"] #helpers,#feedback:empty,#account-status:empty {display:none}
+#feedback,#account-status {color:var(--blue);font-size:14px;overflow-wrap:anywhere}
+#feedback {margin-top:14px}
+#feedback[data-error="true"] {color:#9a2429}
+#account-status {margin:0 0 18px;padding-top:4px;font-weight:600}
+#game-link {float:right;color:#785116;font-weight:700;padding:3px 0 3px 10px}
+@media(max-width:760px) {
+  #actions #tabs button {font-size:18px}
+  #m8-shell[data-screen="login"] .m8-login h1 {margin-bottom:12px}
 }

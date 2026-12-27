@@ -23,7 +23,7 @@ function syncEntry() {
   // The existing client builds the two lobby art layers before the login form.
   while (form.previousElementSibling) form.previousElementSibling.remove();
   form.before(hero.content.cloneNode(true));
-  form.querySelector('h1').textContent = 'Vào sảnh';
+  form.querySelector('h1').replaceChildren(document.createElement('vie-realm-mark'));
   for (const message of [status, error]) {
     if (message) form.append(message);
   }
@@ -31,3 +31,13 @@ function syncEntry() {
 
 new MutationObserver(syncEntry).observe(shell, { attributes: true, attributeFilter: ['data-screen'] });
 syncEntry();
+
+// A failed session check must never leave the initial navigation on a frozen 0%.
+if (location.hash === '#loading') {
+  setTimeout(() => {
+    if (location.hash === '#loading' && !shell.dataset.assetLoading) {
+      document.getElementById("loading").hidden = true;
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  }, 15000);
+}

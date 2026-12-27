@@ -1,0 +1,26 @@
+{
+ "tanks": {
+  "10000077": {
+   "593": [
+    "*_base.png",
+    "tamkiem_*"
+   ],
+   "594": [
+    "*_base.png",
+    "tamkiem_*"
+   ],
+   "595": [
+    "*_base.png",
+    "tamkiem_*"
+   ],
+   "10641": [
+    "*_ghost.png",
+    "tamkiem_*"
+   ],
+   "10642": [
+    "*_hawk.png",
+    "tamkiem_*"
+   ]
+  }
+ }
+}

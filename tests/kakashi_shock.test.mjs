@@ -1,3 +1,4 @@
+import { artBytes, pictureSize } from "./art_file.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -83,10 +84,9 @@ test("each look preloads exactly its own art, and every file matches its record"
       ...["icon_shock","icon_blink_shock","icon_storm","icon_stun"].map(n => n+icons)].map(n => "kakashi/"+n+".png");
     assert.deepEqual([...art].sort(),names.sort());
     for (const asset of art.map(key => catalog.assets[key])) {
-      const url = new URL(asset.url); url.search = "";
-      const bytes = readFileSync(url);
+      const bytes = artBytes(asset);
       assert.equal(createHash("sha256").update(bytes).digest("hex"),asset.sha256);
-      assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[asset.width,asset.height]);
+      assert.deepEqual(pictureSize(bytes),[asset.width,asset.height]);
       assert.ok(manifest.imageUrls.includes(asset.url));
     }
   }

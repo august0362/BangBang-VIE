@@ -29,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import art  # noqa: E402
 import deploy_assets_r2 as r2  # noqa: E402
 import sync_assets as sync  # noqa: E402
 from r2_client import R2Runner  # noqa: E402
@@ -44,6 +45,9 @@ KEPT_ON_SERVER = (
     "server/admin_buff_launcher.py", "server/bangbang/network/admin_control_server.py",
     "server/bangbang/network/admin_ssh.py", "server/bangbang/application/admin_buff_launcher.py",
     "client/admin/", "tools/remote_admin.py")
+TESTED = ROOT / "runtime" / "deploy-tested.json"
+TESTED_SECONDS = 2 * 3600
+STARTED = time.time()
 SHIPPED = ("server", "client", "tools", "tests", "deployment", "config")
 SECRET_NAME = re.compile(r"(^|/)(\.env.*|.*\.(key|pem|pfx|env)|id_rsa.*|credentials.*)$", re.I)
 
@@ -53,7 +57,7 @@ class Stop(Exception):
 
 
 def step(text: str) -> None:
-    print(f"\n== {text}", flush=True)
+    print(f"\n== {text}  [{int(time.time() - STARTED)}s]", flush=True)
 
 
 def run(cmd: list[str], *, check: bool = True, data: bytes | None = None, cwd: Path = ROOT) -> str:
@@ -197,7 +201,48 @@ def run_tests() -> None:
         if state == "skip":
             print(f"  bỏ qua {name}: {text}")
     if failed:
+        print("Bộ test hỏng: " + ", ".join(r[0] for r in failed))
         raise Stop("Test hỏng, chưa đưa gì lên:\n" + "\n".join(f"--- {n}\n{t}" for n, _, t in failed))
+
+
+def code_state() -> dict[str, str]:
+    """Dấu vết của mọi file code chưa commit, để biết code có đổi giữa chừng không."""
+    names = {*git("diff", "--name-only", "--no-renames", "HEAD").splitlines(),
+             *git("ls-files", "--others", "--exclude-standard").splitlines()}
+    state = {"HEAD": git("rev-parse", "HEAD")}
+    for name in sorted(names):
+        path = ROOT / name
+        state[name] = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "đã xoá"
+    return state
+
+
+def ensure_unchanged(before: dict[str, str], progress: str) -> None:
+    now = code_state()
+    moved = sorted(n for n in {*before, *now} if before.get(n) != now.get(n))
+    if moved:
+        raise Stop("Code bị sửa trong lúc đang deploy (có cửa sổ khác đang làm trong thư mục này?). " + progress
+                   + "Chờ bên đó xong rồi deploy lại.\n  " + "\n  ".join(moved[:20]))
+
+
+def ensure_assets_unchanged(before: dict[str, str]) -> None:
+    now = sync.local_hashes()
+    moved = sorted(n for n in {*before, *now} if before.get(n) != now.get(n))
+    if moved:
+        raise Stop("File trong assets/ bị sửa trong lúc đang deploy (có cửa sổ khác đang làm trong thư mục này?). "
+                   "Chưa đưa gì lên. Chờ bên đó xong rồi deploy lại.\n  " + "\n  ".join(moved[:20]))
+
+
+def recently_tested(key: str) -> bool:
+    try:
+        saved = json.loads(TESTED.read_text("utf-8"))
+        return saved["key"] == key and 0 <= time.time() - saved["at"] < TESTED_SECONDS
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def remember_tested(key: str) -> None:
+    TESTED.parent.mkdir(parents=True, exist_ok=True)
+    TESTED.write_text(json.dumps({"key": key, "at": time.time()}), encoding="utf-8")
 
 
 def build_manifest(out: Path) -> str:
@@ -237,6 +282,7 @@ class Plan:
             raise Stop("GitHub có bản mới hơn máy này. Cần git pull trước.")
         self.dirty = git("status", "--porcelain", "--untracked-files=all").splitlines()
         self.message = args.message or ""
+        self.state = code_state()
         for line in self.dirty:
             print("  " + line)
             path = line[3:].split(" -> ")[-1].strip('"')
@@ -255,9 +301,16 @@ class Plan:
             check_drift(self.deployed)
 
         step("Kiểm tra asset")
+        problems = art.check()
+        if problems:
+            raise Stop("Ảnh tự làm chưa sẵn sàng, chạy: python tools/art.py\n" + "\n".join("  - " + p for p in problems[:20]))
         self.assets = sync.compare()
         with tempfile.TemporaryDirectory() as tmp:
             self.version = build_manifest(Path(tmp))
+            try:  # soát trước mọi điều kiện của CDN, để không dừng giữa lúc đẩy
+                r2.load_inventory(Path(tmp))
+            except r2.DeliveryError as exc:
+                raise Stop(f"CDN sẽ không nhận danh mục asset này: {exc}") from exc
         contract = json.loads(fetch(f"{PUBLIC}/api/assets/contract.json"))
         self.base = (contract.get("base") or "").rstrip("/")
         self.index = contract.get("manifest") != self.version
@@ -314,6 +367,7 @@ def push_index(version: str) -> None:
 
 def push_code(plan: Plan) -> None:
     step("Đẩy code lên GitHub")
+    ensure_unchanged(plan.state, "Asset đã lên CDN và server, code game chưa đổi. ")
     if plan.dirty:
         git("add", "-A")
         run(["git", "commit", "-q", "-F", "-"], data=plan.message.encode())
@@ -393,7 +447,20 @@ def main() -> int:
             if args.skip_tests:
                 print("Bỏ qua test theo yêu cầu.")
             else:
-                run_tests()
+                key = hashlib.sha256(json.dumps([plan.state, plan.assets["local"], sys.version], sort_keys=True).encode()).hexdigest()
+                if recently_tested(key):
+                    print("Test đã đạt với đúng bản này trong 2 giờ qua, không chạy lại.")
+                else:
+                    build_manifest(MANIFEST)  # test đọc danh mục này; bản cũ còn ghi tên ảnh đã xoá
+                    try:
+                        run_tests()
+                    except Stop:  # test hỏng vì file bị sửa giữa chừng thì báo đúng lý do đó
+                        ensure_unchanged(plan.state, "Chưa đưa gì lên. ")
+                        ensure_assets_unchanged(plan.assets["local"])
+                        raise
+                    ensure_unchanged(plan.state, "Chưa đưa gì lên. ")
+                    ensure_assets_unchanged(plan.assets["local"])
+                    remember_tested(key)
 
         step("Sẽ làm")
         if plan.cdn:
@@ -416,6 +483,8 @@ def main() -> int:
             print("Đã huỷ, chưa đưa gì lên.")
             return 0
 
+        ensure_unchanged(plan.state, "Chưa đưa gì lên. ")
+        ensure_assets_unchanged(plan.assets["local"])
         since = int(time.time())
         if plan.cdn or plan.index:
             build_manifest(MANIFEST)
@@ -431,7 +500,7 @@ def main() -> int:
         if git("rev-parse", "HEAD") == plan.deployed:
             restart_game()
         verify(plan, [f for f in changed if f.startswith("client/dist/bundles/") and (ROOT / f).is_file()][:40], since)
-        print("\nDEPLOY XONG. Người chơi tải lại trang là có bản mới.")
+        print(f"\nDEPLOY XONG sau {int(time.time() - STARTED)} giây. Người chơi tải lại trang là có bản mới.")
         return 0
     except Stop as exc:
         print(f"\nDỪNG: {exc}", file=sys.stderr)

@@ -9,6 +9,7 @@ Sources of truth are the precomputed HTML5 catalogs and tank manifests:
 * ``assets/html5/m810_modes_catalog.json``     (battle maps / modes)
 * ``assets/html5/m81314_assets_catalog.json``  (PvE map presentation)
 * ``assets/tanks/*/manifest.json``             (default appearance + skins)
+* ``assets/html5/custom_art_catalog.json``     (custom effects/icons, from tools/art.py)
 
 Output (default ``runtime/asset-manifest``):
 
@@ -33,6 +34,9 @@ import json
 import os
 from pathlib import Path
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hash_cache import HashCache  # noqa: E402
 
 SCHEMA = "bb-asset-index/v1"
 MANIFEST_SCHEMA = "bb-asset-manifest/v1"
@@ -102,6 +106,7 @@ class AssetIndexBuilder:
         self.assets_dir = root / "assets"
         self.html5_dir = self.assets_dir / "html5"
         self.verify_hashes = verify_hashes
+        self.hashes = HashCache(root)
         self.assets: dict[str, dict] = {}
         self.missing_required: list[dict] = []
         self.missing_optional: list[dict] = []
@@ -191,12 +196,12 @@ class AssetIndexBuilder:
             declared = self._declared.get(url) or {}
             sha = declared.get("sha256")
             if self.verify_hashes and sha:
-                actual = _sha256_file(disk)
+                actual = self.hashes.sha256(disk)
                 if actual != sha:
                     self.missing_required.append({"url": url, "origin": origin, "reason": "sha256_mismatch"})
                     continue
             if not sha:
-                sha = _sha256_file(disk)
+                sha = self.hashes.sha256(disk)
             asset_id = sha[:16]
             suffix = 17
             while asset_id in self.assets and self.assets[asset_id]["sha256"] != sha:
@@ -322,6 +327,15 @@ class AssetIndexBuilder:
             if isinstance(tank_id, int) and ext is not None and isinstance(dep, dict):
                 entry = tanks.setdefault(str(tank_id), {"base": {}, "skins": {}})
                 entry["skins"][str(ext)] = self._entry_ids(dep, merged_runtime)
+
+        # Custom effects and icons (art_src/ -> tools/art.py). "tanks" lists what one skin needs.
+        for tank_id, skins in ((catalogs.get("custom_art_catalog.json") or {}).get("tanks") or {}).items():
+            entry = tanks.get(str(tank_id))
+            for ext, logicals in (skins.items() if entry else ()):
+                kind = "base" if str(ext) in entry["base"] else "skins"
+                # A skin made by the client alone wears its own art on top of the tank's first look.
+                own = entry[kind].get(str(ext)) or next(iter(entry["base"].values()), [])
+                entry[kind][str(ext)] = _uniq(list(own) + self._logical_ids(logicals, origin="custom-art"))
 
         # Default appearance + declared skins from tank manifests.
         for tank_id, manifest in tank_manifests.items():
@@ -985,6 +999,7 @@ def main(argv=None) -> int:
     out = Path(args.out).resolve() if args.out else root / "runtime" / "asset-manifest"
     builder = AssetIndexBuilder(root, verify_hashes=args.verify_hashes)
     result = builder.build()
+    builder.hashes.save()
     report = result["report"]
     if report["missing_required"]:
         print(json.dumps({"ok": False, "errors": report["missing_required"][:40],

@@ -108,6 +108,19 @@
     return 'bb-' + tag + '-' + Date.now().toString(36) + '-' + nextId.toString(36);
   }
 
+  // Path of every battle file this page has fully downloaded -> the URL it came from. The scene
+  // loader asks here first, so a file fetched from the CDN is not fetched again from the server.
+  var ready = Object.create(null);
+  window.__bbAssetReady = function (url) {
+    try {
+      var parsed = new URL(url, location.href);
+      var prefix = deploymentPrefix();
+      var path = parsed.pathname;
+      if (prefix && path.indexOf(prefix + '/') === 0) path = path.slice(prefix.length);
+      return ready[path + parsed.search] || '';
+    } catch (_) { return ''; }
+  };
+
   function loadOne(assets, record, signal) {
     var url = assetURL(assets, record.u);
     // B3/R-CLIENT-004: address battle assets by content identity. The M6
@@ -125,7 +138,10 @@
       }).then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status + ' ' + target);
         return response.arrayBuffer();
-      }).then(function () { return target; });
+      }).then(function () {
+        ready[url.slice(url.indexOf(record.u))] = target;
+        return target;
+      });
     }
     var cdn = !!(assets && assets.base);
     if (!cdn) return get(url, false);
@@ -149,6 +165,10 @@
     return ids;
   }
 
+  // Custom effects (tools/art.py) are nice to have: fetched last while the player waits in the
+  // room, never part of the ACK. The scene picks up the ones that are missing after it starts.
+  function isEffect(record) { return record.u.indexOf('/html5/assets/custom/') === 0; }
+
   // A lock is speculative. Only the final, generation-bound list may send an ACK.
   function warmLocked(socket, assets) {
     var key = assets.manifest + ':' + assets.config;
@@ -163,14 +183,12 @@
         if (!response.ok) throw new Error('manifest HTTP ' + response.status);
         return response.json();
       }).then(async function (manifest) {
-        var ids = mergeRequired(assets), next = 0;
+        var records = mergeRequired(assets).map(function (id) { return manifest.assets[id]; }).filter(Boolean), next = 0;
+        records = records.filter(function (r) { return !isEffect(r); }).concat(records.filter(isEffect));
         async function worker() {
-          while (!signal.aborted && next < ids.length) {
-            var record = manifest.assets[ids[next++]];
-            if (record) await loadOne(assets, record, signal).catch(function () {});
-          }
+          while (!signal.aborted && next < records.length) await loadOne(assets, records[next++], signal).catch(function () {});
         }
-        await Promise.all(Array.from({length:Math.min(ids.length,4)},worker));
+        await Promise.all(Array.from({length:Math.min(records.length,4)},worker));
       }).catch(function (err) {
         if (!signal.aborted) { socket.__warmKey = ''; note('warm_error', String(err)); }
       });
@@ -210,8 +228,10 @@
         var records = mergeRequired(assets).map(function (id) {
           return (manifest.assets || {})[id];
         }).filter(Boolean);
-        info.records = records.length;
         info.failed = info.required - records.length;
+        records = records.filter(function (record) { return !isEffect(record); });
+        info.records = records.length;
+        info.required = info.records + info.failed;
         var lastReport = -Infinity;
         function report() {
           if (controller.signal.aborted || socket.__bbReadinessActive !== info) return;

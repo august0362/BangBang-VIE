@@ -1,7 +1,7 @@
-import {drawCloneHits,sageProjectile,sageVortex,sageSequence} from "./sage_wind.js?v=10";
-import {drawTomoe,kakashiStun} from "./kakashi_shock.js?v=16";
-import {erlangEyeScale} from "./duong_tien.js?v=3";
-import {TAM_KIEM_BUFF,drawZoroBlade,drawZoroReady,zoroBladeLayer,zoroBulletFx,zoroProjectileScale} from "./zoro.js?v=1";
+import {drawCloneHits,sageProjectile,sageVortex,sageSequence} from "./sage_wind.js?v=11";
+import {drawTomoe,kakashiStun} from "./kakashi_shock.js?v=17";
+import {erlangEyeScale} from "./duong_tien.js?v=4";
+import {TAM_KIEM_BUFF,drawZoroBlade,drawZoroReady,zoroBladeLayer,zoroBulletFx,zoroProjectileScale} from "./zoro.js?v=3";
 import {BattleInsights} from "./battle_insights.js?v=kda-recap-1";
 import {
   ZHAOYUN_GUARD_BUFF, ZHAOYUN_GUARD_DURATION_MS, zhaoYunGuardAtlases,

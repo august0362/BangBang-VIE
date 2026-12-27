@@ -1,20 +1,11 @@
 // Skin 10673 "Ma Vương" of Dương Tiễn: E hurls its demon spear instead of the dog.
 // Art source: docs/tanks/mavuong_ma_thuong/build_spear.py (only the skin's own game art). Rules stay in erlang.py.
+import {art} from "./art.js?v=1";
 const SKIN = 10673, TANK = 10000087;
 const SEND = 496201, FLIGHT = 496501, JUMP = 496801, EXHIBIT = 68231;
-const files = {
-  icon_spear: [100, 100, 23264, "706c10e911d1fd07714a7fcedc8112548014a51e5a1ec570167d3891990edde8"],
-  spear: [1024, 262, 295420, "aea4467c77596cbe885607dab09e283ffe3b8b7d8edce7c5739269bd3b4bcc2f"],
-};
-function sprite(name) {
-  const [width, height, bytes, sha256] = files[name];
-  const logical = "mavuong/" + name + ".png";
-  const url = new URL("../bb_icons/" + logical + "?v=" + sha256.slice(0, 12), import.meta.url).href;
-  return {logical, url, width, height, bytes, sha256, exists: true, category: "original", status: "ready", mode: "RGBA"};
-}
+const sprite = name => art("mavuong/" + name + ".png");
 const spear = sprite("spear");
 // 8 cells of 128x262; the spear's middle sits 39 px above the middle of its cell.
-// Frames are spelled out: the game only slices bullet images whose URL ends in ".png", not "?v=".
 const flying = {...spear, derived: {asset: spear, frames: Array.from({length: 8}, (_, i) => ({sourceFrame: i + 1, w: 128, h: 262,
   sx: i * 128, sy: 0, drawWidth: 128, drawHeight: 262, offsetX: -64, offsetY: -92})), timing: {nominalTickMs: 1000 / 24, ticksPerFrame: 1}}};
 // The second press keeps its original icon.

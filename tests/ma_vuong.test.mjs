@@ -1,3 +1,4 @@
+import { artBytes, pictureSize } from "./art_file.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -58,10 +59,10 @@ test("every picture matches its size and hash and is loaded with the skin", () =
   const manifest = scene.dependencyManifests.tanks[10000087].skins[10673];
   for (const name of ["spear", "icon_spear"]) {
     const asset = scene.assets["mavuong/" + name + ".png"];
-    const bytes = read("client/dist/bb_icons/" + asset.logical);
+    const bytes = artBytes(asset);
     assert.equal(bytes.length, asset.bytes);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), asset.sha256);
-    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [asset.width, asset.height]);
+    assert.deepEqual(pictureSize(bytes), [asset.width, asset.height]);
     assert.ok(manifest.logicalResources.includes(asset.logical));
   }
   assert.deepEqual(scene.dependencyManifests.runtime.skill[496501].logicalResources, ["mavuong/spear.png"]);
