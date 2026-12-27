@@ -52,22 +52,29 @@ function portraitImages(assets, tank) {
 }
 
 export async function loadEntryAssets(ui, getTank, warmBattleCatalog = () => {}) {
-  const panel = document.createElement('section');
-  panel.className = 'vie-asset-loading';
-  panel.setAttribute('aria-label', 'Chuẩn bị vào game');
-  const heading = document.createElement('h1');
-  heading.textContent = 'Chuẩn bị vào game';
-  const message = document.createElement('p');
-  message.setAttribute('role', 'status');
-  message.textContent = 'Đang đọc danh mục tài nguyên…';
-  const progress = document.createElement('progress');
-  progress.setAttribute('aria-label', 'Tiến độ tải tài nguyên');
-  const count = document.createElement('span');
-  count.className = 'vie-asset-loading-count';
-  count.setAttribute('aria-hidden', 'true');
-  panel.append(heading, message, progress, count);
-  ui.loginBox.append(panel);
+  const panel = document.getElementById('loading');
+  const message = panel.querySelector('[role="status"]');
+  const progress = panel.querySelector('progress');
+  const count = panel.querySelector('output');
+  const retry = panel.querySelector('a');
+  const setPercent = percent => {
+    progress.value = percent;
+    count.textContent = percent + '%';
+  };
+  panel.hidden = false;
+  panel.classList.add('is-active');
+  if (location.hash === '#loading') history.replaceState(history.state, '', location.pathname + location.search);
   ui.host.dataset.assetLoading = 'true';
+  ui.host.inert = true;
+  retry.hidden = true;
+  setPercent(0);
+  message.textContent = 'Đang đọc danh mục tài nguyên…';
+  const close = () => {
+    panel.hidden = true;
+    panel.classList.remove('is-active');
+    delete ui.host.dataset.assetLoading;
+    ui.host.inert = false;
+  };
 
   try {
     await withTimeout(ui.assets.load(), 30000, 'Không tải được danh mục tài nguyên.');
@@ -88,11 +95,10 @@ export async function loadEntryAssets(ui, getTank, warmBattleCatalog = () => {})
     }));
     if (essentials.has(undefined)) throw new Error('Thiếu ảnh nền hoặc ảnh màn vào trận.');
 
-    message.textContent = 'Đang tải ảnh sảnh, tank và màn vào trận…';
-    progress.max = images.size;
-    progress.value = 0;
-    const showCount = () => { count.textContent = `${progress.value} / ${progress.max} ảnh`; };
-    showCount();
+    // Milestones: web session and catalog, decoded entry images, then the live lobby.
+    message.textContent = 'Đang tải hình ảnh sảnh và xe tăng…';
+    setPercent(10);
+    let completed = 0;
     const downloads = Array.from(images, async ([url, image]) => {
       let decoded = null;
       try {
@@ -104,8 +110,7 @@ export async function loadEntryAssets(ui, getTank, warmBattleCatalog = () => {})
       } catch {
         decoded = null;
       }
-      progress.value += 1;
-      showCount();
+      setPercent(10 + Math.floor(85 * ++completed / images.size));
       return { url, decoded, essential: essentials.has(url) };
     });
     warmBattleCatalog();
@@ -121,9 +126,28 @@ export async function loadEntryAssets(ui, getTank, warmBattleCatalog = () => {})
       throw new Error('Không tải được ảnh chính của game. Hãy tải lại.');
     }
     ui.host.dataset.assetFailures = '0';
-  } finally {
-    panel.remove();
-    delete ui.host.dataset.assetLoading;
+    message.textContent = 'Đang kết nối sảnh…';
+    // loadMenu must resolve before the game can leave its login screen.
+    const finish = () => {
+      if (['error', 'disconnected'].includes(ui.state?.phase)) {
+        clearInterval(watch);
+        close();
+      } else if (ui.loaded && ui.state?.phase === 'ready') {
+        clearInterval(watch);
+        setPercent(100);
+        message.textContent = 'Sẵn sàng vào game';
+        setTimeout(close, 320);
+      } else if (performance.now() - started > 15000) {
+        clearInterval(watch);
+        close();
+      }
+    };
+    const started = performance.now();
+    const watch = setInterval(finish, 80);
+  } catch (error) {
+    message.textContent = error.message || 'Không thể tải tài nguyên.';
+    retry.hidden = false;
+    throw error;
   }
 }
 

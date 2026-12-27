@@ -45,7 +45,16 @@ function previewName() {
 }
 nickname.addEventListener('input', previewName);
 
+const reveal = document.getElementById('reveal');
+function revealPassword(visible) {
+  form.elements.password.type = visible ? 'text' : 'password';
+  reveal.setAttribute('aria-pressed', String(visible));
+  reveal.setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+}
+reveal.addEventListener('click', () => revealPassword(form.elements.password.type === 'password'));
+
 function choose(mode) {
+  revealPassword(false);
   action = mode;
   form.reset();
   nav.dataset.mode = mode;
@@ -67,7 +76,7 @@ function choose(mode) {
   }
   const password = form.elements.password;
   password.placeholder = mode === 'login' ? 'Nhập mật khẩu' : 'Ít nhất 12 ký tự';
-  form.elements.username.placeholder = mode === 'register' ? 'Tên đăng nhập riêng, 3–32 ký tự' : 'Tên dùng để đăng nhập';
+  form.elements.username.placeholder = mode === 'register' ? 'Tên đăng nhập riêng, 3–32 ký tự' : 'Nhập tên tài khoản';
   form.elements.username.minLength = mode === 'register' ? 3 : 0;
   password.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   password.minLength = mode === 'login' ? 0 : 12;
@@ -116,7 +125,7 @@ form.addEventListener('submit', async event => {
     const path = ['login', 'logout'].includes(submitted) ? submitted : `auth/${submitted}`;
     const result = await post(path, data);
     if (result.success && submitted === 'login') {
-      location.assign(new URL('../', import.meta.url));
+      location.assign(new URL('../#loading', import.meta.url));
       return;
     }
     if (result.success && (submitted === 'recover-legacy' || (submitted === 'register' && passwordSignup))) {

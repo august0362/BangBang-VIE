@@ -1100,7 +1100,8 @@ function cr(e,t){const s=Math.min(t.width/e.width,t.height/e.height);return{scal
   }
   prepareScene(t,s,n=()=>{}){
     if(this.openingAssets) this.openingAssets.started=true;const i=this.outsidePrepareSerial=(this.outsidePrepareSerial||0)+1,a=(this.outsidePrepareQueue||Promise.resolve()).catch(()=>{}).then(()=>{if(i!==this.outsidePrepareSerial)throw new DOMException("Đợt tải cũ đã được thay thế.","AbortError");return this.prepareOutsideScene(t,s,n)});return this.outsidePrepareQueue=a,a}async prepareOutsideScene(t,s,n){const i={progress:n,seen:new Set,done:new Set,at:0};this.outsideLoad=i,n({stage:"catalog",completed:null,total:null});try{const a=await super.prepareScene(t,s);if(await gc(this,a,t),a.supported){const r=await this.prepareSceneAtlasPages(this.roboLazyPages);a.graphicsWarmUrls=[...new Set([...a.graphicsWarmUrls,...r.urls])],a.atlasPagesDownloaded=r.downloaded;for(const l of this.lateArt?.values()??[])this.requestImage(l);this.lateArt=null}return this.outsideLoad===i&&n({stage:"interface",completed:i.done.size,total:i.seen.size}),a}finally{this.outsideLoad===i&&(this.outsideLoad=null)}}
-// Count every file of the battle before the first one arrives, so the loading bar shows real progress.
+// Count the battle files before the first one arrives, so the loading bar shows real progress.
+// The battle interface follows them and adds about 190 more.
 async loadLogicalResources(t,options={}){
   const load=this.outsideLoad;
   if(load&&options.scenePreload) for(const logical of new Set(t)){
@@ -1111,9 +1112,10 @@ async loadLogicalResources(t,options={}){
     const files=/\.(mp3|ogg|wav)$/i.test(source.url||"")?[source]:Ct(source,this.derived(entry));
     for(const file of files) load.seen.add(file.url+":"+file.sha256);
   }
+  if(load&&options.scenePreload) load.total=load.seen.size+190;
   return super.loadLogicalResources(t,options);
 }
-async binary(t){const s=this.outsideLoad,n=t?.url+":"+t?.sha256;s&&s.seen.add(n);const i=await super.binary(t);return s&&this.outsideLoad===s&&(s.done.add(n),performance.now()-s.at>70&&(s.at=performance.now(),s.progress({stage:"assets",completed:s.done.size,total:s.seen.size}))),i}}// Niên Thú Pika's original menu movie masks its roof and chassis for the head slot.
+async binary(t){const s=this.outsideLoad,n=t?.url+":"+t?.sha256;s&&s.seen.add(n);const i=await super.binary(t);return s&&this.outsideLoad===s&&(s.done.add(n),performance.now()-s.at>70&&(s.at=performance.now(),s.progress({stage:"assets",completed:s.done.size,total:Math.max(s.seen.size,s.total||0)}))),i}}// Niên Thú Pika's original menu movie masks its roof and chassis for the head slot.
 // Use the same unmasked artwork anywhere the menu draws this appearance.
 const pikaFullPortrait = {
   logical: "zh_CN/avatar/simayi_pf02.swf",

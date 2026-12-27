@@ -1,210 +1,302 @@
+/* The account page and in-game sign-in share the same stage. */
+#m8-shell[data-screen="login"], .vie-asset-loading {
+  --ink:#1c3653;
+  --gold:#ab782c;
+  --blue:#1a5078;
+  --paper:#fffcf6;
+  --serif: Georgia, "Times New Roman", serif;
+  color-scheme:light;
+  color:var(--ink);
+  font:16px/1.45 "Segoe UI", system-ui, sans-serif;
+  background:var(--vie-palace,linear-gradient(145deg,#b7d5f3,#fff1ed 70%)) center / cover no-repeat #f3eff0;
+}
 #m8-shell[data-screen="login"] {
-  --entry-ink: #081526;
-  --entry-panel: #101e32;
-  --entry-text: #f6f8ff;
-  --entry-muted: #b5c7df;
-  --entry-cyan: #66dafa;
-  --entry-amber: #ffca65;
-  display: block;
-  overflow: auto;
-  overscroll-behavior: contain;
-  color: var(--entry-text);
-  background: radial-gradient(ellipse at 24% 55%, #1c4362 0, #102b43 31%, var(--entry-ink) 70%);
-  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  display:block;
+  min-height:100dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
 }
-
-#m8-shell[data-screen="login"] .m8-viewport,
-#m8-shell[data-screen="login"] .m8-stage {
-  position: relative;
-  width: 100% !important;
-  height: auto !important;
-  min-height: 100dvh;
-  transform: none !important;
-  overflow: clip;
-  box-shadow: none;
+#m8-shell[data-screen="login"] :is(.m8-viewport,.m8-stage) {
+  position:relative;
+  width:100% !important;
+  height:auto !important;
+  min-height:100dvh;
+  transform:none !important;
+  overflow:clip;
+  background:transparent;
+  box-shadow:none;
 }
-
-#m8-shell[data-screen="login"] .m8-stage {
-  display: grid;
-  align-content: center;
-}
-
 #m8-shell[data-screen="login"] .m8-content {
-  position: relative !important;
-  inset: auto !important;
-  width: min(100%, 1220px) !important;
-  height: auto !important;
-  margin: 0 auto;
-  padding: clamp(26px, 6vw, 84px) clamp(20px, 5vw, 72px);
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 390px);
-  gap: clamp(24px, 5vw, 76px);
-  align-items: center;
+  position:relative !important;
+  inset:auto !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:100dvh;
+  padding:clamp(25px,5vh,60px) 6vw;
+  display:grid;
+  grid-template-columns:55% 45%;
+  align-items:center;
+  justify-items:center;
 }
+#m8-shell[data-screen="login"] :is(.m8-art,.m83-world-background,.m8-subtitle) {display:none}
 
-#m8-shell[data-screen="login"] .m8-art,
-#m8-shell[data-screen="login"] .m83-world-background {
-  display: none;
+/* Crown and wings echo the banners and roofs across the valley. */
+vie-realm-mark {
+  display:grid;
+  justify-items:center;
+  color:var(--ink);
+  font:normal 600 clamp(36px,3.45vw,56px)/1 var(--serif);
+  text-align:center;
+  text-transform:uppercase;
+  white-space:nowrap;
+  text-shadow:0 1px 0 white;
 }
-
-.vie-entry-hero {
-  min-width: 0;
+vie-realm-mark svg {
+  width:3.9em;
+  margin-bottom:.08em;
+  color:var(--gold);
+  filter:drop-shadow(0 1px 0 #ffe7a5);
 }
-
-.vie-entry-wordmark {
-  position: relative;
-  z-index: 1;
-  width: fit-content;
-  color: #f6f8ff;
-  font: italic 900 clamp(38px, 7vw, 95px)/.92 Bahnschrift, "Arial Black", system-ui, sans-serif;
-  letter-spacing: -.07em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-shadow: 0 .07em #11263b, 0 .12em .25em #020912c9;
+.realm-name {
+  font-size:1em !important;
+  letter-spacing:-.045em;
+  background:linear-gradient(#47769e 0%,#112c4a 68%,#234867);
+  background-clip:text;
+  color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 white);
 }
-
-.vie-entry-wordmark span {
-  display: block;
-  margin: .32em 0 0 .1em;
-  color: #77d7f6;
-  font: 800 .25em/1 "Segoe UI", system-ui, sans-serif;
-  letter-spacing: .24em;
-  text-shadow: none;
+.realm-vie {
+  display:flex;
+  align-items:center;
+  gap:.55em;
+  margin-top:.38em;
+  color:#906222;
+  font-size:.37em;
+  letter-spacing:.36em;
+  padding-left:.36em;
 }
-
-.vie-entry-hero vie-tank-showcase {
-  margin-top: 8px;
+.realm-vie::before,.realm-vie::after {
+  content:"";
+  display:block;
+  width:4.4em;
+  height:.45em;
+  background:linear-gradient(90deg,#c6924000,#b47b28);
+  clip-path:polygon(0 45%,88% 39%,94% 0,100% 50%,94% 100%,88% 61%,0 55%);
 }
+.realm-vie::after {transform:scaleX(-1);margin-left:-.36em}
 
 #m8-shell[data-screen="login"] .m8-login {
-  position: relative !important;
-  inset: auto !important;
-  width: 100% !important;
-  height: auto !important;
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid #34536f;
-  border-top: 3px solid var(--entry-cyan);
-  border-radius: 12px;
-  background: var(--entry-panel);
-  box-shadow: 0 22px 64px #02081180;
+  position:relative !important;
+  isolation:isolate;
+  inset:auto !important;
+  width:min(100%,454px) !important;
+  height:auto !important;
+  padding:clamp(24px,4vh,44px) clamp(28px,3.15vw,54px);
+  background:linear-gradient(155deg,#fffefbf7,#fffaf0ed 65%,#fff4ebf5);
+  border:1px solid #b38c51;
+  border-radius:32px 8px;
+  box-shadow:0 1px 0 3px #fffdf5aa,0 21px 55px #46476630,0 6px 14px #7f5b3220;
+  backdrop-filter:blur(16px);
 }
-
+#m8-shell[data-screen="login"] .m8-login::before {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:7px;
+  border:1px solid #cbaa6f9c;
+  border-radius:25px 3px;
+  background:linear-gradient(135deg,#e0c187,transparent 6%) top left / 100% 100% no-repeat;
+  z-index:-1;
+}
 #m8-shell[data-screen="login"] .m8-login h1 {
-  margin-bottom: 23px;
-  color: var(--entry-text);
-  text-align: left;
-  font-size: clamp(25px, 3vw, 33px);
-  line-height: 1.15;
-  text-shadow: none;
+  margin:0 0 clamp(22px,3.5vh,36px);
+  text-shadow:none;
 }
-
-#m8-shell[data-screen="login"] .m8-subtitle {
-  display: none;
-}
-
 #m8-shell[data-screen="login"] .m8-field {
-  margin: 0 0 16px;
-  color: var(--entry-text);
-  font-size: 14px;
-  font-weight: 600;
+  display:grid;
+  gap:6px;
+  justify-content:stretch;
+  grid-template-columns:minmax(0,1fr);
+  margin:0 0 17px;
+  color:var(--ink);
+  font:600 14px/1.45 "Segoe UI",system-ui,sans-serif;
+  text-align:left;
 }
-
 #m8-shell[data-screen="login"] .m8-field input {
-  height: 46px;
-  padding: 8px 12px;
-  border: 1px solid #4a6582;
-  border-radius: 6px;
-  color: var(--entry-text);
-  background: #09172a;
-  font-family: inherit;
-  font-size: 16px;
+  width:100%;
+  min-width:0;
+  height:48px;
+  padding:8px 14px;
+  color:var(--ink);
+  border:1px solid #b8ad98;
+  background:#fffefa;
+  box-shadow:inset 0 2px 3px #5946220a;
+  border-radius:7px;
+  font:400 16px/1.4 "Segoe UI",system-ui,sans-serif;
 }
-
-#m8-shell[data-screen="login"] .m8-field input::placeholder {
-  color: #8fa9c6;
-}
-
+#m8-shell[data-screen="login"] .m8-field input::placeholder {color:#707883}
 #m8-shell[data-screen="login"] .m8-login .primary {
-  min-height: 48px;
-  margin-top: 3px;
-  border: 1px solid #ffe0a0;
-  border-radius: 6px;
-  color: #251800;
-  background: var(--entry-amber);
-  font: 800 16px/1.2 "Segoe UI", system-ui, sans-serif;
-  text-shadow: none;
-  cursor: pointer;
+  width:100%;
+  min-height:52px;
+  margin:6px 0 0;
+  border:1px solid #90601e;
+  border-radius:12px 4px;
+  color:#fff9df;
+  background:linear-gradient(110deg,#143551,#266896 52%,#143551);
+  box-shadow:inset 0 0 0 2px #f0d598,inset 0 0 0 5px #163f6459,0 5px 12px #183d6026;
+  font:700 21px/1.2 var(--serif);
+  text-shadow:0 1px 2px #0005;
+  cursor:pointer;
 }
-
-#m8-shell[data-screen="login"] .m8-login .primary:hover:not(:disabled) {
-  background: #ffda91;
-  filter: none;
+#m8-shell[data-screen="login"] .m8-login .primary::before,
+#m8-shell[data-screen="login"] .m8-login .primary::after {
+  content:"✦";
+  display:inline-block;
+  margin-inline:13px;
+  color:#f8d791;
+  font-size:15px;
+  vertical-align:2px;
 }
-
-#m8-shell[data-screen="login"] .m8-login .primary:disabled {
-  opacity: .65;
-  cursor: wait;
+#m8-shell[data-screen="login"] .m8-login .primary:hover:not(:disabled) {filter:brightness(1.16)}
+#m8-shell[data-screen="login"] .m8-login .primary:disabled {opacity:.65;cursor:wait}
+#m8-shell[data-screen="login"] :focus-visible {outline:2px solid #236ea0;outline-offset:3px}
+#m8-shell[data-screen="login"] .m8-login :is(.m8-status,.m8-error) {
+  position:static;
+  margin-top:14px;
+  padding:0;
+  color:#415570;
+  background:transparent;
+  font-size:14px;
+  text-align:left;
+  text-shadow:none;
 }
+#m8-shell[data-screen="login"] .m8-login .m8-error {color:#982a26}
 
-#m8-shell[data-screen="login"] .m8-login :focus-visible {
-  outline: 2px solid var(--entry-cyan);
-  outline-offset: 3px;
+/* Rest the model directly on the painted terrace. Keep the offline gallery untouched. */
+.vie-entry-hero {
+  position:relative;
+  align-self:end;
+  width:min(100%,590px);
+  min-width:0;
 }
-
-#m8-shell[data-screen="login"] .m8-login :is(.m8-status, .m8-error) {
-  position: static;
-  margin-top: 14px;
-  padding: 0;
-  color: var(--entry-muted);
-  background: transparent;
-  font-size: 13px;
-  text-align: left;
+.vie-entry-hero .vie-exhibit-stage {
+  height:clamp(175px,38vh,405px);
+  min-height:0;
+  aspect-ratio:auto;
+  background:none;
 }
-
-#m8-shell[data-screen="login"] .m8-login .m8-error {
-  color: #ffb4b4;
+.vie-entry-hero :is(.vie-exhibit-platform,.vie-exhibit-halo,.vie-exhibit-lights,.vie-exhibit-native-halo) {display:none}
+.vie-entry-hero .vie-exhibit-ring {
+  width:55%;
+  height:20%;
+  bottom:9%;
+  border:2px solid #fffae0;
+  box-shadow:0 0 10px #ffbf4a,inset 0 0 9px #ffca63;
+  transform:translateX(-50%);
 }
-
-#m8-shell[data-asset-loading] .m8-login > :not(.vie-asset-loading),
-#m8-shell[data-asset-loading] .m8-stage > .m8-status {
-  display: none;
+.vie-entry-hero .vie-exhibit-ring-inner {width:48%;height:16%;bottom:11%;border:1px dashed #fff5c9}
+.vie-entry-hero .vie-exhibit-shadow {bottom:12%;opacity:.65}
+.vie-entry-hero .vie-exhibit-model canvas {filter:drop-shadow(0 8px 6px #3c2f4755)}
+.vie-entry-hero .vie-exhibit-dock {
+  gap:10px;
+  padding:13px 18px;
+  border:1px solid #bf9e64;
+  border-radius:19px 5px;
+  background:#fffcf0ed;
+  box-shadow:0 6px 20px #3f2f4c21,inset 0 0 0 3px #fffdf6,inset 0 0 0 4px #dcc59e;
 }
-
-.vie-asset-loading p {
-  margin: 0 0 18px;
-  color: var(--entry-muted);
+.vie-entry-hero .vie-exhibit-caption {border:0;padding:0 0 0 4px}
+.vie-entry-hero .vie-exhibit-caption h2 {color:var(--ink);font:700 clamp(21px,2vw,28px)/1.2 var(--serif)}
+.vie-entry-hero .vie-exhibit-caption p {color:#795424;margin:2px 0 0}
+.vie-entry-hero .vie-exhibit-actions button {
+  border:1px solid #b59a6f;
+  color:var(--blue);
+  border-radius:6px;
+  background:#fffdf6;
+  font-weight:600;
 }
+.vie-entry-hero .vie-exhibit-actions button:hover:not(:disabled) {background:#f7e8c9;border-color:#986823}
+.vie-entry-hero .vie-exhibit-actions svg {stroke:var(--gold)}
 
-.vie-asset-loading progress {
-  display: block;
-  width: 100%;
-  height: 12px;
-  accent-color: var(--entry-amber);
+/* This scene lives outside the transformed 1000 x 600 game viewport. */
+.vie-asset-loading {display:none}
+.vie-asset-loading:is(:target,.is-active):not([hidden]) {
+  display:flex;
+  position:fixed;
+  z-index:4000;
+  gap:0;
+  inset:0;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-end;
+  padding:5vh 6vw;
+  text-align:center;
+  overflow:auto;
 }
-
-.vie-asset-loading-count {
-  display: block;
-  min-height: 1.5em;
-  margin-top: 9px;
-  color: var(--entry-muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+body:has(.vie-asset-loading:is(:target,.is-active):not([hidden])) .vie-account-entry {display:none}
+.vie-asset-loading > * {width:44%;max-width:730px}
+.vie-asset-loading vie-realm-mark {
+  font-size:clamp(50px,5.9vw,100px);
+  filter:drop-shadow(0 0 25px #fffefa) drop-shadow(0 0 6px #fffaf0);
 }
-
-@media (max-width: 800px) {
-  #m8-shell[data-screen="login"] .m8-content {
-    grid-template-columns: minmax(0, 500px);
-    justify-content: center;
-  }
-
-  .vie-entry-hero .vie-exhibit-stage {
-    aspect-ratio: 1.76;
-    min-height: 190px;
-  }
+.vie-departure {
+  margin-top:clamp(36px,9vh,106px);
+  padding:28px clamp(12px,3vw,42px);
+  background:linear-gradient(90deg,transparent,#fffaf4ed 12% 88%,transparent);
+  color:var(--ink);
 }
-
-@media (max-width: 420px) {
-  .vie-entry-wordmark {
-    font-size: clamp(32px, 10vw, 42px);
-  }
+.vie-departure h1 {font:600 clamp(22px,2vw,34px)/1.3 var(--serif);margin:0;color:inherit}
+.vie-departure p {margin:9px auto 0;font:500 15px/1.4 "Segoe UI",system-ui,sans-serif;color:#354961}
+.vie-meter {display:flex;align-items:center;gap:12px;margin-top:16px}
+.vie-meter progress {
+  appearance:none;
+  flex:1;
+  min-width:0;
+  width:100%;
+  height:17px;
+  border:1px solid #9c7234;
+  border-radius:2px 10px;
+  overflow:hidden;
+  background:#eee1cc;
+  padding:2px;
+  box-shadow:0 1px 0 white;
+}
+.vie-meter progress::-webkit-progress-bar {background:transparent}
+.vie-meter progress::-webkit-progress-value {
+  background:linear-gradient(90deg,#163e64,#3086ad 70%,#65c2d8 95%,#efd287);
+  border-radius:1px 10px;
+  transition:width .15s ease-out;
+}
+.vie-meter progress::-moz-progress-bar {background:linear-gradient(90deg,#163e64,#3086ad,#65c2d8)}
+.vie-meter output {font:700 26px/1.3 var(--serif);font-variant-numeric:tabular-nums;min-width:2.8em}
+.vie-departure a {display:inline-block;margin-top:14px;color:var(--blue);font-weight:700}
+.vie-departure a[hidden],#m8-shell[data-screen="login"] .m8-field[hidden] {display:none}
+@media(max-width:1020px) {
+  #m8-shell[data-screen="login"] .m8-content {padding-inline:3vw;grid-template-columns:50% 48%;gap:2%}
+  .vie-entry-hero .vie-exhibit-dock {grid-template-columns:1fr;text-align:center}
+  .vie-entry-hero .vie-exhibit-actions {justify-content:center}
+}
+@media(max-width:760px) {
+  #m8-shell[data-screen="login"] {background-position:26% center}
+  #m8-shell[data-screen="login"] .m8-content {grid-template-columns:100%;gap:16px;padding:25px 16px;align-content:center}
+  #m8-shell[data-screen="login"] .m8-login {grid-row:1;padding:24px clamp(24px,7vw,42px)}
+  .vie-entry-hero {max-width:410px}
+  .vie-entry-hero .vie-exhibit-stage {height:165px}
+  .vie-entry-hero .vie-exhibit-dock {grid-template-columns:1fr auto;text-align:left;padding:12px}
+  .vie-entry-hero .vie-exhibit-caption h2 {font-size:19px}
+  .vie-entry-hero .vie-exhibit-caption p {font-size:12px}
+  .vie-entry-hero .vie-exhibit-actions button {font-size:12px;padding:0 8px;gap:4px}
+  .vie-entry-hero .vie-exhibit-actions {gap:4px}
+  .vie-asset-loading:is(:target,.is-active):not([hidden]) {align-items:center;justify-content:flex-end;background-position:28% center;padding:8vh 3vw}
+  .vie-asset-loading > * {width:min(100%,460px)}
+  .vie-asset-loading vie-realm-mark {font-size:clamp(38px,11vw,58px)}
+  .vie-departure {margin-top:26px;background:#fffcf2ed;border:1px solid #ccac72;border-radius:20px 6px;padding:20px}
+}
+@media(max-width:380px) {
+  .vie-entry-hero .vie-exhibit-dock {grid-template-columns:1fr;text-align:center}
+  vie-realm-mark {font-size:30px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .vie-meter progress::-webkit-progress-value {transition:none}
 }
