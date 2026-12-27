@@ -175,6 +175,20 @@ EXTRA_BUFF_ROWS = {
     # Duong Tien's Ba Vuong after an ultimate hit (client row in duong_tien.js). Its control
     # resistance is applied by TankActions._buff and TankActions.overlord_resists.
     361621: {'nBuffId': '361621', 'nEffectType': '0', 'iPersistTime': '3000', 'iStackCount': '1', 'iAspect': '1'},
+    # Zoro rework buffs (client rows in zoro.js).
+    351431: {'nBuffId': '351431', 'nEffectType': '201', 'nTypeParam': '11', 'iValType': '2', 'fEffectValA': '0.005', 'iStackAdd': '0.005', 'iPersistTime': '12000', 'iStackCount': '20', 'iAspect': '1'},
+    351432: {'nBuffId': '351432', 'nEffectType': '201', 'nTypeParam': '11', 'iValType': '2', 'fEffectValA': '0.05', 'iStackAdd': '0.05', 'iPersistTime': '15000', 'iStackCount': '5', 'iAspect': '1'},
+    351433: {'nBuffId': '351433', 'nEffectType': '0', 'iPersistTime': '15000', 'iStackCount': '1', 'iAspect': '1'},
+    351312: {'nBuffId': '351312', 'nEffectType': '30', 'nLogicType': '18', 'nBuffShowType': '1', 'iPersistTime': '800', 'iStackCount': '1', 'iAspect': '-1', 'isShow': '1'},
+}
+
+
+EXTRA_SKILL_ROWS = {
+    # Zoro E2 (pressed within 3 s after E1 dash) and Tam Kiem (Space at 5 Sat Kiem).
+    351211: {'nId': '351211', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351211', 'iCoolTime': '0', 'iFlyRange': '450', 'iLifeTime': '750', 'iRange': '450', 'iSRangeType': '1', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '450', 'iStackCount': '-1', 'iWidth': '100', 'isAssist': '1'},
+    351321: {'nId': '351321', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351321', 'iCoolTime': '7000', 'iFlyRange': '650', 'iLifeTime': '1300', 'iRange': '650', 'iSRangeType': '2', 'iSRangeParam': '40', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '650', 'iStackCount': '-1', 'iWidth': '120', 'isAssist': '1'},
+    # Space button while the next slash is a maximum one. The slash itself stays 351301.
+    351322: {'nId': '351322', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351301', 'iCoolTime': '10000', 'iFlyRange': '480', 'iLifeTime': '600', 'iRange': '480', 'iSRangeType': '1', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '480', 'iStackCoolTime': '1500', 'iStackCount': '3', 'iWidth': '120', 'isAssist': '1'},
 }
 
 
@@ -185,6 +199,10 @@ def _matching_row(filename: str, database: str, keys: tuple) -> dict:
     if not matches:
         if filename == 'BuffTemplate_table.xml' and len(keys) == 1 and keys[0][0] == 'nBuffId':
             extra = EXTRA_BUFF_ROWS.get(int(keys[0][1]))
+            if extra is not None:
+                return dict(extra)
+        if filename == 'SkillTemplate_table.xml' and len(keys) == 1 and keys[0][0] == 'nId':
+            extra = EXTRA_SKILL_ROWS.get(int(keys[0][1]))
             if extra is not None:
                 return dict(extra)
         raise ValueError(f"Missing battle template {filename}: {keys}")

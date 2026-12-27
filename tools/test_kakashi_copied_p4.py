@@ -241,21 +241,59 @@ class TankParityTest(Part4Base):
         self.assertFalse(self.p.has_buff(350111, self.clock()))
 
     def test_77_zoro_ult_and_r_buffs(self):
+        # Plain Space copy: small wave (200% * 0.99 + 5% missing HP true dmg), no mark, no Sat Kiem, 2 uses.
         self.make(77, 2, dist=150, t_hp=500000)
-        self.give_copy(77, 2)
+        v0 = self.give_copy(77, 2)
+        v0._session.update(source=2, form={}, uses=2)
         t0 = self.t.hp
         self.assertTrue(self.press(int(self.t.position[0]), 2))
         self.tick(800)
         self.assertLess(self.t.hp, t0 - D(20000), 'Zoro ulti includes 5% missing HP true dmg')
         self.assertFalse(self.t.has_buff(351112, self.clock()))
-        self.assertIsNone(self.p.borrowed, 'Zoro ulti is 1 use only')
+        self.assertFalse(self.p.has_buff(351432, self.clock()))
+        self.assertFalse(self.p.has_buff(351433, self.clock()))
+        self.assertIsNotNone(self.p.borrowed, 'Copied Zoro Space keeps Kakashi two-use rule')
 
+        # Copying Tam Kiem when Zoro has it ready: 3 waves at 500% * 0.99 and 800 ms knockup.
+        self.make(77, 2, dist=150, t_hp=500000)
+        v = self.give_copy(77, 2)
+        v._session['state']['borrowed_tam_kiem'] = True
+        v._session.update(source=2, form={}, uses=2)
+        self.assertEqual(self.slot_id(1), 351321)
+        t0 = self.t.hp
+        self.assertTrue(self.press(int(self.t.position[0]), 2))
+        self.tick(500)
+        self.assertLess(self.t.hp, t0)
+        self.assertTrue(self.t.has_buff(351312, self.clock()))
+        self.assertFalse(self.t.has_buff(351112, self.clock()))
+        self.assertFalse(self.p.has_buff(351432, self.clock()))
+
+        # R copy: frontal guard blocks projectiles & reduces front damage by 60%, no Kiem Y, back unprotected.
         self.make(77, 10, dist=150)
         self.give_copy(77, 10)
         self.assertTrue(self.press(int(self.t.position[0]), 2))
         self.assertTrue(self.p.has_buff(351401, self.clock()))
-        self.assertTrue(self.p.has_buff(351402, self.clock()))
-        self.assertTrue(self.p.projectile_blocked(self.p, self.clock()))
+        self.assertFalse(self.p.has_buff(351402, self.clock()))
+        self.arena.current_flight = dict(id=77, start=self.t.position, end=self.p.position, template=1)
+        try:
+            self.assertTrue(self.p.projectile_blocked(self.p, self.clock()))
+        finally:
+            self.arena.current_flight = None
+        hp_front = self.p.hp
+        self.t.damage(D(1000), self.clock(), target=self.p, school='physical', ignore_armor=True)
+        self.assertEqual(hp_front - self.p.hp, D(400))
+        # From behind: no block, full damage.
+        self.t.position = (P[0] - 150, P[1])
+        self.arena.current_flight = dict(id=78, start=self.t.position, end=self.p.position, template=1)
+        try:
+            self.assertFalse(self.p.projectile_blocked(self.p, self.clock()))
+        finally:
+            self.arena.current_flight = None
+        hp_back = self.p.hp
+        self.t.damage(D(1000), self.clock(), target=self.p, school='physical', ignore_armor=True)
+        self.assertEqual(hp_back - self.p.hp, D(1000))
+        self.tick(200)
+        self.assertFalse(self.p.has_buff(351431, self.clock()), 'Kakashi must not gain Kiem Y')
 
     def test_78_mikasa_ult_no_inverse_armor_and_instant_cleanup(self):
         self.make(78, 2, dist=120)

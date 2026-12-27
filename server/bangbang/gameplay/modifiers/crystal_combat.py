@@ -173,8 +173,8 @@ def cooldown(actor, duration, slot):
     return max(0, round(D(duration) * (_ONE - effective_cdr)))
 
 
-def critical(actor, key, *, basic, school, handled, reflected, resolved):
-    rate = min(MAX_CRIT_CHANCE, max(_ZERO, bonus(actor, (27,))))
+def critical(actor, key, *, basic, school, handled, reflected, resolved, extra_rate=_ZERO):
+    rate = min(MAX_CRIT_CHANCE, max(_ZERO, bonus(actor, (27,)) + D(extra_rate)))
     if not basic or school == 'true' or handled or reflected or resolved or rate <= _ZERO:
         return False
     cache = actor.crystal_crits

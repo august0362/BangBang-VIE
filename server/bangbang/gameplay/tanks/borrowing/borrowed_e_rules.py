@@ -164,31 +164,14 @@ def scatter_cast(self,slot,start,dest,target_id,now):
     if slot!=0:return self._donor.cast(self,slot,start,dest,target_id,now)
     if start==dest or self.blocked('attack',now) or self.skill_sealed(0,now) or now<self.cooldowns[0]:return []
     self.cooldowns[0]=now+self.fire_interval(now)
-    zoro=self._session['tank']==10000077
     packets=[]
-    if zoro:
-        self.scatter_count-=1
-        if not self.scatter_count:packets+=self.remove_buff(351204,now)
     angle=math.atan2(dest[1]-start[1],dest[0]-start[0]);hits=set()
     for offset in (0,-15,15):
         heading=angle+math.radians(offset)
         aim=(round(start[0]+600*math.cos(heading)),round(start[1]+600*math.sin(heading)))
         packets+=self.shoot(330100,start,aim,now,self.combat_stat('iEgAtk',now),school='energy',
-                           basic=True,shared_hits=hits,lifesteal=0 if zoro else D('.25'))
+                           basic=True,shared_hits=hits,lifesteal=D('.25'))
     return packets+[self._cooldown(0)]
-
-
-def zoro_hit(self,flight,target,now):
-    return self.damage(flight['raw'],now,target=target,school='energy',basic=True,
-                       source_generation=flight['source_generation'])[0]
-
-
-def zoro_flight(self,flight,now):
-    if flight['template']==330100:
-        # The three pellets share their hits: one per target and shot.
-        from bangbang.gameplay.tanks._melee_common import piercing_step
-        return piercing_step(self,flight,now,zoro_hit.__get__(self),pierce=False)
-    return self._donor._flight(self,flight,now)
 
 
 def falcon_cast(self,slot,start,dest,target_id,now):
@@ -261,7 +244,7 @@ R_RULES={48:dict(on_bullet_hit=assassin_mark_basic),87:dict(on_bullet_hit=erlang
 NO_R=frozenset(10000000+t for t in (32,42,45,46,53,61,70,73,78,84,92))
 NO_ULT=frozenset()
 # Cooldowns written in the donor's code instead of its skill row.
-ULT_COOLDOWNS={10000042:16000,10000044:30000,10000046:25000,10000067:20000}
+ULT_COOLDOWNS={10000042:16000,10000044:30000,10000046:25000,10000067:20000,10000077:7000}
 # Pressing one of these again stops the ultimate early.
 ULT_STOP=frozenset((363601,381501,307311))
 
@@ -276,7 +259,7 @@ def overrides(tank, slot=1):
         105:('_burn','_begin_trail'),103:('_cry',),112:('_burn','_reward'),107:('_mark','_inspire'),
         85:('_passive',),59:('_burn',),74:('_mark',),
         49:('_passive',),58:('_curse',),71:('_proc',),86:('_stack_fire',),
-        36:('_empower',),75:('_empower',),77:('_mark',),
+        36:('_empower',),75:('_empower',),77:('_mark','_add_kiem_y','_gain_sat_kiem'),
         96:('_empower',),99:('_mark',),82:('_protection',),
         76:('_proc',),93:('_ignite',),54:('_gift',),57:('_dot',),
         83:('_grant_shield','_reveal'),30:('_poison',),60:('drop_component',),
@@ -287,7 +270,7 @@ def overrides(tank, slot=1):
         39:dict(_hit=energy_hit),65:dict(_hit=energy_hit),
         88:dict(_hit=gil_hit),98:dict(_hit=sima_hit),62:dict(_strike=optimus_strike,_combo_reward=nothing,on_target_death=nothing),
         64:dict(_hit=ichigo_hit),57:dict(_hit=dracula_hit,_flight=dracula_flight),40:dict(_hit=wolf_hit),
-        87:dict(_hit=erlang_hit),51:dict(_hit=sontinh_hit,_flight=sontinh_flight,cast=scatter_cast),77:dict(cast=scatter_cast,_flight=zoro_flight),
+        87:dict(_hit=erlang_hit),51:dict(_hit=sontinh_hit,_flight=sontinh_flight,cast=scatter_cast),
         44:dict(_deal=naruto_deal,_basic_reward=nothing,on_target_death=nothing),
         46:dict(_speed=luffy_speed,_upkeep=nothing,_punch_refund=nothing),42:dict(update=borrowed_update),
         108:dict(_deal=shadow_deal,_factor=one,on_target_death=nothing),

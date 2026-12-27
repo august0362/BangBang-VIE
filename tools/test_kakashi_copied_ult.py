@@ -360,14 +360,20 @@ class SharedEffectsTest(CopyBase):
         view = self.start(77, 10)
         self.shoot()
         self.assertFalse(self.player.reflect_projectile({'reflected':True}, self.now()))
-        self.assertTrue(self.player.reflect_projectile({'id':99}, self.now()))
+        front = {'id':99, 'start':(PLAYER[0]+150, PLAYER[1]), 'end':PLAYER, 'attack_key':(2,1,1,1)}
+        back = {'id':100, 'start':(PLAYER[0]-150, PLAYER[1]), 'end':PLAYER, 'attack_key':(2,1,1,2)}
+        self.assertTrue(view.parries(front, self.now()))
+        self.assertFalse(view.parries(back, self.now()))
+        self.assertTrue(self.player.reflect_projectile(front, self.now()))
         self.advance(20)
         self.assertEqual(len(view.reflections), 1)
+        self.assertFalse(self.player.has_buff(351431, self.now()))
         payload = struct.pack('<Ihhhh', self.arena.scene_id, *PLAYER, PLAYER[0]+150, PLAYER[1])
         self.arena.handle_for(1, 510, payload)
         self.assertEqual(view.reflections, [])
         self.advance(500)
         self.assertEqual(self.hits, [(1500, 'physical', False)])
+        self.assertFalse(self.player.has_buff(351431, self.now()))
 
     def test_lubu_r_needs_no_extra_chakra(self):
         self.start(75, 10)

@@ -43,6 +43,7 @@ TIMES.update(('time_combat_until','e_gap_until'))
 TIMES.update(('energy_end_at','wb_cycle_at','wb_cast_until','wb_weak_until','wb_life_end_at'))
 TIMES.update(('elite_plan_at','elite_order_until','elite_target_until','elite_retreat_until'))
 TIMES.update(('fireball_lava_until','fireball_reflect_until','fireball_sprint_until','happy_air_drop_at','happy_box_respawn_at','fireball_air_drop_at','fireball_lava_at','detonate_at'))
+TIMES.update(('kiem_y_decay_at','sat_kiem_end','e2_until','last_tam_kiem_at'))
 
 # Most callback deadlines live in named cast dictionaries and are handled by
 # TIMES. These legacy positional arguments also contain an absolute clock;
@@ -361,7 +362,7 @@ def resume_packets(arena, viewer=None):
                 from bangbang.engine.battle_runtime import TankActions
                 packets.append(TankActions._cooldown(actor, slot, actor.id == player.id))
                 continue
-            if actor.id==player.id and slot in (1,2) and actor.info['tank_id'] in (10000056,10000001):
+            if actor.id==player.id and slot in (1,2) and actor.info['tank_id'] in (10000056,10000001,10000077):
                 packets.append(actor._cooldown(slot,True))
             if actor.id==player.id and slot in (0,2) and actor.info['tank_id']==10000033:
                 packets.append(actor._cooldown(slot,True))

@@ -97,7 +97,6 @@ class BorrowedKits:
             active={44:lambda:bool(view.shots and owned(318201)),
                     64:lambda:owned(339111),
                     51:lambda:view.rage_until>now and owned(326201),69:lambda:owned(343201),
-                    77:lambda:bool(view.scatter_count and owned(351204)),
                     95:lambda:owned(370203) or owned(370207),
                     104:lambda:bool(view.enhanced and owned(379203)),108:lambda:owned(383203),
                     114:lambda:owned(390204)}.get(tank)
@@ -111,7 +110,7 @@ class BorrowedKits:
         own=session.get('slot',1) if slot==1 else slot
         skill,_,count,end,next_charge=view.native_slot(own)
         if own==2 and session['used'] and not self._ult_recast(view,now):end=self.cooldowns[1]
-        if slot==0 and session.get('slot',1)==1 and session['tank'] in (10000051,10000077):skill=330100
+        if slot==0 and session.get('slot',1)==1 and session['tank']==10000051:skill=330100
         if slot==0:end=0 if skill==KIEM_AP else self.cooldowns[0]  # A click does not wait for the gun.
         elif not session['used']:end=session.get('ready_at',0)
         # Long Sat uses the unused next-charge time for the second press window.
@@ -216,13 +215,15 @@ class BorrowedKits:
             if not team_visible(self.arena,self,target,now):return None
         return target
 
-    def _take_copy(self, target, slot, now):
+    def _take_copy(self, target, slot, now, extra_form=None):
         tank=target.info['tank_id'];donor_cls=tank_action_classes()[tank]
         self.borrow_serial+=1;serial=self.borrow_serial
+        form_state=dict(target.borrowed_form(now))
+        if extra_form:form_state.update(extra_form)
         session=self.borrow_sessions[serial]=dict(serial=serial,tank=tank,slot=slot,generation=self.generation,
             used=False,uses=2,copied_at=now,source=target.id,
             form={k:target.info[k] for k in getattr(donor_cls,'BORROWED_FORM',()) if k in target.info},
-            form_state=target.borrowed_form(now))
+            form_state=form_state)
         if slot==2 and tank==10000098:session['form_state']['orb_count']=3  # User rule: with three orbs.
         self.borrow_skins={**self.borrow_skins,tank:int(target.info.get('tank_ext') or 0)}
         self.borrowed=serial
@@ -276,6 +277,8 @@ class BorrowedKits:
         if (not self.alive or self.generation!=cast['generation'] or target is None
                 or target.generation!=cast['target_generation'] or now<self.forced_until
                 or TankActions.blocked(self,'attack',now) or self.skill_sealed(1,now)):return self._break_copy(now)
+        if target.info['tank_id']==10000077 and (target.tam_kiem_ready(now) or target.last_tam_kiem_at>=cast['begin']):
+            cast['zoro_tam_kiem']=True
         if now<cast['end']:
             self._queue(min(cast['end'],now+ULT_CHECK_MS),kind,cast)
             step=1+(now-cast['begin'])//ULT_MARK_MS
@@ -285,7 +288,8 @@ class BorrowedKits:
             try:return self._buff(TARGET_MARK,now,target.id,duration=cast['end']-now+ULT_CHECK_MS,stacks=step)
             finally:self.arena.damage_context=context
         self.copying=None
-        return self._unmark(cast,now)+self._take_copy(target,2,now)+self.sync_speed(now)
+        extra={'borrowed_tam_kiem':True} if cast.get('zoro_tam_kiem') else None
+        return self._unmark(cast,now)+self._take_copy(target,2,now,extra_form=extra)+self.sync_speed(now)
 
     def cast_borrowed(self, start, dest, target_id, now):
         copy_ult,self._copy_ult=getattr(self,'_copy_ult',False),False
@@ -432,7 +436,19 @@ class BorrowedKits:
             if view._session.get('slot',1)!=1 and view._session['tank'] in (10000093,10000108):
                 blocked,packets=view.run('block_hit',key,amount,now,**kwargs)
                 if blocked:return blocked,packets
+        # Zoro's guard also answers melee blows and area skills from the front.
+        for view in self.r_views(77):view.run('block_hit',key,amount,now,**kwargs)
         return super().block_hit(key,amount,now,**kwargs)
+
+    def modify_incoming_damage(self, source, raw, school, basic, now):
+        for view in self.r_views(77):
+            reduction=view.modify_incoming_damage(source,raw,school,basic,now)
+            if reduction:return reduction
+        return super().modify_incoming_damage(source,raw,school,basic,now)
+
+    def parries(self, flight, now):
+        views=[v for v in self.r_views(77) if v.guard]
+        return not views or any(v.parries(flight,now) for v in views)
 
     def limit_hit(self, key, amount, now):
         for view in self.ult_views(76):amount=view.limit_hit(key,amount,now)
@@ -480,7 +496,8 @@ class BorrowedKits:
         return packets
 
     def reject_buff(self, row, source, now):
-        return super().reject_buff(row,source,now) or any(v.reject_buff(row,source,now) for v in self.borrowed_views())
+        return (super().reject_buff(row,source,now)
+                or any(v.reject_buff(row,source,now) for v in self.borrowed_views()))
 
     def remove_buff(self, template, now, *, expired=False):
         serial=self.borrow_buff_owners.pop(template,None)

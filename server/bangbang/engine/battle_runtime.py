@@ -1011,6 +1011,18 @@ class TankActions:
     def modify_incoming_damage(self, source, raw, school, basic, now):
         return ()
 
+    def bonus_crit_chance(self, now):
+        return _ZERO
+
+    def bonus_lifesteal(self, target, now, *, basic=False, school='physical', reflected=False, periodic=False):
+        return _ZERO
+
+    def bonus_healing_received(self, now):
+        return _ZERO
+
+    def bonus_true_damage_rate(self, target, now, *, school='physical', basic=False, reflected=False, periodic=False):
+        return _ZERO
+
     def on_damage_dealt(self, target, hit, now, *, school, basic, reflected):
         return []
 
@@ -1269,6 +1281,8 @@ class TankActions:
             if flight and target.reflect_projectile(flight,now):return True
         if target.has_buff(351401,now):
             flight=getattr(self.arena,'current_flight',None)
+            if flight and hasattr(target,'parries') and not target.parries(flight,now):
+                return False
             if flight:
                 target.reflect_projectile(flight,now)
             return True
@@ -1711,7 +1725,7 @@ class TankActions:
         poison_wound = max(poison_wound, D('.1')*self.dark_poison_stacks(now))
         if poison_wound > _ZERO:
             wounds.append(poison_wound)
-        result = heal(amount*max(_ZERO,1+self.attr_bonus((21,),now)),self.hp,self.max_hp,
+        result = heal(amount*max(_ZERO,1+self.attr_bonus((21,),now)+self.bonus_healing_received(now)),self.hp,self.max_hp,
                       wound_reductions=wounds)
         if getattr(self,'ledger',None):return self.defer_heal(result.potential_heal,now)
         if result.effective_heal <= _ZERO:
@@ -2083,7 +2097,12 @@ class TankActions:
             reductions.append(D('.8'))
         universal_reductions = target.indomitable_universal_dr(now)
         if target._has_incoming_damage_hook and resolved_damage is None and not disable_passives and not ignore_reductions:
-            extra_drs = target.modify_incoming_damage(self, raw, school, basic, now)
+            prev_periodic = getattr(self.arena, '_damage_periodic', False)
+            self.arena._damage_periodic = periodic
+            try:
+                extra_drs = target.modify_incoming_damage(self, raw, school, basic, now)
+            finally:
+                self.arena._damage_periodic = prev_periodic
             if extra_drs:
                 if target.UNIVERSAL_INCOMING_REDUCTION:
                     universal_reductions += tuple(D(str(x)) for x in extra_drs)
@@ -2101,7 +2120,8 @@ class TankActions:
             key = (self.id,self._new_id(2))
         from bangbang.gameplay.modifiers.crystal_combat import critical, vamp
         crit = critical(self,key,basic=basic,school=school,handled=critical_handled,
-                        reflected=reflected,resolved=resolved_damage is not None)
+                        reflected=reflected,resolved=resolved_damage is not None,
+                        extra_rate=self.bonus_crit_chance(now))
         src_cond_mult = D(1) if disable_passives else (
             self.damage_bonus(target)*(1+D('.1')*self.burning_count(now) if self.info['tank_id']==10000105 else 1)
         )
@@ -2208,6 +2228,8 @@ class TankActions:
             packets.extend(target.on_shield_break(int(ident),now))
         lifesteal = D(lifesteal) + vamp(self,target,basic=basic,reflected=reflected,
                                       resolved=resolved_damage is not None,allowed=crystal_vamp)
+        if not no_proc and resolved_damage is None and not disable_passives and target.camp != self.camp:
+            lifesteal += self.bonus_lifesteal(target,now,basic=basic,school=school,reflected=reflected,periodic=periodic)
         if lifesteal:
             packets.extend(self.restore_hp(hit.hp_loss*D(lifesteal),now))
         if resolved_damage is not None or disable_passives:return packets,hit.hp_loss>0
@@ -2219,6 +2241,11 @@ class TankActions:
             packets.extend(target.on_skill_damage(self,hit,now))
         if self._has_damage_dealt_hook and not no_proc:
             packets.extend(self.on_damage_dealt(target, hit, now, school=school, basic=basic, reflected=reflected))
+        if not periodic and not no_proc and resolved_damage is None and not disable_passives and target.alive and target.camp != self.camp and hit.potential_damage > _ZERO:
+            extra_true_rate = self.bonus_true_damage_rate(target,now,school=school,basic=basic,reflected=reflected,periodic=periodic)
+            if extra_true_rate > _ZERO:
+                packets.extend(self.damage(hit.potential_damage*D(extra_true_rate),now,target=target,school='true',
+                                           source_generation=source_generation,no_proc=True)[0])
         for actor in self.arena.actors.values():
             if actor.info['tank_id']==10000073:
                 packets.extend(actor._emergency(now))

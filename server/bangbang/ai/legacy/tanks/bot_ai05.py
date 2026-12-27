@@ -33,6 +33,7 @@ def observation(actor,target,now):
 def recast(actor,slot,now):
     tank=actor.info['tank_id']
     return (tank==10000075 and slot==1 and actor.has_buff(349204,now) or
+            tank==10000077 and (slot==1 and now<actor.e2_until or slot==2 and actor._tam_kiem_active(now)) or
             tank==10000099 and (slot==10 and actor.r_window['end']>now or slot==2 and bool(actor.ready)))
 
 
@@ -49,7 +50,7 @@ def steer(actor,brain,dest):
         actor.vanish['dest']=dest  # Native C514 permits this; Mulan charge does not.
 
 
-def incoming(actor,brain,now):
+def incoming_source(actor,brain,now):
     pos=actor.position_at(now)
     for shot in brain.get('bullets',[]):
         vx,vy=shot['velocity'];speed2=vx*vx+vy*vy
@@ -57,8 +58,13 @@ def incoming(actor,brain,now):
         age=max(0,(now-shot['observed_at'])/1000)
         bx,by=shot['pos'][0]+vx*age,shot['pos'][1]+vy*age
         eta=((pos[0]-bx)*vx+(pos[1]-by)*vy)/speed2
-        if 0<=eta<=.8 and math.dist(pos,(bx+vx*eta,by+vy*eta))<90:return True
-    return False
+        if 0<=eta<=.8 and math.dist(pos,(bx+vx*eta,by+vy*eta))<90:
+            return (round(bx),round(by)) if (round(bx),round(by))!=pos else (round(pos[0]-vx),round(pos[1]-vy))
+    return None
+
+
+def incoming(actor,brain,now):
+    return incoming_source(actor,brain,now) is not None
 
 
 def mulan_recast_point(actor,brain,seen,now):
@@ -101,12 +107,18 @@ def choices(actor,brain,target,seen,dest,retreat,blocked,now):
                 if mobility_goal_ok(brain,pos,actor.blink_destination(pos,point)):result.append((2,point,ident))
         if distance<=480:result.append((10,dest,ident))
     elif tank==10000077:
-        if not actor.has_buff(351401,now) and incoming(actor,brain,now):result.append((10,dest,ident))
-        if not blocked and distance<=330 and (target.get('ai05_mark') or actor.scatter_count):result.append((0,dest,ident))
-        if retreat and distance<360 or not retreat and 280<distance<600:
+        shot_pos=incoming_source(actor,brain,now)
+        if not actor.has_buff(351401,now) and shot_pos is not None:result.append((10,shot_pos,ident))
+        if now<actor.e2_until and distance<=430:result.append((1,dest,ident))
+        if actor._tam_kiem_active(now):
+            if distance<=600:result.append((2,dest,ident))
+        else:
+            reach=actor.next_space_range(now)
+            if reach and distance<=reach:result.append((2,dest,ident))
+        if not blocked and distance<=330 and target.get('ai05_mark'):result.append((0,dest,ident))
+        if now>=actor.e2_until and (retreat and distance<360 or not retreat and 280<distance<600):
             point=mobility(actor,brain,target,seen,dest,retreat,now,456,fixed=True,blink=True)
             if point is not None:result.append((1,point,ident))
-        if distance<=480:result.append((2,dest,ident))
     elif tank==10000081:
         if retreat and distance<450 or distance<196 or actor.mp<25 and distance<840:
             result.append((10,pos,actor.id))
