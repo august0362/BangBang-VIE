@@ -106,6 +106,9 @@ function ph({ host: t, assets: e, catalog: n = e.garage }) {
     t.append(s));
   const i = new Set();
   let closeTimer;
+  // pinned: the clicked tank, kept open until closed. only: the locked tank, the sole one readable.
+  let pinned = null, only = null;
+  const tankKey = tank => tank && tank.tankId + ":" + tank.externalId;
   s.tabIndex = 0;
   s.addEventListener("pointerenter", () => clearTimeout(closeTimer));
   s.addEventListener("pointerleave", (event) => {
@@ -117,7 +120,7 @@ function ph({ host: t, assets: e, catalog: n = e.garage }) {
   s.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const tile = o;
-    l();
+    unpin();
     tile?.focus({ preventScroll: true });
   });
   let a = !1,
@@ -129,13 +132,40 @@ function ph({ host: t, assets: e, catalog: n = e.garage }) {
   function l() {
     c();
     clearTimeout(closeTimer);
-    s.hidden = true;
     o = null;
+    if (!pinned) s.hidden = true;
+  }
+  function unpin() {
+    pinned = null;
+    s.classList.remove("is-pinned");
+    l();
+  }
+  function pin(tank) {
+    if (a || !tank) return;
+    const target = only || tank;
+    if (pinned && !s.hidden && tankKey(pinned) === tankKey(target)) return;
+    pinned = target;
+    d(target);
+    if (s.hidden) return unpin();
+    s.classList.add("is-pinned");
+    const close = u("button", "✕", "m81-selection-info-close");
+    close.type = "button";
+    close.setAttribute("aria-label", "Đóng mô tả tank");
+    close.addEventListener("click", unpin);
+    s.prepend(close);
+  }
+  function limit(tank) {
+    const changed = tankKey(only) !== tankKey(tank);
+    only = tank || null;
+    if (!only || !changed) return;
+    if (pinned) pin(only);
+    else l();
   }
   function d(b) {
     if ((c(), a)) return;
     const f = uh(n, b);
     if (!f) {
+      s.hidden = true;
       l();
       return;
     }
@@ -178,6 +208,8 @@ function ph({ host: t, assets: e, catalog: n = e.garage }) {
     const _ = b.getAttribute("aria-describedby");
     b.setAttribute("aria-describedby", [_, s.id].filter(Boolean).join(" "));
     const w = () => {
+        const tank = typeof f == "function" ? f() : f;
+        if (pinned || (only && tank?.tankId !== only.tankId)) return;
         if (!g && !y) {
           m = false;
           if (o === b) {
@@ -196,7 +228,8 @@ function ph({ host: t, assets: e, catalog: n = e.garage }) {
             ((r = null),
               o === b &&
                 b.isConnected !== !1 &&
-                d(typeof f == "function" ? f() : f));
+                !pinned &&
+                d(only || tank));
           }, 0.5)));
       },
       v = {
@@ -213,7 +246,7 @@ function ph({ host: t, assets: e, catalog: n = e.garage }) {
           ((y = !1), w());
         },
         keydown: (k) => {
-          k.key === "Escape" && ((m = !0), o === b && l());
+          k.key === "Escape" && ((m = !0), pinned ? unpin() : o === b && l());
         },
       };
     for (const [k, I] of Object.entries(v)) b.addEventListener(k, I);
@@ -229,12 +262,12 @@ function ph({ host: t, assets: e, catalog: n = e.garage }) {
   }
   function p() {
     if (!a) {
-      (l(), (a = !0));
+      (unpin(), (a = !0));
       for (const b of [...i]) b();
       s.remove();
     }
   }
-  return { show: d, hide: l, bind: h, dispose: p, destroy: p };
+  return { show: d, hide: l, bind: h, pin, unpin, limit, dispose: p, destroy: p };
 }
 const mh=[{id:4,key:"all",label:"Tất cả"},{id:1,key:"attack",label:"Tấn công"},{id:2,key:"panzer",label:"Phòng thủ"},{id:3,key:"assist",label:"Hỗ trợ"}];function fh(t,e,n=4,s=""){const i=s.toLocaleLowerCase("vi");return t.filter(a=>a.containerType===0&&!Vi(a.tankId)&&!e.tanks[a.tankId]?.deferred&&(n===4||e.tanks[a.tankId]?.classification===n)&&`${e.tanks[a.tankId]?.name||""} ${a.tankId}`.toLocaleLowerCase("vi").includes(i)).sort((a,r)=>(r.level||1)-(a.level||1)||r.tankId-a.tankId)}const gh=Object.freeze({1:[[-10,205],[190,101],[190,308],[-10,0],[-10,409]],2:[[778,205],[575,101],[575,308],[778,0],[778,409]]}),bh=Object.freeze({backButton:{url:"/html5/assets/m81316/results/backButton.png",width:156,height:47,bytes:1692,sha256:"83e2a806214ee9ce5fab50813bf4a718b300e65f6c53cd7d8384621ce1197c7b",sourcePath:"www/rez/zh_CN/module/clientgoc_clean_r156_battleresult.swf",sourceSha256:"3dee69ea953cb2a904dd091cf93f4beed2d7aab8dd448444e53fc17b569dda8f",symbol:"mxml.gameplay.ResultPveSecondFrame__embed_mxml__rez_zh_CN_gui_summer_controls_gameplay_ResultBlueButton_l_png_1183814863",bitmapId:10,tagCode:36,tagSha256:"374a570f990bb90a5217101b5d78bb33c838742432c9a17b58578ac0e0cd3ab4"},win:{url:"/html5/assets/m81316/results/win.png",width:117,height:67,bytes:4029,sha256:"be2a56c0442d863854afb91aa8608f30f1103a93176d1f3b94893e087cb8e76d",sourcePath:"www/rez/zh_CN/module/clientgoc_clean_r156_battleresult.swf",sourceSha256:"3dee69ea953cb2a904dd091cf93f4beed2d7aab8dd448444e53fc17b569dda8f",symbol:"mxml.gameplay.ResultPveSecondFrame__embed_mxml__rez_zh_CN_gui_summer_controls_gameplay_win_t_png_138994585",bitmapId:9,tagCode:36,tagSha256:"eef46de8b9d5033232bedd1e8221de4fc2ff7d027b45ad0f6d3166fb98bb3b5c"},lose:{url:"/html5/assets/m81316/results/lose.png",width:117,height:67,bytes:3157,sha256:"1507097da900d09c84761e99d1b4ae0ac3a1a30a590174e1176321996a3c23c9",sourcePath:"www/rez/zh_CN/module/clientgoc_clean_r156_battleresult.swf",sourceSha256:"3dee69ea953cb2a904dd091cf93f4beed2d7aab8dd448444e53fc17b569dda8f",symbol:"mxml.gameplay.ResultPveSecondFrame__embed_mxml__rez_zh_CN_gui_summer_controls_gameplay_lose_t_png_1788717639",bitmapId:17,tagCode:36,tagSha256:"faca4f0db225336c341280384fbe60770af3e3f09201a16e728aa38cc7ccd567"},rewardPanel:{url:"/html5/assets/m81316/results/rewardPanel.png",width:477,height:421,bytes:3487,sha256:"dd0962f8ecb9cb1f69e70c13feda6ef7ca608823b824b17204e4e1a335cfa794",logical:"zh_CN/gui_summer/controls/gameplay/result_box_bk.png",sourceMember:"BangBang_BanGiao_20261021/SERVER_BB/www/rez/zh_CN/gui_summer/controls/gameplay/629130a47b7b1ec9034931d00f063f7c.png",byteIdentical:!0},boss201:{url:"/html5/assets/m81316/results/boss201.png",width:300,height:300,bytes:23915,sha256:"d3917d9ed3abd03c6a292ab56cc938f27056a6f55b94aa48a05276594094e305",logical:"zh_CN/map/stage116_boss.png",sourceMember:"BangBang_BanGiao_20261021/SERVER_BB/www/rez/zh_CN/map/e4bffac6e1aecd5df48069cf1ef67c61.png",byteIdentical:!0}}),le=(t,e,n,s,i)=>(Object.assign(t.style,{position:"absolute",left:`${e}px`,top:`${n}px`}),s!=null&&(t.style.width=`${s}px`),i!=null&&(t.style.height=`${i}px`),t),bi=t=>typeof t=="number"&&Number.isFinite(t);function bbLoadPercent(load){
   const fraction=load?.total>0?Math.max(0,Math.min(1,load.completed/load.total)):0;
@@ -876,6 +909,14 @@ this.lobbyPortrait.replaceChildren(this.assets.portraitForTank(e, {
   }
 
 
+  // The player's tank for this match, wearing the skin picked for it.
+  ownSelectionTank() {
+    const { play, flow, meta, accountId } = this.state;
+    const tankId = play.selection?.selectedTankId;
+    const mine = flow.roster.find((player) => player.accountId === accountId);
+    const owned = meta.tanks.find((tank) => tank.tankId === tankId && !tank.containerType);
+    return tankId ? { ...owned, tankId, ...(mine?.tankId === tankId && { externalId: mine.externalId }) } : null;
+  }
   setSelectionTab(tab) {
     this.selectionTab = tab;
     this.selectionInfo?.hide();
@@ -1124,7 +1165,7 @@ closeSelectionSkins(){this.disposeSelectionSkinPortraits(),this.selectionSkins?.
 updateSelection(){const e=this.state,n=e.play.selection;if(!n)return;
 if(this.loadingView || hl(e.flow,Date.now())===0 || e.multiplayer?.room?.asset_phase==="preparing"
    || e.multiplayer?.room?.asset_phase==="ready_check"){this.showMatchLoading();return}
-this.syncSelectionTabs(),this.renderSelectionSkins();const s=this.assets.m3.maps[String(e.flow.mapId)]?.preview;s&&this.selectionMap.getAttribute("src")!==fn(s.url)&&(this.selectionMap.src=fn(s.url)),this.selectionMap.alt=Li(e.flow.mapId);const i=JSON.stringify(e.flow.roster);if(this.loadingPreloadKey!==i&&(this.loadingPreloadKey=i,wh(this.assets,e)),this.selectionExtras?.update(e),this.selectionModeBanner){const p=e.multiplayer?.room,b=p?.entertainment_mode||null;if(!b)this.selectionModeBanner.hidden=!0;else{this.selectionModeBanner.hidden=!1;let f="";if(b==="clone"){const g=e.flow.roster.find(S=>S.accountId===e.accountId)?.camp||1,y=new Map;for(const S of e.flow.roster.filter(k=>k.camp===g)){const k=Number(S.tankId||0);k>0&&y.set(k,(y.get(k)||0)+1)}let m=0;for(const S of y.values())S>m&&(m=S);const _=[...y.entries()].filter(([,S])=>S===m),w=Number(n.selectedTankId||0),v=_.length?this.assets.tankName(_[0][0]):w?this.assets.tankName(w):"—";if(m>=2&&_.length===1)f=`ĐẤU NHÂN BẢN · Đa số phe bạn: ${v} (${m} phiếu) — Cả phe xuất trận cùng 1 xe!`;else if(m>=2&&_.length>1){const S=_.map(([k])=>this.assets.tankName(k)).join(" / ");f=`ĐẤU NHÂN BẢN · Hòa phiếu (${m} phiếu: ${S}) — Chọn ngẫu nhiên!`}else y.size>1?f="ĐẤU NHÂN BẢN · Chưa có ít nhất 2 thành viên trùng nhau — Hệ thống sẽ chọn ngẫu nhiên trong phe!":f=`ĐẤU NHÂN BẢN · Xe chung phe bạn: ${v} — Cả phe xuất trận cùng 1 xe!`}else b==="firepower"?f="ĐẤU HỎA LỰC · -80% hồi chiêu · +50% HP & tốc bắn · Không chọn trùng xe cùng phe":b==="fireball"?f="ĐẤU CẦU LỬA · Q đồng bộ Cầu Lửa đẩy vào dung nham · Nhặt tiếp tế nâng cấp Q & Space":b==="happy"&&(f="GIẢI ĐẤU VUI VẺ (FFA) · Thi đấu cá nhân tính điểm · Phá hộp quà & hạ hạng cao");O(this.selectionModeBanner,f)}}const a=e.flow.lockedAccountIds.includes(e.accountId),r=!!e.play.busy||a,o=e.meta.tanks.find(p=>p.tankId===n.selectedTankId),c=this.selectionSearch.value.toLocaleLowerCase("vi"),l=JSON.stringify([e.meta.tanks,n.selectedTankId,r,c,this.selectionCategory]);l!==this.selectionGridKey&&(this.selectionGridKey=l,this.selectionItems=fh(e.meta.tanks,this.assets.garage,this.selectionCategory,c),this.selectionWindow.style.height=`${Math.ceil(this.selectionItems.length/5)*102}px`,this.selectionQuery!==c&&(this.selectionQuery=c,this.selectionGrid.scrollTop=0),this.selectionTileKey="",this.renderSelectionTiles(),this.selectionDetail.replaceChildren(u("div",`${this.assets.tankName(n.selectedTankId)}
+this.syncSelectionTabs(),this.renderSelectionSkins(),this.selectionInfo?.limit(e.flow.lockedAccountIds.includes(e.accountId)?this.ownSelectionTank():null);const s=this.assets.m3.maps[String(e.flow.mapId)]?.preview;s&&this.selectionMap.getAttribute("src")!==fn(s.url)&&(this.selectionMap.src=fn(s.url)),this.selectionMap.alt=Li(e.flow.mapId);const i=JSON.stringify(e.flow.roster);if(this.loadingPreloadKey!==i&&(this.loadingPreloadKey=i,wh(this.assets,e)),this.selectionExtras?.update(e),this.selectionModeBanner){const p=e.multiplayer?.room,b=p?.entertainment_mode||null;if(!b)this.selectionModeBanner.hidden=!0;else{this.selectionModeBanner.hidden=!1;let f="";if(b==="clone"){const g=e.flow.roster.find(S=>S.accountId===e.accountId)?.camp||1,y=new Map;for(const S of e.flow.roster.filter(k=>k.camp===g)){const k=Number(S.tankId||0);k>0&&y.set(k,(y.get(k)||0)+1)}let m=0;for(const S of y.values())S>m&&(m=S);const _=[...y.entries()].filter(([,S])=>S===m),w=Number(n.selectedTankId||0),v=_.length?this.assets.tankName(_[0][0]):w?this.assets.tankName(w):"—";if(m>=2&&_.length===1)f=`ĐẤU NHÂN BẢN · Đa số phe bạn: ${v} (${m} phiếu) — Cả phe xuất trận cùng 1 xe!`;else if(m>=2&&_.length>1){const S=_.map(([k])=>this.assets.tankName(k)).join(" / ");f=`ĐẤU NHÂN BẢN · Hòa phiếu (${m} phiếu: ${S}) — Chọn ngẫu nhiên!`}else y.size>1?f="ĐẤU NHÂN BẢN · Chưa có ít nhất 2 thành viên trùng nhau — Hệ thống sẽ chọn ngẫu nhiên trong phe!":f=`ĐẤU NHÂN BẢN · Xe chung phe bạn: ${v} — Cả phe xuất trận cùng 1 xe!`}else b==="firepower"?f="ĐẤU HỎA LỰC · -80% hồi chiêu · +50% HP & tốc bắn · Không chọn trùng xe cùng phe":b==="fireball"?f="ĐẤU CẦU LỬA · Q đồng bộ Cầu Lửa đẩy vào dung nham · Nhặt tiếp tế nâng cấp Q & Space":b==="happy"&&(f="GIẢI ĐẤU VUI VẺ (FFA) · Thi đấu cá nhân tính điểm · Phá hộp quà & hạ hạng cao");O(this.selectionModeBanner,f)}}const a=e.flow.lockedAccountIds.includes(e.accountId),r=!!e.play.busy||a,o=e.meta.tanks.find(p=>p.tankId===n.selectedTankId),c=this.selectionSearch.value.toLocaleLowerCase("vi"),l=JSON.stringify([e.meta.tanks,n.selectedTankId,r,c,this.selectionCategory]);l!==this.selectionGridKey&&(this.selectionGridKey=l,this.selectionItems=fh(e.meta.tanks,this.assets.garage,this.selectionCategory,c),this.selectionWindow.style.height=`${Math.ceil(this.selectionItems.length/5)*102}px`,this.selectionQuery!==c&&(this.selectionQuery=c,this.selectionGrid.scrollTop=0),this.selectionTileKey="",this.renderSelectionTiles(),this.selectionDetail.replaceChildren(u("div",`${this.assets.tankName(n.selectedTankId)}
 Lv.${o?.level||1}${a?" · Đã chốt":""}`)));const d=JSON.stringify([e.flow.roster,e.flow.lockedAccountIds,o?.level,o?.haloId]);if(d!==this.lastKey){this.lastKey=d;const p=new Set(e.flow.roster.map(f=>f.accountId));for(const[f,g]of this.selectionRosterCards)p.has(f)||(g.portrait?.dispose?.(),g.card.remove(),this.selectionRosterCards.delete(f));const b=e.flow.roster.find(f=>f.accountId===e.accountId)?.camp||1;for (const [camp, column] of [[b, this.selectionLeft], [3 - b, this.selectionRight]]) {
       const players = e.flow.roster.filter(player => player.camp === camp);
       for (const [index, player] of players.entries()) {
@@ -1172,6 +1213,11 @@ Lv.${o?.level||1}${a?" · Đã chốt":""}`)));const d=JSON.stringify([e.flow.ro
         }
 
         view.card.dataset.camp = String(camp);
+        if (isSelf) {
+          view.card.classList.add("is-self");
+          view.card.title = "Xem mô tả tank của bạn";
+          view.card.onclick = () => this.selectionInfo?.pin(this.ownSelectionTank());
+        }
         const background = isSelf ? "selfPlayer" : camp === 1 ? "bluePlayer" : "redPlayer";
         view.card.style.backgroundImage = 'url("' + fn(this.assets.ui.assets["selection." + background].url) + '")';
         O(view.name, player.name);
@@ -1182,7 +1228,7 @@ Lv.${o?.level||1}${a?" · Đã chốt":""}`)));const d=JSON.stringify([e.flow.ro
       }
     }
     }
-    for(const{button:p,category:b}of this.selectionCategories)p.firstChild.src=fn(this.assets.ui.assets["selection."+b.key+(b.id===this.selectionCategory?"Active":"")].url),p.setAttribute("aria-pressed",String(b.id===this.selectionCategory));const h=this.assets.ui.assets[a?"selection.alreadyOn":"selection.confirmed"];this.confirmLabel.src=fn(h.url),Object.assign(this.confirmLabel.style,{left:(136-h.width)/2+"px",top:(58-h.height)/2-3+"px",width:h.width+"px",height:h.height+"px"}),this.confirm.disabled=r,this.cancel.disabled=!!e.play.busy,this.updateCountdown()}renderSelectionTiles(){if(this.screen!=="selecting"||!this.selectionItems)return;const e=this.state,n=e.play.selection?.selectedTankId,s=!!e.play.busy||e.flow.lockedAccountIds.includes(e.accountId),i=Math.max(0,Math.floor(this.selectionGrid.scrollTop/102)-1),a=i*5,r=Math.min(this.selectionItems.length,(i+5)*5),o=`${this.selectionGridKey}|${a}:${r}`;if(o!==this.selectionTileKey){this.selectionTileKey=o;for(const c of this.selectionTileCleanups||[])c();this.selectionTileCleanups=[],this.selectionWindow.replaceChildren(...this.selectionItems.slice(a,r).map((c,l)=>{const d=a+l,h=c.tankId===n,p=L("",()=>this.run(()=>this.client.selectTank(c.tankId)),{disabled:s,className:"m8-select-tank"+(h?" selected":""),title:this.assets.tankName(c.tankId),testId:"m8-select-"+c.tankId});p.dataset.tankId=String(c.tankId),p.setAttribute("aria-pressed",String(h)),G(p,d%5*102,Math.floor(d/5)*102,96,96),p.style.backgroundImage=`url("${fn(this.assets.ui.assets[h?"selection.tileSelected":"selection.tileUnselected"].url)}")`;const b=Math.max(1,Math.min(11,Math.trunc(Number(c.level)||1)));p.setAttribute("aria-label",`${this.assets.tankName(c.tankId)} · Lv.${b}`);const f = this.assets.portraitForTank(c, {
+    for(const{button:p,category:b}of this.selectionCategories)p.firstChild.src=fn(this.assets.ui.assets["selection."+b.key+(b.id===this.selectionCategory?"Active":"")].url),p.setAttribute("aria-pressed",String(b.id===this.selectionCategory));const h=this.assets.ui.assets[a?"selection.alreadyOn":"selection.confirmed"];this.confirmLabel.src=fn(h.url),Object.assign(this.confirmLabel.style,{left:(136-h.width)/2+"px",top:(58-h.height)/2-3+"px",width:h.width+"px",height:h.height+"px"}),this.confirm.disabled=r,this.cancel.disabled=!!e.play.busy,this.updateCountdown()}renderSelectionTiles(){if(this.screen!=="selecting"||!this.selectionItems)return;const e=this.state,n=e.play.selection?.selectedTankId,k=e.flow.lockedAccountIds.includes(e.accountId),s=!!e.play.busy||k,i=Math.max(0,Math.floor(this.selectionGrid.scrollTop/102)-1),a=i*5,r=Math.min(this.selectionItems.length,(i+5)*5),o=`${this.selectionGridKey}|${a}:${r}`;if(o!==this.selectionTileKey){this.selectionTileKey=o;for(const c of this.selectionTileCleanups||[])c();this.selectionTileCleanups=[],this.selectionWindow.replaceChildren(...this.selectionItems.slice(a,r).map((c,l)=>{const d=a+l,h=c.tankId===n,p=L("",()=>{this.selectionInfo.pin(c);if(!k)this.run(()=>this.client.selectTank(c.tankId))},{disabled:s&&!(k&&h),className:"m8-select-tank"+(h?" selected":""),title:this.assets.tankName(c.tankId),testId:"m8-select-"+c.tankId});p.dataset.tankId=String(c.tankId),p.setAttribute("aria-pressed",String(h)),G(p,d%5*102,Math.floor(d/5)*102,96,96),p.style.backgroundImage=`url("${fn(this.assets.ui.assets[h?"selection.tileSelected":"selection.tileUnselected"].url)}")`;const b=Math.max(1,Math.min(11,Math.trunc(Number(c.level)||1)));p.setAttribute("aria-label",`${this.assets.tankName(c.tankId)} · Lv.${b}`);const f = this.assets.portraitForTank(c, {
       size: 96,
       animate: h,
       selectionPose: true,
@@ -1207,7 +1253,7 @@ if(e===0)this.showMatchLoading();
 }}
 showMatchLoading(){
  if(!this.loadingView){
-   this.selectionInfo?.hide();
+   this.selectionInfo?.unpin();
    this.skinConfirm?.remove();
    this.disposeSelectionSkinPortraits();
    for(const el of this.content.children){el.inert=true;el.hidden=true}

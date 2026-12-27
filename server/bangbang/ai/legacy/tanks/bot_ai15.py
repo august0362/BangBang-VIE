@@ -112,7 +112,9 @@ def choices(actor,brain,target,seen,dest,retreat,blocked,now):
         end=dog_landing(actor,brain,seen,now,target,retreat)
         if end is not None:result.append((1,end,ident))
         if distance<=192 and not target.get('erlang_mark'):result.append((10,dest,ident))
-        if distance<=(600 if actor.phase==3 and now<actor.phase_end else 192):result.append((2,dest,ident))
+        phase=actor.phase if now<actor.phase_end else 1
+        ult_range=actor._ult_range(phase,now)
+        if distance<=ult_range:result.append((2,dest,ident))
         if distance<=192:result.append((10,dest,ident))
         if not actor.dog and distance<=720:
             point=brain.get('goal',pos) if retreat else dest

@@ -56,9 +56,16 @@ def wolf_ult_hit(self,target,raw,now,*,own_ratio=0,space=False,basic=False,curre
 
 
 def erlang_hit(self,target,raw,power,generation,now,*,basic=False,heal=False):
+    heal_rate=self._ult_heal_rate(now) if heal is True else heal
+    marked=target.has_buff(361403,now) and target.buff_sources.get(361403)==self.id
     packets=self.damage(raw,now,target=target,basic=basic,source_generation=generation)[0]
-    if heal and self.alive:
-        packets+=self.restore_hp((self.max_hp-self.hp)*D('.075' if target.info.get('npc_template') else '.15'),now)
+    current=self.alive and self.generation==generation
+    if marked:
+        packets+=self.damage(power*D('.45'),now,target=target,source_generation=generation)[0]
+        packets+=self._buff(361901,now,target.id)
+        if current:packets+=self.restore_hp(self.max_hp*D('.015'),now)
+    if heal_rate and current:
+        packets+=self.restore_hp((self.max_hp-self.hp)*(heal_rate/2 if target.info.get('npc_template') else heal_rate),now)
     return packets
 
 

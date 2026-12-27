@@ -7,6 +7,7 @@ from __future__ import annotations
 from bangbang.gameplay.modes.pve.pve_catalog import MAPS as PVE_MAPS
 
 import heapq
+from hashlib import blake2b
 import math
 import random
 import struct
@@ -604,6 +605,8 @@ class BattleArena:
             return None
         if flight.get('template')==352501:
             return None  # Mikasa's executor latches to water/static walls itself.
+        if flight.get('template')==361501:
+            return None  # User rule: Duong Tien's E runs through Thuy Tinh's wall.
         rects = self.water_rects(due)
         if not rects:
             return None
@@ -1145,7 +1148,19 @@ class TankActions:
         return b358 is not None and b358[1] > now and 32 not in self.buff_types(now)
 
     def cc_immune(self, now, *, slow=False):
-        return bool(self.dora_travel) or self.has_buff(311313,now) or self.has_buff(510711,now) or not slow and 54 in self.buff_types(now)
+        return (bool(self.dora_travel) or self.has_buff(311313,now) or self.has_buff(510711,now) or not slow and 54 in self.buff_types(now)
+                or self.overlord_resists(now))
+
+    def overlord_resists(self, now):
+        """Duong Tien's Ba Vuong: each attack has a 30% chance not to control him.
+
+        Rolled from the attack's own key, so every effect of one hit agrees and
+        an AI that only asks neither spends a random number nor learns another answer.
+        """
+        if not self.has_buff(361621,now):
+            return False
+        key = repr((getattr(self.arena,'damage_context',None),self.id,self.buff_versions.get(361621),now))
+        return int.from_bytes(blake2b(key.encode(),digest_size=4).digest(),'big')%100 < 30
 
     def is_area_targetable(self):
         # Keep each existing kit's protection policy unless it explicitly opts
@@ -1500,6 +1515,8 @@ class TankActions:
             duration = round(duration*.5)
         if harmful and is_cc and duration>0 and target.has_buff(318117,now):
             duration = round(duration*.75)
+        if harmful and is_cc and duration>0 and target.has_buff(361621,now):
+            duration = round(duration*.75)  # Duong Tien's Ba Vuong.
         if harmful and is_cc and duration>0 and target.has_buff(391308,now):
             duration=round(duration*.75)
         if harmful and is_cc and duration>0 and target.has_buff(367407,now):
@@ -2042,6 +2059,8 @@ class TankActions:
             reductions.append(D('.5'))
         if self.has_buff(388411,now) and self.buff_sources.get(388411)==target.id:
             reductions.append(D('.25'))
+        if self.has_buff(361403,now) and self.buff_sources.get(361403)==target.id:
+            reductions.append(D('.2'))
         if school=='physical' and self.has_buff(388112,now):
             reductions.append(D('.05')*self.buff_stacks[388112])
         if basic and target.has_buff(380401,now):

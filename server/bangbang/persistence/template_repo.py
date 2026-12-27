@@ -172,6 +172,9 @@ EXTRA_BUFF_ROWS = {
     330214: {'nBuffId': '330214', 'nEffectType': '0', 'iPersistTime': '500', 'iStackCount': '1', 'iAspect': '0'},
     # Kakashi's held shocks (client row in kakashi_shock.js).
     330112: {'nBuffId': '330112', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '20', 'iAspect': '1'},
+    # Duong Tien's Ba Vuong after an ultimate hit (client row in duong_tien.js). Its control
+    # resistance is applied by TankActions._buff and TankActions.overlord_resists.
+    361621: {'nBuffId': '361621', 'nEffectType': '0', 'iPersistTime': '3000', 'iStackCount': '1', 'iAspect': '1'},
 }
 
 

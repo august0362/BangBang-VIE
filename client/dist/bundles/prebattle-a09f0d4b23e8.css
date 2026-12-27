@@ -27,6 +27,30 @@
   overflow: auto;
   pointer-events: auto;
 }
+.m81-selection-info.is-pinned {
+  border-color: #ffd24a;
+}
+.m81-selection-info > .m81-selection-info-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  width: 26px;
+  height: 26px;
+  margin: -4px -4px 0 6px;
+  padding: 0;
+  border: 1px solid #69a0c8;
+  border-radius: 5px;
+  background: #0d2c4a;
+  color: #fff;
+  font: bold 14px/22px Tahoma, sans-serif;
+  cursor: pointer;
+}
+.m81-selection-info > .m81-selection-info-close:hover {
+  background: #a33232;
+}
+.m8-selection-player.is-self {
+  cursor: pointer;
+}
 .m81-selection-info > .m81-selection-info-bg {
   display: none;
 }

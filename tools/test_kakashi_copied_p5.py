@@ -144,9 +144,15 @@ class Part5CopyTest(P5Base):
             self.step(a, c, 700)
             self.assertGreater(p.hp, php0)
             self.assertFalse(t.has_buff(361111, c()))
+            self.assertFalse(t.has_buff(361112, c()))
+            self.assertFalse(p.has_buff(361113, c()))
+            self.assertFalse(p.has_buff(361114, c()))
             self.assertEqual(self.slot_id(p), 361601)
             self.assertTrue(self.cast(a, own, PLAYER[0] + 150))
             self.step(a, c, 700)
+            self.assertEqual(self.slot_id(p), 361611)
+            self.assertTrue(self.cast(a, own, PLAYER[0] + 150))
+            self.step(a, c, 900)
             self.assertEqual(self.slot_id(p), 361701)
             self.assertTrue(self.cast(a, own, PLAYER[0] + 150))
             self.step(a, c, 4500)
@@ -155,16 +161,19 @@ class Part5CopyTest(P5Base):
             a, c, p, t, own = self.make(87, 10)
             self.assertTrue(self.cast(a, own, PLAYER[0] + 150))
             self.assertTrue(t.has_buff(361403, c()))
-            self.assertFalse(t.has_buff(361111, c()))
+            self.assertTrue(t.has_buff(361111, c()))  # Mark reuses 361111 armor shred.
+            self.assertFalse(t.has_buff(361112, c()))
+            self.assertFalse(p.has_buff(361113, c()))
+            self.assertFalse(p.has_buff(361114, c()))
             hp_after_r = t.hp
             php_after_r = p.hp
             self.step(a, c, 100)
             self.assertTrue(self.cast(a, 0, PLAYER[0] + 150))
             self.step(a, c, 600)
             self.assertLess(t.hp, hp_after_r - D(1000))
-            self.assertEqual(p.hp - php_after_r, D(150))
+            self.assertEqual(p.hp - php_after_r, D(300))  # Basic (150) + R hit 2 (150).
             self.assertTrue(t.has_buff(361901, c()))
-            self.step(a, c, 6000)
+            self.step(a, c, 7000)
             self.assert_clean(p, c)
 
     # --- 88 Gilgamesh ---
