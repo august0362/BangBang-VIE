@@ -1,49 +1,8 @@
 // The new appearance shares the native eight-direction chassis and aim pivot.
+import {art} from "./art.js?v=1";
 const EXTERNAL = 10944;
 const TANK = 10000044;
-const files = {
-  "ink_basic": [38, 211, 6574, "3a57e69af3200758d81c7fcff83346543493647aef44f90452276ad36167d821"],
-  "ink_burst": [2048, 708, 449405, "91e3b92ebbf63cfd98741a49de0c51b206c278e7510e397e04e88ebdc8b93e66"],
-  "ink_charge": [1024, 326, 287001, "4edbba492ad4b115e532e7025a59cc0deaa62435ccb6867795766a8cb2b8bebe"],
-  "ink_clones": [2048, 1388, 1612867, "05d6e8111197d8b00d58a79598358c03a1d78e01d922a86eb0c8dc56e5f1da8b"],
-  "ink_fox": [1024, 1125, 494824, "0076dbd37ef687828a9c1d194ddfa1c0f8d3dff69da8e1706156b0f0f21a91f0"],
-  "ink_icon_e": [50, 50, 3487, "43b9e8fc223019cf380c2d3ad8867d09cfd86fd6c50e0a97c573ea348cb84f8e"],
-  "ink_icon_passive": [50, 50, 4215, "b73718706f079731caa5eae59cab8f1b0e208d4db2af31c8c55efeefaf650a3e"],
-  "ink_icon_r": [50, 50, 4672, "d7cc4d2d930bb8701ba3dfeb6ddb247dfa7db706021b177c007f547e145e67c5"],
-  "ink_icon_space": [50, 50, 5042, "8d000cf8d678f2dc046523690c0c234e78bf916d6ac5cb185db8eb3dde2eb54f"],
-  "ink_impact": [1024, 1079, 546847, "2b13e0f80fedbf08d567f96269c098719736b58da1c8079159375d05131b6ff5"],
-  "ink_ring": [2048, 671, 812337, "86475520b9300ef57043504452d64a4792d2c2e503d15607a0ff448a01a50158"],
-  "ink_slow": [1024, 832, 528501, "e1c9500aea64b1ab6dfed9eee6dab0424807315d87fd9f656c141b7df05fb5c6"],
-  "ink_trail": [1024, 1188, 464531, "a2025b8073b4aa64bb2d8a3443b2ceb87cb525ac63127a4f2f5c00c7799ec19c"],
-  "ink_volley": [1116, 288, 212664, "3e29c22f580e00006b0ae39a88c9e8ea66689806326cac698e178f83fa70b1d5"],
-  "ink_wind": [1002, 168, 217714, "b4e0f9bd7121fd18b5307bcbe53171f584dd9291514ae06d234ab680320bd5b9"],
-  "clone_seal": [640, 128, 178051, "cee2bb75aaf320a34d76d46f2637ebe65d328d4ee341cb762746922c0eb9a272"],
-  "basic": [38, 211, 5386, "5c193ad34ef9bd6918d63251c9d7ef0bdc4b372bc3482a060312f72d4c2c4b9c"],
-  "body": [150, 1200, 154786, "e63bd1880c06142b588a6a318a39449baec7a38296a7db3b84e440335bc5d8f6"],
-  "burst": [2048, 708, 473458, "a7adac35290dad3728c417aa507873e52488e080e532ba3aea7deba8885e191b"],
-  "cannon": [150, 150, 6644, "253734b9d9f4a766d117f2fc88cdf04ab2fdc3551c0e16ccc5e5c234d08d21d9"],
-  "clones": [2048, 1388, 1462424, "2f40021a5cd6c0d08ff2c66ca6ec8dd2a3f9882bf3789ccb98b8235c2691f099"],
-  "fox": [1024, 1125, 517698, "54fdf7b7cfe2e95fbadf1b9dc94e5e023d5b3f859f8c879ca88e0fdfaeb0117c"],
-  "icon_e": [96, 96, 23027, "bd8e322a731694d6b57800ee4b17a9ef2296398f38158794651966223e475cae"],
-  "icon_passive": [96, 96, 24373, "c41be6be9f90244d96080297728a57ba843791cdf90f537bdc5b32dd92660beb"],
-  "icon_r": [96, 96, 23684, "5d462913c9fe9ab6823b86eaae01ae137017d39f8b2ef7321f6d2b3f3ec3b9bc"],
-  "icon_space": [96, 96, 23483, "0c8b97e82ca24faee3b341cfcfd61654a0947b64139429ca95c46868ec00c45d"],
-  "impact": [1024, 1079, 517850, "97085626b3323b19efcfb06949d4654a960eca9a99d80421740cfba43839950a"],
-  "portrait": [200, 200, 56072, "a9a7dce0e86160467036b240bd8bd6c7d44325a719c24d4ed983fae07809e3ec"],
-  "ring": [384, 384, 155470, "e94431b7299b2c64a0fe79ac628ea0d3903a98003d25200ba6e08a33ce601554"],
-  "trail": [1024, 1188, 402266, "e98e0bcc6a672f42b6edb53548c01918214bb9ca72da100ff85609c2a76314ff"],
-  "volley": [1116, 288, 181396, "23fdce987230b9064c9945467adee3ea5bbe97bb09501bfd322951065cbbdf2f"],
-  "wind": [384, 384, 106415, "ccbc4720f4464d0e3c7ca8236cd0fa421f49dddc27637305ed7dc05c23a3d668"],
-  "body_flow": [1200, 600, 271673, "9c4c430a758a7ae93cee7ba2862ca140d2d7533030ade1873e39efd522806375"],
-  "portrait_flow": [1600, 800, 630636, "ba23bfb8a27b725ab1a6c980ef4db5f0a9dfe36586ea64215cf1e27ed02ad5ad"]
-};
-function sprite(name) {
-  const [width,height,bytes,sha256] = files[name];
-  const logical = "sage/" + name + ".png";
-  let url = new URL("../bb_icons/" + logical, import.meta.url).href;
-  if (name === "fox") url += "?v=" + sha256.slice(0,12);
-  return {logical,url,width,height,bytes,sha256,exists:true,category:"original",status:"ready",mode:"RGBA"};
-}
+const sprite = name => art("sage/" + name + ".png");
 const icons = {
   318401:sprite("icon_r"), 318201:sprite("icon_e"),
   318301:sprite("icon_space"), 318101:sprite("icon_passive"),

@@ -1,3 +1,4 @@
+import { artPath } from "./art_file.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -49,8 +50,7 @@ const files = new Map();
 function onDisk(url) {
   if (!files.has(url)) {
     const path = decodeURIComponent(new URL(url, site).pathname);
-    const icons = path.indexOf("/bb_icons/");
-    files.set(url, existsSync(new URL(icons < 0 ? "assets" + path : "client/dist" + path.slice(icons), root)));
+    files.set(url, existsSync(artPath(new URL(url, site)) ?? new URL("assets" + path, root)));
   }
   return files.get(url);
 }

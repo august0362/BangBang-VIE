@@ -9,6 +9,7 @@ Sources of truth are the precomputed HTML5 catalogs and tank manifests:
 * ``assets/html5/m810_modes_catalog.json``     (battle maps / modes)
 * ``assets/html5/m81314_assets_catalog.json``  (PvE map presentation)
 * ``assets/tanks/*/manifest.json``             (default appearance + skins)
+* ``assets/html5/custom_art_catalog.json``     (custom effects/icons, from tools/art.py)
 
 Output (default ``runtime/asset-manifest``):
 
@@ -322,6 +323,15 @@ class AssetIndexBuilder:
             if isinstance(tank_id, int) and ext is not None and isinstance(dep, dict):
                 entry = tanks.setdefault(str(tank_id), {"base": {}, "skins": {}})
                 entry["skins"][str(ext)] = self._entry_ids(dep, merged_runtime)
+
+        # Custom effects and icons (art_src/ -> tools/art.py). "tanks" lists what one skin needs.
+        for tank_id, skins in ((catalogs.get("custom_art_catalog.json") or {}).get("tanks") or {}).items():
+            entry = tanks.get(str(tank_id))
+            for ext, logicals in (skins.items() if entry else ()):
+                kind = "base" if str(ext) in entry["base"] else "skins"
+                # A skin made by the client alone wears its own art on top of the tank's first look.
+                own = entry[kind].get(str(ext)) or next(iter(entry["base"].values()), [])
+                entry[kind][str(ext)] = _uniq(list(own) + self._logical_ids(logicals, origin="custom-art"))
 
         # Default appearance + declared skins from tank manifests.
         for tank_id, manifest in tank_manifests.items():

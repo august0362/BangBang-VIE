@@ -29,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import art  # noqa: E402
 import deploy_assets_r2 as r2  # noqa: E402
 import sync_assets as sync  # noqa: E402
 from r2_client import R2Runner  # noqa: E402
@@ -255,6 +256,9 @@ class Plan:
             check_drift(self.deployed)
 
         step("Kiểm tra asset")
+        problems = art.check()
+        if problems:
+            raise Stop("Ảnh tự làm chưa sẵn sàng, chạy: python tools/art.py\n" + "\n".join("  - " + p for p in problems[:20]))
         self.assets = sync.compare()
         with tempfile.TemporaryDirectory() as tmp:
             self.version = build_manifest(Path(tmp))

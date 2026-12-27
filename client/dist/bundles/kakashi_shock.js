@@ -1,5 +1,6 @@
 // Kakashi: held shocks (Lôi Độn), their two buff counters and the evolved ultimate.
 // Server rules live in server/bangbang/gameplay/tanks/kakashi.py.
+import {art} from "./art.js?v=1";
 const BLINK_BUFF = 330111, SHOCK_BUFF = 330112, STUN_BUFF = 330145;
 const BLINK_SKILL = 330141, SHOCK_SKILL = 330161;
 // One id per tier (5/10/15/20 shocks), so the aiming circle shows the real radius.
@@ -256,60 +257,10 @@ export function drawTomoe(view, actor, point, now, opacity = 1, state) {
   if (over.length) return () => over.forEach(draw => draw());
 }
 
-const files = {
-  blink_shock: [1536, 1536, 1009769, "21888f0cc3cebbb2d77bc61be88c0761d3cc2189b2c4c5771e131b2b7d65f747"],
-  blink_shock_10644: [1536, 1536, 986093, "4faa9f6552ef81160690b25a53b281524f74584af311360e7be437a84d4a205c"],
-  blink_shock_10644_pink: [1536, 1536, 1206293, "975cc7cd4e282976d4f1f5e9c8ff6c4a470c10dc21089950bf94e858188dacfc"],
-  blink_shock_384: [1536, 1536, 1081055, "b95df7c87d6fe2019fe0778bdde7df88494e3e12ec6a26e76e747da5f3e137c3"],
-  blink_shock_385: [1536, 1536, 1203134, "b3ffb3084f8386d8e9e06a9b0080dc8f8406a5f435ca843205d84dd61a554857"],
-  icon_blink_shock: [128, 128, 33572, "79259ab606f924e3ca871124be390bc50727e25ce511caf3f58b42941937ddeb"],
-  icon_blink_shock_10644_pink: [128, 128, 36985, "d1e872968556f3619823c4984b2edd13123f9a8ef9cd3ddc3e77c75bd9ceffe6"],
-  icon_shock: [128, 128, 34000, "19136d430830f11578babb1b8805f9757b0dc0437fa972c952f01988555bc6f5"],
-  icon_shock_10644_pink: [128, 128, 37143, "5119c00d03e8ace5e74f8f6c19eacd67650ee2c7c786b0731f36678cda6845a2"],
-  icon_storm: [128, 128, 35849, "38fb3cc388606a5d6b84f374bc7e9e66f3c2f27f727f4d328bee035ef10052c8"],
-  icon_storm_10644_pink: [128, 128, 37735, "c03b43ca5c196da73a4ec3d92854a99e51d2f592ced330d92518ccffb1f09676"],
-  icon_stun: [128, 128, 30334, "56573163854112254e19a7b5c1c8fff4688a4727fed7398f1b018d30a0eae033"],
-  icon_stun_10644_pink: [128, 128, 33900, "f48148431862f6109cbdd6d2a1e4054219b62d10238a24bf93fa9f4827b0dfed"],
-  shock: [1280, 960, 991407, "8827e43f912af7f38142a3b8af259a93fa33be862a3d06ed4ec343fa3aec6877"],
-  shock_10644: [1280, 960, 892809, "efccb39594c2a18bcd7617c8eba53728043216b15ce0ac1623c939565bd2e3de"],
-  shock_10644_pink: [1280, 960, 1109228, "b7c4fc5041c413753c1ef7db7892351966598b6293f3abbf82c5b37257c159d0"],
-  shock_384: [1280, 960, 1027410, "b71e79126f360f18e2c0a211ed0d6da1c9faccf75dac67fae2a79fdafb030dfe"],
-  shock_385: [1280, 960, 1132292, "49bfc7869fe5c0463a5df599bed76759c4f7beaf29f5f8b15ea15e7a09b2c348"],
-  storm: [2048, 2048, 1679194, "ee707baf87a16d9088959f338b31f8ee85d6f126f2d38c6ecc16931ba551d4e8"],
-  storm_10: [2048, 2048, 2211553, "61d6bbccb24c342b263c8aa1e9aa2133199ae8d7594f91e487a8ca6ac6a2f039"],
-  storm_10644: [2048, 2048, 1720197, "e346a6083e0e8f89c93b5e5ff01f28fc7e411513c3c7e2b19d4bf4fef22efa28"],
-  storm_10644_pink: [2048, 2048, 2127202, "aec1c64dcea8aaa374ec94eadc5037d46ccafa66f35fe85622c153caa7c29623"],
-  storm_10_10644: [2048, 2048, 2062341, "2e0a291063fad589241cbc7a7c0d2b2134c9fb0e544ac08e9744aa3d01330d3a"],
-  storm_10_10644_pink: [2048, 2048, 2556339, "5d2279cf5d69554a1d71d6459627d81f6d5373c1af4cbe36f2e538e19a01d10f"],
-  storm_10_384: [2048, 2048, 2329962, "2bf7ff39d9c0de80537a404801fad95167bbbbbb6875b1408e328521d9cf60aa"],
-  storm_10_385: [2048, 2048, 2604565, "2660312c3fd9ac8e38e6efd8460737023e1d5d199a7401a2321c22ec57d28ee1"],
-  storm_15: [2048, 2048, 2711553, "13e1f619b0ba4c528d823a5133b877826914d1db0f7abfb2b0e521aebd6b973b"],
-  storm_15_10644: [2048, 2048, 2444761, "c36c8083f9a3dbf9f6e1ed172fd42da93c1185f2ad02d23cdcdfe2a076a51687"],
-  storm_15_10644_pink: [2048, 2048, 3019264, "439f7911369816dbad86ffa483bbe24827454fa96b7198b5f5f694aef68fda2f"],
-  storm_15_384: [2048, 2048, 2777608, "2fee56be6195ae124cd064527f9bd3f51950ac458f3ee2ad9c5a672c9f0ece4e"],
-  storm_15_385: [2048, 2048, 3081633, "809b119b2065fb52b7be4de00c655a002078840ae252be182f20514762b4f90e"],
-  storm_20: [2048, 2048, 3170621, "69bdfd7adb4e05f55781a75b9515a6c561e5fbb959cc36445f9686abb08ebf2c"],
-  storm_20_10644: [2048, 2048, 2758389, "7d331bb2c9949328d2ea8904a227d785dd194316ae3ed2f43d5093e1e5d99473"],
-  storm_20_10644_pink: [2048, 2048, 3437480, "a53500b8e9f6d67ed68f93477d4c7bb635c4de81e2e9f3e69b60924ee15fba3b"],
-  storm_20_384: [2048, 2048, 3190222, "14b17fe09f98f87511631311f8e6f29b791a7d43225fc6c64280e61b96457c3c"],
-  storm_20_385: [2048, 2048, 3533289, "9a650adbed986f74a0d4a322789a9f380e4b9d96c1d327357b3a331498f0140c"],
-  storm_384: [2048, 2048, 1911301, "f84ec7e17b803fd42d4dece71bc7c98ef566c52ca348211fe0005b08ff4f180a"],
-  storm_385: [2048, 2048, 2143894, "d5b082fbf567e4708b55fc2d2fcadd2789029e1e0bc1f069ad55aabdcf19b5be"],
-  stun: [768, 128, 83239, "e35b983fd3278e3938ae98162b090b28fcd5b41d0ed4e1cf1f5ba0edd45bac91"],
-  stun_10644: [768, 128, 101727, "b547b58e42445982bd7d601a0439c4e9994fdf09bb2d79e457ac707f0e535f62"],
-  stun_10644_pink: [768, 128, 121160, "209810714c0829a1a35db58dc89abb87e801b90c41d31de51af23b98d803f55e"],
-  stun_384: [768, 128, 92052, "25c9888e1b63de86b903f94f32ab4bd5cee78c29ce58577246ca19533d411bb3"],
-  stun_385: [768, 128, 115798, "a10d95bb3646f6d9701ec8587852484dd391ff6c93cc89cb95c827e97e991fd0"],
-};
 // Skin 10644 uses the pink set; "_10644" is its blue-white alternative.
 const LOOKS = {383: "", 384: "_384", 385: "_385", 10644: "_10644_pink"};
 const PINK = 10644;
-function sprite(name) {
-  const [width, height, bytes, sha256] = files[name];
-  const logical = "kakashi/" + name + ".png";
-  const url = new URL("../bb_icons/" + logical + "?v=" + sha256.slice(0, 12), import.meta.url).href;
-  return {logical, url, width, height, bytes, sha256, exists: true, category: "original", status: "ready", mode: "RGBA"};
-}
+const sprite = name => art("kakashi/" + name + ".png");
 const iconSet = suffix => Object.freeze({shock: sprite("icon_shock" + suffix), blink: sprite("icon_blink_shock" + suffix),
   storm: sprite("icon_storm" + suffix), stun: sprite("icon_stun" + suffix)});
 export const kakashiIcons = iconSet("");

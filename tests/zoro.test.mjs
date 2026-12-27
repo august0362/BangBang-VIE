@@ -1,3 +1,4 @@
+import { artBytes, pictureSize } from "./art_file.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -77,11 +78,11 @@ test("all 42 PNG assets match ART table dimensions, byte lengths and sha256", ()
       const logical = `zoro/${prefix}_${look}.png`;
       const asset = scene.assets[logical];
       assert.ok(asset, logical);
-      const bytes = read("client/dist/bb_icons/" + logical);
+      const bytes = artBytes(asset);
       assert.equal(bytes.length, asset.bytes, logical);
       assert.equal(createHash("sha256").update(bytes).digest("hex"), asset.sha256, logical);
       const rows = Math.ceil(spec.count / spec.cols);
-      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [spec.w * spec.cols, spec.h * rows], logical);
+      assert.deepEqual(pictureSize(bytes), [spec.w * spec.cols, spec.h * rows], logical);
     }
   }
 });
@@ -222,8 +223,8 @@ test("Kiem Y and Sat Kiem buffs show skin icons with stack counts, and E/Space s
       },
     };
     const buttons = hudButtons(state, scene, hud, 0, null, null);
-    assert.ok(buttons[1].icon.url.includes(`zoro/icon_e2_${look}.png`));
-    assert.ok(buttons[2].icon.url.includes(`zoro/icon_tamkiem_${look}.png`));
+    assert.ok(buttons[1].icon.url.includes(`zoro/icon_e2_${look}.`));
+    assert.ok(buttons[2].icon.url.includes(`zoro/icon_tamkiem_${look}.`));
     assert.equal(zoroSkillIcon(hud, actor, E2_SKILL).logical, `zoro/icon_e2_${look}.png`);
     assert.equal(zoroSkillIcon(hud, actor, TAM_KIEM_SKILL).logical, `zoro/icon_tamkiem_${look}.png`);
   }
@@ -236,7 +237,7 @@ test("Space button swaps to the maximum icon, range and text when the server sen
       const state = {clock: {serverTimeMs: "0", receivedAt: 0}, selfObjectId: 1, actors: {1: actor},
         skills: {1: {2: {slot: 2, skillId, count: 2, endTime: "0", nextChargeTime: "0"}}}};
       const button = hudButtons(state, scene, hud, 0, null, null)[2];
-      assert.ok(button.icon.url.includes(`zoro/icon_${icon}_${look}.png`), `${skillId} ${look}`);
+      assert.ok(button.icon.url.includes(`zoro/icon_${icon}_${look}.`), `${skillId} ${look}`);
     }
   }
   assert.equal(castMode(scene.skills[SPACE_MAX_SKILL], SPACE_MAX_SKILL), "point");
@@ -266,7 +267,7 @@ test("all three client bundles import the exact same zoro.js version", () => {
     .flatMap(name => [...read("client/dist/bundles/" + name).toString().matchAll(/zoro\.js\?v=(\w+)/g)].map(m => m[1]));
   assert.equal(versions.length, 3);
   assert.equal(new Set(versions).size, 1);
-  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-58/);
-  assert.match(read("client/dist/index.html").toString(), /battle_view-a83da8382125\.js\?v=hud-28/);
-  assert.match(read("client/dist/index.html").toString(), /visual_fixes-xa463159c3ad\.js\?v=cast-19/);
+  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-59/);
+  assert.match(read("client/dist/index.html").toString(), /battle_view-a83da8382125\.js\?v=hud-29/);
+  assert.match(read("client/dist/index.html").toString(), /visual_fixes-xa463159c3ad\.js\?v=cast-20/);
 });

@@ -15,13 +15,82 @@ Game sẽ khởi động lại, ai đang trong trận sẽ bị ngắt. Mỗi l�
 
 | Lệnh dừng vì | Cách xử lý |
 |---|---|
-| Chưa có khoá R2 | Người dùng tự chạy `deploy.bat --setup-cdn` một lần. Không hỏi xin khoá trong chat. |
+| Chưa có khoá R2 | Có ảnh mới thì mới cần. Người dùng tự chạy `deploy.bat --setup-cdn` một lần trên mỗi máy. Không hỏi xin khoá trong chat. |
 | Server có file khác bản đã deploy | Chép phần sửa đó vào project trước. `--overwrite-server` chỉ khi người dùng đồng ý bỏ. |
+| Ảnh tự làm chưa sẵn sàng | Chạy `tools/art.py`, sửa theo lỗi nó nêu. |
 | Test hỏng | Sửa lỗi. Không dùng `--skip-tests` nếu người dùng không yêu cầu. |
 | GitHub có bản mới hơn | `git pull` rồi deploy lại. |
 
 **Quay về bản cũ:** `git revert <commit>` rồi deploy như thường. Server giữ 10 bản backup code và
 database gần nhất ở `/opt/bangbang-vie/.deploy/backups`.
+
+## Khi thêm hoặc sửa ảnh, hiệu ứng, icon, âm thanh cho tank
+
+Ảnh tự làm chỉ có một đường vào game:
+
+`art_src/` (ảnh gốc) → `tools/art.py` (nén, đặt tên, ghi danh mục) → `art()` trong bundle → duyệt → deploy.
+
+**Không làm tay:** bỏ ảnh vào `client/dist/` hay `assets/html5/assets/custom/`, tự nén, tự ghi mã băm, tự thêm
+`?v=` cho ảnh, sửa `art_data.js` hay `custom_art_catalog.json`. `tools/deploy.py` dừng nếu ảnh nằm sai chỗ.
+
+### Các bước
+
+1. **Tạo bộ ảnh mới** (sửa ảnh có sẵn thì bỏ qua): `python -B -X utf8 tools/art.py --new <tên_bộ> --tank <mã tank>`.
+   Lệnh tự điền các skin của tank vào `pack.json`.
+2. **Bỏ ảnh gốc** (PNG nền trong suốt, MP3, WAV, OGG) vào `art_src/<tên_bộ>/`. Sửa ảnh thì ghi đè file gốc ở đó.
+   Tên bộ và tên file chỉ dùng chữ thường không dấu, số, gạch dưới.
+3. **Ghi skin nào dùng ảnh nào** trong `art_src/<tên_bộ>/pack.json`. Mỗi skin chỉ lấy ảnh của nó:
+   ```json
+   {"tanks": {"10000077": {"593": ["*_base.png"], "10642": ["*_hawk.png", "hit.mp3"]}},
+    "later": ["thu_nghiem_*"], "quality": 90}
+   ```
+   | Mục | Ý nghĩa |
+   |---|---|
+   | `tanks` | Mã tank → mã skin → tên file. Tải nền từ lúc chọn tank, có trên CDN và server. |
+   | `later` | Không bắt buộc. Ảnh chưa skin nào trong `tanks` dùng: chỉ tải khi cần, chỉ có trên server. |
+   | `quality` | Không bắt buộc, mặc định 90. Giảm khi skin quá nặng, rồi xem lại hình. |
+4. **Đóng gói:** `python -B -X utf8 tools/art.py`. Chỉ đi tiếp khi thấy `ẢNH XONG`. Thấy `DỪNG:` thì sửa đúng lỗi được nêu.
+5. **Gọi trong bundle của tank** (`client/dist/bundles/<tank>.js`): `import {art, artSheet} from "./art.js?v=1";`
+   - Icon, ảnh đơn, âm thanh: `art("zoro/icon_e2_base.png")`. Luôn gọi bằng tên file gốc, dù file gửi đi là WebP.
+   - Hoạt ảnh nhiều khung: `artSheet("zoro/wave_base.png", {cols: 6, count: 6, w: 348, h: 414, anchor: [174, 207], fps: 24})`.
+     `w`, `h` là cỡ một khung; `anchor` là điểm của khung đặt trúng mục tiêu.
+   - Chỉ thay ảnh, giữ nguyên tên, cỡ và số khung thì không cần sửa code.
+   - Sửa bundle thì tăng `?v=` của bundle đó ở **mọi** nơi import nó và trong `client/dist/index.html`.
+6. **Kiểm tra** theo mục dưới, rồi **cho người dùng duyệt hình**.
+7. **Ghi một dòng nhật ký** vào `docs/ASSET_CHANGELOG.md` (file này chỉ có trên máy, không lên GitHub).
+8. **Deploy** theo mục đầu file, chỉ khi người dùng yêu cầu.
+
+Giới hạn: mỗi skin tối đa 6 MB sau khi nén, mỗi cạnh ảnh tối đa 4096 điểm.
+
+### Đổi hiệu ứng theo skin: không lấn sang tank khác
+
+Mọi tank đi chung một chỗ vẽ hiệu ứng trong `ui_asset_registry-*.js`, hàm của từng tank được hỏi lần lượt.
+Hàm của một tank **chỉ được trả kết quả cho hiệu ứng của chính nó** (so mã hiệu ứng `nBulletId`), còn lại trả `null`.
+Mẫu đúng: `OWN_EXHIBITS` trong `zoro.js`.
+
+Lỗi thật ngày 2026-12-27: `zoroSkillFx` trả màu gốc cho cả hiệu ứng của Dương Tiễn, nên skin Ma Vương và skin vàng
+mất màu Cắm Thương và nhát 2 của R. Test từng tank vẫn đạt. Vì vậy khi thêm hàm loại này, viết test gọi theo đúng
+thứ tự trong registry với tank khác, như trong `tests/duong_tien_r_ulti.test.mjs`.
+
+### Kiểm tra trước khi đưa duyệt
+
+1. `python -B -X utf8 tools/test_art.py` và `node --test "tests/*.test.mjs"` đều đạt.
+2. Vào trận thật trên máy, dùng **từng chiêu với từng skin** đã sửa: đúng màu, đúng cỡ, đúng hướng, console không có lỗi.
+3. Có sửa chỗ dùng chung (`ui_asset_registry-*.js`, `battle_view-*.js`, `art.js`) thì thử thêm ít nhất một tank khác
+   có hiệu ứng tự làm. Kakashi chép được chiêu của tank đó thì thử cả bản chép.
+4. Có sửa server thì làm thêm phần kiểm tra trong `docs/ASSET_CHANGELOG.md`.
+5. Nói rõ với người dùng phần nào đã xem trong trận, phần nào chưa.
+
+### Lỗi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+|---|---|
+| `Thiếu ảnh <tên>` khi mở game | Tên trong `art()` sai, hoặc chưa chạy `tools/art.py`. |
+| `chưa ghi skin nào dùng …` | Thêm file đó vào `tanks` hoặc `later` trong `pack.json`. |
+| `file thừa` | Có file bỏ tay vào thư mục sinh ra. Chuyển ảnh gốc sang `art_src/<tên_bộ>/`. |
+| `nặng … MB` | Giảm số khung, cỡ khung hoặc `quality`. |
+| Skin ra sai màu | Hàm của tank khác trả lời thay, xem mục trên. Hoặc thiếu mã skin trong bảng màu của tank. |
+| Vào trận chậm | Đo trong trận thật xem file nào được tải và tải lúc nào, rồi mới kết luận. Dung lượng trên đĩa không nói lên điều đó. |
 
 ## Quy tắc chung
 
@@ -29,4 +98,4 @@ database gần nhất ở `/opt/bangbang-vie/.deploy/backups`.
 - Không ghi đè `config/server_profile.json` trên server.
 - Không đưa `data/`, `access.key`, mật khẩu hay khoá lên GitHub.
 - Sửa asset, buff, chiêu hay mô tả: làm theo `docs/ASSET_CHANGELOG.md` và ghi thêm một dòng nhật ký.
-- Sửa ảnh trong `assets/` thì đặt tên file mới. Trình duyệt giữ bản cũ của file trùng tên tới một năm.
+- Sửa ảnh có sẵn trong `assets/` thì đặt tên file mới (ảnh từ `art_src/` đã tự đổi tên). Trình duyệt giữ bản cũ của file trùng tên tới một năm.

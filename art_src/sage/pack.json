@@ -1,0 +1,55 @@
+{
+ "tanks": {
+  "10000044": {
+   "293": [
+    "clone_seal.png"
+   ],
+   "294": [
+    "clone_seal.png"
+   ],
+   "295": [
+    "clone_seal.png"
+   ],
+   "10241": [
+    "clone_seal.png",
+    "ink_basic.png",
+    "ink_burst.png",
+    "ink_charge.png",
+    "ink_clones.png",
+    "ink_fox.png",
+    "ink_icon_e.png",
+    "ink_icon_passive.png",
+    "ink_icon_r.png",
+    "ink_icon_space.png",
+    "ink_impact.png",
+    "ink_ring.png",
+    "ink_slow.png",
+    "ink_trail.png",
+    "ink_volley.png",
+    "ink_wind.png"
+   ],
+   "10944": [
+    "basic.png",
+    "body.png",
+    "body_flow.png",
+    "burst.png",
+    "cannon.png",
+    "clone_seal.png",
+    "clones.png",
+    "fox.png",
+    "icon_e.png",
+    "icon_passive.png",
+    "icon_r.png",
+    "icon_space.png",
+    "impact.png",
+    "ring.png",
+    "trail.png",
+    "volley.png",
+    "wind.png"
+   ]
+  }
+ },
+ "later": [
+  "*"
+ ]
+}
