@@ -78,11 +78,12 @@ def city_packets(db):
 
 
 def reward_packet(won, state=None):
+    from bangbang.services import match_rewards
     rule = (state or {}).get('battle', {}).get('pve_reward', {})
     items = REWARD_V3 if rule.get('version') == 3 else REWARD
     if rule.get('version') == 3 and rule.get('second_pet'):
         items += (SECOND_PET,)
-    return award_packet(items if won else (), kind=1)
+    return award_packet(items if won else (), kind=1, gift=match_rewards.PVE_CLEAR_XU_KHOA if won else 0)
 
 
 def deliver(db, progress):
@@ -154,6 +155,10 @@ def complete(db, state, arena):
             progress['second_pet_pending'] = True
         current['best_grade'] = max(current['best_grade'],evaluation(arena)[0])
     packets = deliver(db, progress) if won else []
+    if won:
+        from bangbang.services import match_rewards
+        _, rw_packets = match_rewards.grant_pve_reward(db, storage.profile_id(), run)
+        packets.extend(rw_packets)
     shop._set(db, SETTING, progress)
     packets.append((1304, city_body(progress)))
     from bangbang.services import quest_contract

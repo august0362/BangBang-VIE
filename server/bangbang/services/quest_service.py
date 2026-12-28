@@ -753,6 +753,22 @@ def _grant_fizz(db, profile_id: int, day_key: str, amount: int) -> None:
     )
 
 
+DAILY_QUEST_XU_KHOA = 50
+ACHIEVEMENT_XU_KHOA_PER_SCORE = 10
+
+
+def _wallet_gift_headroom(db, profile_id: int) -> int | None:
+    """Return remaining capacity in currency[2] (Xu khóa), or None if no wallet row exists."""
+    with storage.for_profile(int(profile_id)):
+        raw = cosmetic_shop._get(db, cosmetic_shop.PROFILE)
+    if not isinstance(raw, dict):
+        return None
+    currencies = raw.get('currency')
+    if not isinstance(currencies, list) or len(currencies) != 6:
+        return None
+    return max(0, mail_rewards.MAX_INT - max(0, int(currencies[2])))
+
+
 def claim_quest(
     db,
     state: dict | None,
@@ -829,6 +845,19 @@ def claim_quest(
         if qt.choice_rewards:
             chosen = qt.choice_rewards[min(max(0, int(choice_index)), len(qt.choice_rewards) - 1)]
             reward_items.append({'kind': chosen.kind, 'id': chosen.id, 'quantity': chosen.quantity})
+
+        # Bonus Xu khóa for daily quests (nType==1); existing nRewardGolden Bạc stays untouched.
+        if qt.raw_type == 1 and DAILY_QUEST_XU_KHOA > 0:
+            headroom = _wallet_gift_headroom(db, pid)
+            if headroom is not None:
+                existing_gift = sum(
+                    item['quantity']
+                    for item in reward_items
+                    if item['kind'] == 'currency' and item['id'] == 'gift'
+                )
+                bonus_gift = min(DAILY_QUEST_XU_KHOA, max(0, headroom - existing_gift))
+                if bonus_gift > 0:
+                    reward_items.append({'kind': 'currency', 'id': 'gift', 'quantity': bonus_gift})
 
         # Merge duplicate currency/item IDs before passing to mail_rewards.plan.
         merged: dict[tuple[str, str], dict] = {}
@@ -907,14 +936,30 @@ def claim_achievement(
                 'INSERT OR IGNORE INTO quest_honors_v1(profile_id, honor_id, unlocked_at) VALUES(?,?,?)',
                 (pid, int(at.honor_id), now_ts),
             )
+        packets: list[tuple[int, bytes]] = []
+        xu_khoa_granted = 0
+        if at.score > 0 and ACHIEVEMENT_XU_KHOA_PER_SCORE > 0:
+            headroom = _wallet_gift_headroom(db, pid)
+            if headroom is not None:
+                xu_khoa_granted = min(int(at.score) * ACHIEVEMENT_XU_KHOA_PER_SCORE, headroom)
+                if xu_khoa_granted > 0:
+                    with storage.for_profile(pid):
+                        plan_val = mail_rewards.plan(
+                            db,
+                            pid,
+                            [{'kind': 'currency', 'id': 'gift', 'quantity': xu_khoa_granted}],
+                            available=cat.item_catalog,
+                        )
+                        packets.extend(mail_rewards.commit_plan(db, state or {}, plan_val))
         if own_tx:
             db.commit()
         return {
             'already_claimed': False,
             'achievement_id': int(achievement_id),
             'score_granted': at.score,
+            'xu_khoa_granted': xu_khoa_granted,
             'honor_id': at.honor_id,
-            'packets': [],
+            'packets': packets,
         }
     except BaseException:
         if own_tx:
@@ -986,7 +1031,11 @@ def get_snapshot(
                 'p': prog,
                 't': tgt,
                 'pre_ok': prereq_met,
-                'rw': [_serialize_reward(r) for r in qt.rewards],
+                'rw': (
+                    [_serialize_reward(r) for r in qt.rewards]
+                    + ([{'kind': 'currency', 'id': 'gift', 'qty': DAILY_QUEST_XU_KHOA, 'name': 'Xu khóa'}]
+                       if qt.raw_type == 1 and DAILY_QUEST_XU_KHOA > 0 else [])
+                ),
             }
             if qt.pre_quest_id is not None:
                 entry['pre'] = qt.pre_quest_id

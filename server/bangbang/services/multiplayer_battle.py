@@ -130,6 +130,7 @@ class Match:
     disconnected_at: dict = field(default_factory=dict)
     mailboxes: dict = field(default_factory=dict)
     pending: list = field(default_factory=list)
+    reward_packets: dict = field(default_factory=dict)
     created: float = field(default_factory=time.monotonic)
     last_real: float = field(default_factory=time.monotonic)
     finished_at: float = 0.0
@@ -862,9 +863,12 @@ class BattleService:
             db.execute('BEGIN IMMEDIATE')
             for match in matches:
                 settled=merged=None
+                reward_pkts={}
                 phase='finished' if match.arena.pk['finished'] else match.phase
                 if match.arena.pk['finished'] and not match.state['battle'].get('completed_recorded'):
-                    settled,merged=ranked_matches.settle_shared(db,match.states,match.arena)
+                    settled,merged=ranked_matches.settle_shared(
+                        db,match.states,match.arena,reward_packets_out=reward_pkts
+                    )
                 states=settled or match.states
                 canonical=_serialization_view(match.state)
                 canonical['multiplayer_players']=[dict(object_id=match.objects[ident],camp=state['room']['camp'],state=state)
@@ -883,13 +887,16 @@ class BattleService:
                         db.execute('UPDATE worlds SET state=?,arena=NULL,updated_ms=? WHERE profile_id=?',
                                    (encoded,time.time_ns()//1000000,ident))
                         world_json[ident]=encoded
-                results.append((match,phase,settled,merged,world_json))
+                results.append((match,phase,settled,merged,world_json,reward_pkts))
             db.commit()
         except BaseException:
             db.rollback()
             raise
-        for match,phase,settled,merged,world_json in results:
+        for match,phase,settled,merged,world_json,reward_pkts in results:
             match.world_json.update(world_json)
+            if reward_pkts:
+                for ident, pkts in reward_pkts.items():
+                    match.reward_packets.setdefault(ident, []).extend(pkts)
             if settled is not None:
                 from bangbang.services import match_settlement_contract
                 committed_targets = []
@@ -921,6 +928,13 @@ class BattleService:
             for ident,state in match.states.items():
                 actor=match.arena.actors[match.objects[ident]]
                 match.pending.extend(private(actor,packet) for packet in ranked_matches.update_packets(state))
+        if match.reward_packets:
+            from bangbang.engine.viewers import private
+            for ident, pkts in list(match.reward_packets.items()):
+                if ident in match.objects and match.objects[ident] in match.arena.actors:
+                    actor = match.arena.actors[match.objects[ident]]
+                    match.pending.extend(private(actor, packet) for packet in pkts)
+            match.reward_packets.clear()
         count = len(match.pending)
         self._fanout(match,match.pending)
         match.pending=[];match.error=''

@@ -664,7 +664,9 @@ def _client_handler(conn: socket.socket, addr) -> None:
             if pve_pkts and 'char_id' in session_state:
                 match_settlement_contract.notify_committed([session_state['char_id']])
         else:
-            ranked_matches.checkpoint(session_state,arena,saved_arena,world_db)
+            reward_pkts = ranked_matches.checkpoint(session_state,arena,saved_arena,world_db) or []
+            if reward_pkts:
+                pending_pve_sync.extend(reward_pkts)
         last_tick_checkpoint = time.monotonic()
 
     def checkpoint(sync=True):
@@ -767,6 +769,8 @@ def _client_handler(conn: socket.socket, addr) -> None:
                 finished = bool(actions.pk and actions.pk.get('finished'))
                 send_actions(packets)
                 checkpoint(sync=finished)
+                if finished and pending_pve_sync:
+                    send_actions([])
         perf.observe('gate.tick_actions_ms', (time.perf_counter() - started) * 1000)
         perf.incr('gate.tick_actions_calls')
 
@@ -1964,9 +1968,13 @@ def _client_handler(conn: socket.socket, addr) -> None:
                         # Dispatch only tanks with implemented base mechanics.
                         battle = session_state["battle"]
                         if battle and battle.get("entered") and battle.get("actions"):
-                            packets = battle["actions"].handle(mid,payload)
+                            actions = battle["actions"]
+                            packets = actions.handle(mid,payload)
+                            finished = bool(actions.pk and actions.pk.get('finished'))
                             send_actions(packets)
-                            checkpoint(sync=False)
+                            checkpoint(sync=finished)
+                            if finished and pending_pve_sync:
+                                send_actions([])
                             continue
 
                     elif mid in (509, 512, 613):
@@ -2032,9 +2040,9 @@ def _client_handler(conn: socket.socket, addr) -> None:
                         # Commit before confirming; reconnect must not resurrect
                         # the surrendered match or its pending combat events.
                         checkpoint()
-                        # Flush the committed city/reward sync with this exit,
+                        # Flush any committed city/reward sync (PvE or solo PvP/Ent) with this exit,
                         # not an unrelated later request after returning to hall.
-                        if solo_pve:
+                        if pending_pve_sync:
                             send_actions([])
                         # S1707 clears battle state; the original S1017 handler
                         # clears room/pairing state and explicitly opens MAIN.

@@ -152,9 +152,12 @@ def deliver(db):
                       'ORDER BY round_id', (storage.profile_id(),)).fetchall()
     if not rows:
         return []
+    from bangbang.services import match_rewards
     bag = inventory.load(db)
     before = deepcopy(bag)
     delivered = 0
+    total_xu_khoa = 0
+    wallet_packets = []
     for row in rows:
         trial = deepcopy(bag)
         try:
@@ -165,12 +168,21 @@ def deliver(db):
         bag = trial
         db.execute('UPDATE world_boss_rewards SET delivered=1 WHERE round_id=? AND profile_id=?',
                    (row[0], storage.profile_id()))
+        rw, wpkts = match_rewards.grant_world_boss_reward(db, storage.profile_id(), row[0])
+        if rw:
+            total_xu_khoa += int(rw.get('xu_khoa', 0))
+        if wpkts:
+            wallet_packets = wpkts
         delivered += 1
     result = []
     if delivered:
         inventory.save(bag, db)
+        result += wallet_packets
         result += bag_updates(before, bag, (3,))
-        result.append(shop.tip(0, f'Đã nhận {delivered} bộ nguyên liệu Boss Thế Giới vào túi.'))
+        if total_xu_khoa > 0:
+            result.append(shop.tip(0, f'Đã nhận {delivered} bộ nguyên liệu và {total_xu_khoa:,} Xu khóa Boss Thế Giới.'))
+        else:
+            result.append(shop.tip(0, f'Đã nhận {delivered} bộ nguyên liệu Boss Thế Giới vào túi.'))
     if delivered < len(rows):
         result.append(shop.tip(0, 'Túi nguyên liệu đầy. Thưởng Boss Thế Giới đã lưu; dọn túi rồi đăng nhập lại để nhận.'))
     return result

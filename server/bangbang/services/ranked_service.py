@@ -311,7 +311,7 @@ def stable_room_roster(state):
 
 def prepare_room(state, db, *, now=None, rng=None):
     """Build a random supported room in memory; only S1721 is sent to the UI."""
-    from bangbang.services.bot_setup_service import configure_room, load_setup, MODE_MAPS, BOT_MAPS
+    from bangbang.services.bot_setup_service import configure_room, load_setup, PVP_MULTIPLAYER_MODES
     from bangbang.ai.policy import ELITE, LEGACY
     if state.get('battle') or state.get('tank_selection'):
         return False
@@ -325,8 +325,7 @@ def prepare_room(state, db, *, now=None, rng=None):
     # copies it once. Restore/respawn never re-evaluates rank or next settings.
     setup['bot_ai'] = ELITE if section(context['elo'])['type'] >= PRO_MIN_SECTION_TYPE else LEGACY
     setup['bot_ai_allies'] = setup['bot_ai_enemies'] = setup['bot_ai']
-    setup['mode'] = rng.choice([mode for mode, ident in MODE_MAPS.items()
-                                if ident in BOT_MAPS and not mode.startswith('test')])
+    setup['mode'] = rng.choice(list(PVP_MULTIPLAYER_MODES))
     setup.update(team_size=5, allies=[], enemies=[])
     state['room'] = dict(room_id=1001, name='Đấu rank', map_id=19, mode=3, room_type=9,
                          state=0, camp=1, ready=1, max_num=10, min_num=2, ob_num=0)
@@ -438,11 +437,22 @@ def _settle(db, state, arena, now, *, player=None):
         summary['entertainment_mode'] = ent_mode
     if happy_board is not None:
         summary['happy_leaderboard'] = happy_board
+    reward_packets = []
     if ent_mode and not ranked:
         from bangbang.gameplay.modes.entertainment.rewards import grant_match_rewards
-        ent_rewards = grant_match_rewards(db, state, arena, summary, now_ms=int(now * 1000))
+        ent_rewards = grant_match_rewards(
+            db, state, arena, summary, now_ms=int(now * 1000), packets_out=reward_packets,
+        )
         if ent_rewards is not None:
             summary['entertainment_rewards'] = ent_rewards
+    else:
+        from bangbang.services import match_rewards
+        m_rewards, m_packets = match_rewards.grant_match_reward(
+            db, state, arena, summary, player=player or arena.player, now_ms=int(now * 1000),
+        )
+        if m_rewards is not None:
+            summary['match_rewards'] = m_rewards
+        reward_packets.extend(m_packets)
     from bangbang.services import match_settlement_contract
     settlement_rec = match_settlement_contract.record_settlement(
         db, state, arena, summary, player=player or arena.player, now_ms=int(now * 1000),
@@ -454,13 +464,14 @@ def _settle(db, state, arena, now, *, player=None):
                (ident, ident, HISTORY_LIMIT))
     from bangbang.services import server_telemetry
     server_telemetry.record_match_result(db, summary, profile_id=ident)
-    battle.update(completed_recorded=True, rank_result=rank_result, result_summary=summary, _settlement_record=settlement_rec)
+    battle.update(completed_recorded=True, rank_result=rank_result, result_summary=summary,
+                  _settlement_record=settlement_rec, _reward_packets=reward_packets)
     context = brief(db, ident, now)
     state.update(context)
 
 
 
-def settle_shared(db, states, arena, *, now=None):
+def settle_shared(db, states, arena, *, now=None, reward_packets_out=None):
     """Prepare every human's result in the caller's one durable transaction.
 
     A shared UUID is idempotent independently for each real profile. Virtual
@@ -484,6 +495,9 @@ def settle_shared(db, states, arena, *, now=None):
             actor=next(a for a in arena.actors.values()
                        if a.info.get('human',a.id==1) and a.info['acct_id']==ident)
             _settle(db,state,arena,now,player=actor)
+        pkts = battle.pop('_reward_packets', [])
+        if reward_packets_out is not None and pkts:
+            reward_packets_out[ident] = list(pkts)
         merged.update(battle.get('rank_result',{}))
     # Everyone sees the same complete ranked scoreboard, while own history
     # outcome/delta remain computed from that human's actual camp.
@@ -504,10 +518,12 @@ def checkpoint(state, arena, snapshot, db, *, now=None):
     pending = bool(battle and arena and arena.pk and arena.pk['finished']
                    and not battle.get('completed_recorded'))
     if not pending:
-        return storage.save_world(state, snapshot, db=db)
+        storage.save_world(state, snapshot, db=db)
+        return []
     now = time.time() if now is None else now
     working = dict(state, battle={k:v for k,v in battle.items() if k != 'actions'})
     did_settle = False
+    reward_packets = []
     try:
         db.execute('BEGIN IMMEDIATE')
         # Supports a recovery from a durable result whose old world was copied
@@ -529,6 +545,7 @@ def checkpoint(state, arena, snapshot, db, *, now=None):
         else:
             _settle(db, working, arena, now)
             did_settle = True
+            reward_packets = working['battle'].pop('_reward_packets', [])
         db.execute('UPDATE worlds SET state=?,arena=?,updated_ms=? WHERE profile_id=?',
                    (_json(working), snapshot, int(now * 1000), storage.profile_id()))
         db.commit()
@@ -537,12 +554,13 @@ def checkpoint(state, arena, snapshot, db, *, now=None):
         raise
     settled_rec = working['battle'].pop('_settlement_record', None)
     battle.update(working['battle'])
-    for key in ('elo', 'elo_section', 'pre_elo_section', 'season_id'):
+    for key in ('elo', 'elo_section', 'pre_elo_section', 'season_id', 'level', 'exp'):
         if key in working:
             state[key] = working[key]
     if did_settle:
         from bangbang.services import match_settlement_contract
         match_settlement_contract.notify_committed(settled_rec or state['char_id'])
+    return reward_packets
 
 
 def register_selection(state, db, now=None):

@@ -1,0 +1,98 @@
+/* The 1000px board is centered on a larger stage. Use its right gutter
+   without moving the last column, the skin carousel or the confirm button. */
+.m8-content > .m81-selection-info {
+  --side: clamp(11px, calc(3vw - 20px), 18px);
+  width: clamp(220px, calc(50vw - 292px), 360px);
+  padding: 0 var(--side) 18px;
+  border: 1px solid #6b9bae;
+  border-radius: 12px 4px;
+  background: linear-gradient(152deg, #173852, #0e223a 60%, #091d31);
+  box-shadow: 0 8px 22px #03152859, inset 0 0 0 3px #0c2033;
+  font: 400 14px/1.48 "Segoe UI", Arial, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #7199ae transparent;
+  overscroll-behavior: contain;
+  color: #dfedf7;
+}
+.m8-content > .m81-selection-info.is-pinned { border-color: #e1bd76 }
+.m81-selection-info > .m81-selection-info-name {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0 calc(-1 * var(--side));
+  padding: 13px var(--side) 12px;
+  background: linear-gradient(110deg, #204565, #13324e);
+  border-bottom: 1px solid #d9b57988;
+  color: #ffe4a8;
+  font: 700 19px/1.26 Georgia, "Times New Roman", serif;
+  text-align: left;
+  text-shadow: 0 1px 2px #001527;
+}
+.m81-selection-info.is-pinned > .m81-selection-info-name { padding-right: 47px }
+.m81-selection-info.is-pinned > .m81-selection-info-close {
+  z-index: 2;
+  top: 10px;
+  width: 29px;
+  height: 29px;
+  margin: 10px -4px 0 0;
+  border-radius: 50%;
+  border-color: #9cb7ce88;
+  background: #092340;
+  color: #f8e2b4;
+}
+.m81-selection-info > .m81-selection-info-close:focus-visible { outline: 2px solid #ffe4a8 }
+.m81-selection-info > .m81-selection-info-intro {
+  margin: 11px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  font: 600 13px/1.4 "Segoe UI", Arial, sans-serif;
+  color: #97deea;
+  text-align: left;
+}
+.m81-selection-info-intro span:nth-child(n+3) {
+  flex-basis: 100%;
+  color: #b3cbdc;
+  font-weight: 400;
+}
+.m81-selection-info > .m81-selection-info-skill {
+  grid-template-columns: 35px minmax(0,1fr);
+  gap: 8px 11px;
+  padding: 14px 0 3px;
+  border-color: #84abc04d;
+  margin-top: 12px;
+}
+.m81-selection-info .m81-selection-info-icon {
+  width: 35px;
+  height: 35px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px #d9b779, 0 2px 4px #03111c;
+}
+.m81-selection-info .m81-selection-info-skill-name {
+  font: 700 16px/1.28 "Segoe UI", Arial, sans-serif;
+  color: #fff6dc;
+}
+.m81-selection-info .m81-selection-info-description {
+  color: inherit;
+  font: inherit;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+.m81-selection-info-description > div + div { margin-top: 5px }
+.m81-selection-info-description .vie-skill-phase {
+  margin-top: 13px;
+  padding: 4px 7px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #31536caa, #24465a35);
+  color: #ffda90;
+  font-size: 13px;
+  font-weight: 700;
+}
+.m81-selection-info-description .vie-skill-point { padding-left: 11px; text-indent: -10px }
+.m81-selection-info-description .vie-skill-point::first-letter { color: #87cfe5 }
+.m81-selection-info-description .vie-skill-recharge { margin-top: 10px; color: #b4d8f9 }
+.m81-selection-info-description .vie-stat { color: #76e6cb; font-weight: 600 }
+.m81-selection-info-description .vie-emphasis { color: #acd9f6; font-weight: 600 }
+.m81-selection-info-description .vie-skill-phase span { color: inherit; font-weight: inherit }

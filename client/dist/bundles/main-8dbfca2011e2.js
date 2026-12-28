@@ -1,5 +1,5 @@
 import { garageSkillDisplay } from "./garage-x3f738651f66.js";
-import { loadEntryAssets } from "../entry/asset-preload.js?v=2";
+import { loadEntryAssets } from "../entry/asset-preload.js?v=palace-1";
 import{SceneUpdates}from"./scene-updates-35008e74a07a.js";
 import{BattleMotion}from"./battle-motion-3d4c32b92c35.js";
 const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./garage-x3f738651f66.js","./ui_asset_registry-x65b21a2a1dd.js","./resource_source_modal-xca136f2fb0e.js","./crystals-x87a730a4a85.js","./common_ask-x0c12bb184a2.js","./companions-x3b2afe402fc.js","./economy_ui-x36ce4f47c98.js","./mail_ui-x7d3461a94e3.js","./quest_ui-x7081ecb5252.js","./gift_pack_ui-x3041ebfc222.js","./friends_ui-x6139cac020c.js","./account_ui-xcd064ee38df.js","./battle_view-x7892ef35bfb.js","./visual_fixes-xfc1e17a3637.js"])))=>i.map(i=>d[i]);
@@ -328,9 +328,8 @@ const signature=JSON.stringify(messages);
 if(signature!==this.chatSignature){
  this.chatSignature=signature;
  this.chatLog.replaceChildren(...messages.map(message=>{
-   const line=u("div"),who=u("b",(message.camp?"[Phe ta] ":"[Tất cả] ")+message.name+"  ");
-   who.className=message.camp?"bb-team":"bb-all";
-   line.append(who,document.createTextNode(message.text));return line;
+   const line=u("div"), channel=u("span",message.camp?"Phe ta":"Tất cả",message.camp?"bb-team":"bb-all");
+   line.append(channel,u("b",message.name),document.createTextNode(message.text));return line;
  }));
  this.chatLog.scrollTop=this.chatLog.scrollHeight;
 }

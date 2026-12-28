@@ -940,7 +940,7 @@ class RoomHub:
                 max_num=target_size * 2,
                 tank_test=False,
                 entertainment_mode=request.get('entertainment_mode') if 'entertainment_mode' in request else (
-                    'happy' if mapped['map_id'] in (80, 81) else 'fireball' if mapped['map_id'] == 130 else room['config'].get('entertainment_mode')
+                    'happy' if mapped['map_id'] in (80, 81) else 'fireball' if mapped['map_id'] == 130 else None
                 ),
             )
             self._changed(room, 'map_changed', profile, reset_ready=True)
@@ -1220,9 +1220,10 @@ class RoomHub:
             seat = next(s for s in self._human_seats(room) if s['account_id'] == profile_id)
             if room['config'].get('entertainment_mode') == 'firepower' and chosen_tank:
                 taken = {
-                    int(other['public'].get('tank_id') or 0)
-                    for other in self._human_seats(room)
-                    if other['camp'] == seat['camp'] and other['account_id'] != profile_id
+                    int((other.get('public') or {}).get('tank_id') or (other.get('private') or {}).get('tank_id') or 0)
+                    for other in room['seats']
+                    if other and other['camp'] == seat['camp']
+                    and not (other['kind'] == 'human' and other['account_id'] == profile_id)
                 }
                 _need(int(chosen_tank) not in taken, 'duplicate_tank', 'Trong Đấu Hỏa Lực, đồng đội không được chọn trùng tank.')
             if public is not None:

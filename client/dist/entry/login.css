@@ -266,7 +266,6 @@ body:has(.vie-asset-loading:is(:target,.is-active):not([hidden])) .vie-account-e
 .vie-meter progress::-webkit-progress-value {
   background:linear-gradient(90deg,#163e64,#3086ad 70%,#65c2d8 95%,#efd287);
   border-radius:1px 10px;
-  transition:width .15s ease-out;
 }
 .vie-meter progress::-moz-progress-bar {background:linear-gradient(90deg,#163e64,#3086ad,#65c2d8)}
 .vie-meter output {font:700 26px/1.3 var(--serif);font-variant-numeric:tabular-nums;min-width:2.8em}
@@ -297,6 +296,48 @@ body:has(.vie-asset-loading:is(:target,.is-active):not([hidden])) .vie-account-e
   .vie-entry-hero .vie-exhibit-dock {grid-template-columns:1fr;text-align:center}
   vie-realm-mark {font-size:30px}
 }
-@media(prefers-reduced-motion:reduce) {
-  .vie-meter progress::-webkit-progress-value {transition:none}
+
+vie-palace-wind {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100% !important;
+  max-width:none !important;
+  overflow:hidden;
+  pointer-events:none;
 }
+vie-palace-wind canvas {width:100%;height:100%;display:block}
+.vie-asset-loading > :not(vie-palace-wind) {position:relative}
+.vie-gallery {display:flex;flex-direction:column;align-items:stretch}
+.vie-gallery summary {
+  order:1;
+  display:flex;
+  align-items:center;
+  align-self:center;
+  gap:10px;
+  background:linear-gradient(125deg,#183f64,#245981);
+  color:#fff8e6;
+  border:1px solid #a06f23;
+  box-shadow:inset 0 0 0 2px #e8cd97,0 4px 12px #213d5c40;
+  border-radius:18px 5px;
+  cursor:pointer;
+  font:600 17px/1.4 var(--serif);
+  padding:10px 24px;
+  margin-top:10px;
+  list-style:none;
+}
+.vie-gallery summary::-webkit-details-marker {display:none}
+.vie-gallery summary::before,.vie-gallery summary::after {content:"✧";color:#ffe2a1}
+.vie-gallery summary:hover {filter:brightness(1.14)}
+.vie-gallery[open] summary span:first-child,.vie-gallery:not([open]) summary span:last-child {display:none}
+.vie-gallery[open] summary {font-size:14px;padding:7px 18px}
+.vie-gallery:not([open]) + #nameplate {top:auto;bottom:calc(100% + 12px)}
+@media(max-width:760px) {
+  #m8-shell[data-screen="login"] .m8-content {padding-top:clamp(100px,21vh,215px);padding-bottom:26px;gap:8px}
+  .vie-gallery:not([open]) + #nameplate {position:static;transform:none;margin:10px auto;text-align:center}
+  #m8-shell[data-screen="login"] .m8-content:has(#actions[data-mode=register]) {padding-top:28px}
+}
+@media(max-height:670px) and (max-width:760px) {
+  #m8-shell[data-screen="login"] .m8-content {padding-top:32px}
+}
+@media(prefers-reduced-motion:reduce) {vie-palace-wind {display:none}}

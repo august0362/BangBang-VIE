@@ -173,12 +173,12 @@ def bag_updates(before, after, containers):
     return packets
 
 
-def award_packet(ids, kind=19):
+def award_packet(ids, kind=19, *, cash=0, gift=0, golden=0, glory=0):
     # Craft animation draws one card per row and ignores m_count. Preserve each
     # roll, including duplicates, while exchange rewards may still be stacked.
     entries = [(ident, 1) for ident in ids] if kind == 19 else list(Counter(ids).items())
     # NotifySettleAward -> SettleAwardInfo -> one BATTLE_ST_BASE item vector.
-    body = struct.pack('<I4iHIH', kind, 0, 0, 0, 0, 1, 0, len(entries))
+    body = struct.pack('<I4iHIH', kind, int(cash), int(gift), int(golden), int(glory), 1, 0, len(entries))
     body += b''.join(struct.pack('<Ii', ident, count) for ident, count in entries)
     return 1104, body + struct.pack('<HiHBI', 0, 0, 0, 1, 0)
 

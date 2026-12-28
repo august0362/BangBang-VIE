@@ -4,19 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23133551'/%3E%3Cpath d='M4 9l7 4 5-9 5 9 7-4-4 12H8zm5 14h14v3H9z' fill='%23ffe19c'/%3E%3C/svg%3E">
   <title>Tài khoản · Bang Bang VIE</title>
   <link rel="stylesheet" href="entry/login.css?v=palace-1">
   <link rel="stylesheet" href="entry/showcase.css?v=1">
   <link rel="stylesheet" href="entry/account.css?v=palace-1">
-  <script type="module" src="./entry/realm.js?v=1"></script>
+  <script type="module" src="./entry/realm.js?v=4"></script>
   <script type="module" src="entry/showcase.js?v=1"></script>
   <script type="module" src="entry/account.js?v=palace-1"></script>
 </head>
 <body id="m8-shell" data-screen="login">
   <main class="m8-stage">
     <div class="m8-content">
+      <vie-palace-wind aria-hidden="true"></vie-palace-wind>
       <section class="vie-entry-hero" aria-label="Bang Bang VIE">
-        <vie-tank-showcase autoplay></vie-tank-showcase>
+        <details class="vie-gallery">
+          <summary><span>Xem tank</span><span>Ẩn tank</span></summary>
+          <vie-tank-showcase autoplay></vie-tank-showcase>
+        </details>
         <div id="nameplate" hidden aria-hidden="true"><span id="preview-name"></span></div>
       </section>
       <section id="actions" class="m8-login" aria-label="Tài khoản">

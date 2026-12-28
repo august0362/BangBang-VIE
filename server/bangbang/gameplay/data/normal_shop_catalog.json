@@ -172,39 +172,6 @@
       "boxId": 2010007
     },
     {
-      "goodsId": 902001636,
-      "itemId": 10000001,
-      "tab": 2,
-      "grantKind": "tank",
-      "name": "Iron Man",
-      "description": "Trang bị phòng ngự, trọng hỏa lực",
-      "icon": {
-        "url": "/rez/zh_CN/avatar/53a1676202cb7a69b1cb99a8b863c7cc.png",
-        "width": 200,
-        "height": 200,
-        "sha256": "d484a4497803950a110c29a7c231afc09710c99b8db4bb45a5145c2f928f99e8"
-      },
-      "containerType": 0,
-      "maxCount": 1,
-      "payments": [
-        {
-          "key": "primary",
-          "coinType": 3,
-          "price": 360,
-          "quantity": 1
-        },
-        {
-          "key": "alternate",
-          "coinType": 2,
-          "price": 100000,
-          "quantity": 1
-        }
-      ],
-      "canUseGift": true,
-      "autoUse": false,
-      "available": true
-    },
-    {
       "goodsId": 902001635,
       "itemId": 10000003,
       "tab": 2,
@@ -400,33 +367,6 @@
       "available": true
     },
     {
-      "goodsId": 902000007,
-      "itemId": 10000033,
-      "tab": 2,
-      "grantKind": "tank",
-      "name": "Pea Shooter",
-      "description": "Thực vật chứa sức phá hoại",
-      "icon": {
-        "url": "/rez/zh_CN/avatar/45fe4f5c7e8d7114dd4710f3b536dc16.png",
-        "width": 200,
-        "height": 200,
-        "sha256": "5a8446100cf8d348ea93c3ebfc6690769b23401a3ce5f0574d811527eda07260"
-      },
-      "containerType": 0,
-      "maxCount": 1,
-      "payments": [
-        {
-          "key": "primary",
-          "coinType": 3,
-          "price": 799,
-          "quantity": 1
-        }
-      ],
-      "canUseGift": true,
-      "autoUse": false,
-      "available": true
-    },
-    {
       "goodsId": 902000006,
       "itemId": 10000034,
       "tab": 2,
@@ -446,33 +386,6 @@
           "key": "primary",
           "coinType": 3,
           "price": 799,
-          "quantity": 1
-        }
-      ],
-      "canUseGift": true,
-      "autoUse": false,
-      "available": true
-    },
-    {
-      "goodsId": 902000005,
-      "itemId": 10000032,
-      "tab": 2,
-      "grantKind": "tank",
-      "name": "Teddy Bear",
-      "description": "最新仿生科技，完全隐藏机械的痕迹。",
-      "icon": {
-        "url": "/rez/zh_CN/avatar/762e07e1fb777c4d539b082c3a958379.png",
-        "width": 200,
-        "height": 200,
-        "sha256": "14483f007f843f7dd500f9945f78ef969cd52f2ccad1d926e4494f89f368eaac"
-      },
-      "containerType": 0,
-      "maxCount": 1,
-      "payments": [
-        {
-          "key": "primary",
-          "coinType": 3,
-          "price": 579,
           "quantity": 1
         }
       ],
@@ -1086,7 +999,7 @@
       "tab": 7,
       "grantKind": "skin",
       "name": "Hỏa Tinh (Gunda)",
-      "description": "皮肤型号：#COLOR_fff333_赤色彗星_END##ENTER#皮肤评级：#COLOR_fff333_SSS级_END##ENTER#特征描述：#COLOR_fff333_手段不过是达成目的的途径而已~_END##ENTER#获取途径：#COLOR_fff333_商城购买获得_END##ENTER#",
+      "description": "Mẫu skin: #COLOR_fff333_Hỏa Tinh (Gunda)_END##ENTER#Xếp hạng skin: #COLOR_fff333_SSS_END##ENTER#Đặc điểm: #COLOR_fff333_Phương tiện chẳng qua chỉ là con đường dẫn đến mục đích~_END##ENTER#Cách nhận: #COLOR_fff333_Mua trong Shop_END##ENTER#",
       "icon": {
         "url": "/html5/assets/m81314/original/98d3956e66a2eb7ff4cfead66f2a41b86b8667b732bd7c66c432f12c4c5848ca.png",
         "width": 100,
@@ -1167,7 +1080,7 @@
       "tab": 7,
       "grantKind": "skin",
       "name": "Công Tước",
-      "description": "型号：#COLOR_fff333_幽灵公爵_END##ENTER#评级：#COLOR_fff333_SS级_END##ENTER#特征描述：#COLOR_fff333_就在这个夜晚，我有很多“惊喜”给你们！_END##ENTER#获取途径：#COLOR_fff333_商城购买等_END#",
+      "description": "Mẫu: #COLOR_fff333_Công Tước_END##ENTER#Xếp hạng: #COLOR_fff333_SS_END##ENTER#Đặc điểm: #COLOR_fff333_Ngay đêm nay, ta có rất nhiều “bất ngờ” dành cho các ngươi!_END##ENTER#Cách nhận: #COLOR_fff333_Mua trong Shop, v.v._END#",
       "icon": {
         "url": "/html5/assets/m81335/icons/l/it/nangua_pf_lock10.webp",
         "width": 100,
@@ -1194,7 +1107,7 @@
       "tab": 7,
       "grantKind": "skin",
       "name": "Star Light (Transformer)",
-      "description": "型号：#COLOR_fff333_星爵_END##ENTER#皮肤评级：#COLOR_fff333_SSS级_END##ENTER#特征描述：#COLOR_fff333_我们的征途是星辰大海！_END##ENTER#获取途径：#COLOR_fff333_商城购买等_END##ENTER#进化效果:#ENTER# 普通攻击进化成【#COLOR_fff333_流星光辉_END#】#ENTER#【枪炮专家】进化成【#COLOR_fff333_星辰灌注_END#】#ENTER#【电磁冲击弹】进化成【#COLOR_fff333_星流束缚_END#】#ENTER#【聚能光束炮】进化成【#COLOR_fff333_群星坠落_END#】",
+      "description": "Mẫu: #COLOR_fff333_Star Light (Transformer)_END##ENTER#Xếp hạng skin: #COLOR_fff333_SSS_END##ENTER#Đặc điểm: #COLOR_fff333_Hành trình của chúng ta là biển sao bao la!_END##ENTER#Cách nhận: #COLOR_fff333_Mua trong Shop, v.v._END##ENTER#Hiệu ứng tiến hóa: #ENTER# Đòn đánh thường tiến hóa thành 【#COLOR_fff333_Meteor_END#】#ENTER#【Chuyên gia súng】 tiến hóa thành 【#COLOR_fff333_Follow Star_END#】#ENTER#【Đạn Điện Từ】 tiến hóa thành 【#COLOR_fff333_Fetters_END#】#ENTER#【Pháo Tụ Năng】 tiến hóa thành 【#COLOR_fff333_The Fallen_END#】",
       "icon": {
         "url": "/rez/zh_CN/icon/item/02ecf63933c1c266017f209c2035b770.png",
         "width": 100,
@@ -1216,39 +1129,12 @@
       "available": true
     },
     {
-      "goodsId": 902904013,
-      "itemId": 2904013,
-      "tab": 7,
-      "grantKind": "skin",
-      "name": "Barbatos (Người Sói)",
-      "description": "型号：#COLOR_fff333_巴巴托斯_END##ENTER#评级：#COLOR_fff333_SSS级_END##ENTER#特征描述：#COLOR_fff333_天狼座！帝王形态启动！_END##ENTER#获取途径：#COLOR_fff333_商城购买等_END##ENTER#进化效果：#ENTER#【嗜血狂热】进化成【#COLOR_fff333_嗜血狂热(巴巴托斯)_END#】：嗜血狂热的加速效果从15%提高到#COLOR_00ff00_20%_END#，持续时间提高到#COLOR_00ff00_1.5_END#秒。",
-      "icon": {
-        "url": "/html5/assets_m82/head_gangzhua_pf02_cee9ef1a8fc9.webp",
-        "width": 179,
-        "height": 97,
-        "sha256": "4b6e554b04753449e20dc3a96c9d5a64cc97ad2fcd4327ae8a28ea0400f30865"
-      },
-      "containerType": 6,
-      "maxCount": 1,
-      "payments": [
-        {
-          "key": "primary",
-          "coinType": 1,
-          "price": 2800,
-          "quantity": 1
-        }
-      ],
-      "canUseGift": false,
-      "autoUse": false,
-      "available": true
-    },
-    {
       "goodsId": 902903013,
       "itemId": 2903013,
       "tab": 7,
       "grantKind": "skin",
       "name": "Robin (Dark Knight)",
-      "description": "型号：#COLOR_fff333_罗宾_END##ENTER#皮肤评级：#COLOR_fff333_SSS级_END##ENTER#特征描述：#COLOR_fff333_小人物，大英雄。配角也有属于自己的精彩~_END##ENTER#获取途径：#COLOR_fff333_参与活动获得，敬请关注_END##ENTER#进化效果：#ENTER# 普通攻击进化成【#COLOR_fff333_激光脉冲_END#】；#ENTER#【惩罚】进化成【#COLOR_fff333_暴乱镇压_END#】；#ENTER#【黑暗骑士】进化成【#COLOR_fff333_正义之影_END#】#ENTER#【毒镖风暴】进化成【#COLOR_fff333_罪恶制裁_END#】",
+      "description": "Mẫu: #COLOR_fff333_Robin (Dark Knight)_END##ENTER#Xếp hạng skin: #COLOR_fff333_SSS_END##ENTER#Đặc điểm: #COLOR_fff333_Nhân vật nhỏ, anh hùng lớn. Vai phụ cũng có màn tỏa sáng của riêng mình~_END##ENTER#Cách nhận: #COLOR_fff333_Nhận khi tham gia sự kiện, hãy theo dõi thông báo_END##ENTER#Hiệu ứng tiến hóa: #ENTER# Đòn đánh thường tiến hóa thành 【#COLOR_fff333_Mạch Laser_END#】; #ENTER#【Trừng trị】 tiến hóa thành 【#COLOR_fff333_Trấn Áp Bạo Loạn_END#】; #ENTER#【Dark Knight】 tiến hóa thành 【#COLOR_fff333_Bóng Dáng Chính Nghĩa_END#】#ENTER#【Bão Độc Tiêu】 tiến hóa thành 【#COLOR_fff333_Trừng Trị Tội Ác_END#】",
       "icon": {
         "url": "/html5/assets_m82/head_bianfuxia_pf11_4f97cfdb70ad.webp",
         "width": 179,
@@ -1275,7 +1161,7 @@
       "tab": 7,
       "grantKind": "skin",
       "name": "Darth Vader",
-      "description": "型号：#COLOR_fff333_黑武士_END##ENTER#评级：#COLOR_fff333_SS级_END##ENTER#特征描述：#COLOR_fff333_平衡才是原力应有的形态！_END##ENTER#获取途径：#COLOR_fff333_商城购买等_END##ENTER#进化效果:#ENTER#使用该皮肤后，会进化成【#COLOR_fff333_黑武士_END#】：#ENTER#普通攻击进化成【#COLOR_fff333_原力弹_END#】；#ENTER#被动技能进化成【#COLOR_fff333_原力增幅_END#】；#ENTER#【跟踪导弹】进化成【#COLOR_fff333_原力追踪_END#】；#ENTER#【镭射大炮】进化成【#COLOR_fff333_原力大炮_END#】",
+      "description": "Mẫu: #COLOR_fff333_Darth Vader_END##ENTER#Xếp hạng: #COLOR_fff333_SS_END##ENTER#Đặc điểm: #COLOR_fff333_Cân bằng mới là hình thái đúng đắn của Nguyên Lực!_END##ENTER#Cách nhận: #COLOR_fff333_Mua trong Shop, v.v._END##ENTER#Hiệu ứng tiến hóa: #ENTER#Sau khi dùng skin này, tiến hóa thành 【#COLOR_fff333_Darth Vader_END#】: #ENTER#Đòn đánh thường tiến hóa thành 【#COLOR_fff333_Đạn Nguyên Lực_END#】; #ENTER#Kỹ năng bị động tiến hóa thành 【#COLOR_fff333_Tăng Nguyên Lực_END#】; #ENTER#【Hỏa tiễn theo dõi】 tiến hóa thành 【#COLOR_fff333_Theo Dõi Nguyên Lực_END#】; #ENTER#【Đại bác laser】 tiến hóa thành 【#COLOR_fff333_Đại Bác Nguyên Lực_END#】",
       "icon": {
         "url": "/html5/assets/m81335/icons/l/it/feiyi_pf03.webp",
         "width": 200,
@@ -1297,39 +1183,12 @@
       "available": true
     },
     {
-      "goodsId": 902907001,
-      "itemId": 2907001,
-      "tab": 7,
-      "grantKind": "skin",
-      "name": "Big Monster",
-      "description": "型号：#COLOR_fff333_狂沙巨兽_END##ENTER#评级：#COLOR_fff333_SS级_END##ENTER#特征描述：#COLOR_fff333_恐怖的钢铁巨爪可以撕碎一切敌人。_END##ENTER#获取途径：#COLOR_fff333_商城购买等_END#",
-      "icon": {
-        "url": "/rez/zh_CN/icon/item/bb401f24fa69fc79e6dc97a753ef3d9a.png",
-        "width": 100,
-        "height": 100,
-        "sha256": "4bc3302f0438bf0357b960eee42381984c93d8f9b8c82d8f455171eefbd048d2"
-      },
-      "containerType": 6,
-      "maxCount": 1,
-      "payments": [
-        {
-          "key": "primary",
-          "coinType": 1,
-          "price": 1800,
-          "quantity": 1
-        }
-      ],
-      "canUseGift": false,
-      "autoUse": false,
-      "available": true
-    },
-    {
       "goodsId": 902904002,
       "itemId": 2904002,
       "tab": 7,
       "grantKind": "skin",
       "name": "Nam Tước Địa Ngục",
-      "description": "型号：#COLOR_fff333_地狱男爵_END##ENTER#评级：#COLOR_fff333_SS级_END##ENTER#特征描述：#COLOR_fff333_他来自地狱，来自岩浆与黑暗的国度！_END##ENTER#获取途径：#COLOR_fff333_商城购买等_END#",
+      "description": "Mẫu: #COLOR_fff333_Nam Tước Địa Ngục_END##ENTER#Xếp hạng: #COLOR_fff333_SS_END##ENTER#Đặc điểm: #COLOR_fff333_Anh đến từ địa ngục, từ vương quốc dung nham và bóng tối!_END##ENTER#Cách nhận: #COLOR_fff333_Mua trong Shop, v.v._END#",
       "icon": {
         "url": "/rez/zh_CN/icon/item/cb470b86f8bea9de984f6643d89d0a54.png",
         "width": 100,
@@ -1356,7 +1215,7 @@
       "tab": 7,
       "grantKind": "skin",
       "name": "Chiến Trường Phantom",
-      "description": "型号：#COLOR_fff333_战地魅影_END##ENTER#评级：#COLOR_fff333_SS级_END##ENTER#特征描述：#COLOR_fff333_野战王牌，没有人能在荒野中发现他的踪迹_END##ENTER#获取途径：#COLOR_fff333_商城购买等_END#",
+      "description": "Mẫu: #COLOR_fff333_Chiến Trường Phantom_END##ENTER#Xếp hạng: #COLOR_fff333_SS_END##ENTER#Đặc điểm: #COLOR_fff333_Át chủ bài tác chiến dã ngoại; không ai tìm được dấu vết của anh giữa chốn hoang vu._END##ENTER#Cách nhận: #COLOR_fff333_Mua trong Shop, v.v._END#",
       "icon": {
         "url": "/rez/zh_CN/icon/item/3f8ad32fad14df96fcd2fc0204a0a200.png",
         "width": 100,
@@ -4300,7 +4159,7 @@
       "tab": 5,
       "grantKind": "item",
       "name": "Máy Lưu Trữ Thông Tin",
-      "description": "用于转移小助手星级，强化等级，等级。精密的结构可以保证储存信息的安全。",
+      "description": "Dùng chuyển số sao, mức cường hóa và cấp của trợ thủ. Cấu trúc chính xác bảo đảm an toàn cho thông tin lưu trữ.",
       "icon": {
         "url": "/html5/assets/m81314/original/c55f702ce1752bda9aebb6fedff89b33569a6c1a9957d5f3c3b6c825d1c86a52.png",
         "width": 100,
@@ -9506,5 +9365,5 @@
       "nativeType": 27
     }
   },
-  "revision": "a4dc5cffb8e1cf50d1a60e69cbacbf0a7a7116a936ce65cfa27bd458f4c818e7"
+  "revision": "d79ea615f345cb962903270e6990c3bc256a1e5b4ea2867327e465b5267f1d5a"
 }

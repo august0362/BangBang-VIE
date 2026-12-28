@@ -1,0 +1,112 @@
+/* The native loading scene is 1000 × 618. Keep chat below the progress bar. */
+.m86-loading .bb-match-log,
+.m86-loading .m86-loading-chat {
+  --team: #81f1e7;
+  --all: #ffda8a;
+  --edge: #bfab78;
+  --chat-font: "Segoe UI", Tahoma, sans-serif;
+  color: #f4f8ff;
+  border: 1px solid var(--edge);
+  box-shadow: 0 3px 12px #02112655;
+  text-shadow: none;
+}
+
+.m86-loading .bb-match-log {
+  /* Match the inline composer bounds; leave 5px between the two controls. */
+  left: 272px !important;
+  width: 456px !important;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #789aa8 transparent;
+  padding: 3px 10px;
+  border-radius: 11px 4px 4px 4px;
+  background: linear-gradient(105deg, #102a44f7, #081c32ed);
+  font: 14px/21px var(--chat-font);
+}
+
+.bb-match-log > div {
+  overflow-wrap: anywhere;
+  padding: 1px 0;
+}
+
+.bb-match-log > div + div { border-top: 1px solid #b7def41c; }
+.bb-match-log > .bb-chat-error { color: #ffbaa8; }
+.bb-match-log :is(.bb-team, .bb-all) {
+  display: inline-block;
+  vertical-align: 1px;
+  min-width: 48px;
+  margin-right: 8px;
+  padding: 0 5px;
+  border-radius: 5px 2px;
+  font: 700 12px/18px var(--chat-font);
+  text-align: center;
+}
+.bb-match-log .bb-team { background: #154760; color: var(--team); }
+.bb-match-log .bb-all { background: #493d33; color: var(--all); }
+.bb-match-log .bb-team + b { color: var(--team); }
+.bb-match-log .bb-all + b { color: var(--all); }
+.bb-match-log b::after {
+  content: "·";
+  margin: 0 7px;
+  color: #94abba;
+}
+
+.m86-loading .m86-loading-chat {
+  gap: 5px;
+  padding: 4px;
+  border-radius: 4px 4px 11px 4px;
+  background: linear-gradient(#142f48, #0b1d33);
+}
+.m86-loading .m86-loading-chat > * {
+  font: 600 14px/1.25 var(--chat-font);
+  border-radius: 4px;
+}
+
+.m86-loading .m86-loading-chat .bb-channel {
+  width: 86px;
+  padding: 0 8px;
+  appearance: none;
+  color: var(--team);
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 15px center / 5px 5px no-repeat,
+    linear-gradient(135deg, currentColor 50%, transparent 50%) right 10px center / 5px 5px no-repeat,
+    #154760;
+}
+.m86-loading .m86-loading-chat .bb-channel:has(option[value="all"]:checked) {
+  background-color: #493d33;
+  color: var(--all);
+}
+.m86-loading .m86-loading-chat .bb-message {
+  padding: 0 9px;
+  background: #071a30;
+  border: 1px solid #34516a;
+  font-weight: 400;
+  caret-color: var(--team);
+}
+.m86-loading .bb-message::placeholder { color: #adc3d8; }
+.m86-loading .m86-loading-chat .bb-send {
+  width: 65px;
+  padding: 0;
+  border-radius: 4px 4px 7px 4px;
+  box-shadow: inset 0 0 0 1px #ffe7ab;
+  background: linear-gradient(#ffeab5, #e8bb67);
+  color: #182a41;
+  font-weight: 700;
+}
+.m86-loading .bb-send::after {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  background: currentColor;
+  vertical-align: -1px;
+  clip-path: polygon(0 14%, 100% 0, 65% 100%, 46% 62%, 78% 21%, 36% 51%);
+}
+.m86-loading .m86-loading-chat :is(.bb-channel,.bb-send):hover:not(:disabled) { filter: brightness(1.12); }
+.m86-loading .m86-loading-chat .bb-send:disabled { opacity: .65; cursor: wait; }
+.m86-loading .m86-loading-chat > :focus-visible {
+  outline: 2px solid #8aede9;
+  outline-offset: 0;
+}
