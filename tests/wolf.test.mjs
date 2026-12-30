@@ -59,8 +59,8 @@ test("Người Sói shows the passive in the R slot and keeps all skin descripti
     const passive = skillText(base + 101).split("\n").slice(1).join("\n");
     assert.match(passive, /25%.*70%.*trụ hoặc nhà chính.*50%.*70%.*5% máu hiện tại.*50% tốc chạy.*1,5 giây.*0,25 giây/s);
     assert.match(scene.buffs[base + 104].szBuffDesc, /25%.*70%.*giảm một nửa.*đồ vật, tường hay vật cản/);
-    assert.match(passive, /Mỗi lần mất máu do địch tấn công, có 25% cơ hội tự tung R mà không tốn lượt.*tối đa 50%/);
-    assert.match(scene.buffs[base + 103].szBuffDesc, /25% đến 50%.*cách nhau ít nhất 0,5 giây/);
+    assert.match(passive, /Mỗi lần mất máu do địch tấn công, có 25% cơ hội tự tung R mà không tốn lượt.*tối đa 65%/);
+    assert.match(scene.buffs[base + 103].szBuffDesc, /25% đến 65%.*cách nhau ít nhất 0,5 giây/);
     for (const suffix of [201, 401, 301]) {
       const text = skillText(base + suffix);
       assert.match(text, /^Kỹ năng · Vật lý · Chuẩn\n\n◆ [^\n]+\n• /);
@@ -195,7 +195,7 @@ test("Khiêu Khích lasts 3s and the personal 5s boost expands only Wolf's whirl
     assert.equal(lobby.garage.skills[id + ":1"].name, "Khiêu Khích");
     assert.equal(scene.skills[id].szName, "Khiêu Khích");
     assert.match(skillText(id), /192.*3 giây.*5 giây.*75%.*185.*324.*đi theo.*0,15 giây/s);
-    assert.match(skillText(prefix + 101), /PHẢN ĐÒN.*25% cơ hội.*50%.*cách nhau ít nhất 0,5 giây.*0,15 giây/s);
+    assert.match(skillText(prefix + 101), /PHẢN ĐÒN.*25% cơ hội.*65%.*cách nhau ít nhất 0,5 giây.*0,15 giây/s);
     const fx = scene.exhibits[scene.skills[prefix + 401].iSkillEffectId];
     assert.equal(wolfWhirlScale(fx, boosted), 1.925);
     assert.equal(wolfWhirlScale(fx, {buffs: {}}), 1.1);

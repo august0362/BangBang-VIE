@@ -496,7 +496,7 @@ const wolfPassive = [
   "• Kỹ năng gây thêm sát thương chuẩn bằng #COLOR_00ff00_5%_END# máu hiện tại của mục tiêu và tăng #COLOR_00ff00_50%_END# tốc chạy trong #COLOR_00ff00_1,5 giây_END#.",
   "• E và R dùng chung thời gian hồi #COLOR_00ff00_0,25 giây_END#. Khiêu Khích luôn kích hoạt trên từng mục tiêu.#ENTER#",
   "#COLOR_ffd24a_◆ PHẢN ĐÒN_END#",
-  "• Mỗi lần mất máu do địch tấn công, có #COLOR_00ff00_25%_END# cơ hội tự tung R mà không tốn lượt. Máu càng thấp, tỉ lệ càng cao, tối đa #COLOR_00ff00_50%_END#.",
+  "• Mỗi lần mất máu do địch tấn công, có #COLOR_00ff00_25%_END# cơ hội tự tung R mà không tốn lượt. Máu càng thấp, tỉ lệ càng cao, tối đa #COLOR_00ff00_65%_END#.",
   "• Hai lần phản đòn cách nhau ít nhất #COLOR_00ff00_0,5 giây_END#.",
   wolfRefund,
 ];
@@ -578,7 +578,7 @@ const __opSkills = [
   },
   {
     ids: [314103, 616103, 914103], buffDesc: true,
-    description: "Mỗi lần mất máu do địch tấn công, có 25% đến 50% cơ hội tự tung R tùy lượng máu đã mất. Hai lần phản đòn cách nhau ít nhất 0,5 giây. Mỗi lần xoáy giảm 0,15 giây hồi Khiêu Khích.",
+    description: "Mỗi lần mất máu do địch tấn công, có 25% đến 65% cơ hội tự tung R tùy lượng máu đã mất. Hai lần phản đòn cách nhau ít nhất 0,5 giây. Mỗi lần xoáy giảm 0,15 giây hồi Khiêu Khích.",
   },
   {
     ids: [314112, 616112, 914112], buffDesc: true,
@@ -1114,7 +1114,7 @@ const __opSkills = [
     description: [
       "#COLOR_e88f1c_Đánh thường_END# · #COLOR_ffae0d_Vật lý_END# · #COLOR_1bc38e_Đạn bay_END##ENTER#",
       "#COLOR_ffd24a_◆ ĐẠN LASER VẬT LÝ_END#",
-      "• Bắn đạn tốc độ gấp #COLOR_00ff00_2 lần_END# (tầm #COLOR_00ff00_620_END#), gây #COLOR_00ff00_150%_END# công vật lý.",
+      "• Bắn đạn tốc độ gấp #COLOR_00ff00_2 lần_END# (tầm #COLOR_00ff00_620_END#), gây #COLOR_00ff00_140%_END# công vật lý.",
       "• Hưởng #COLOR_00ff00_5%_END# hút máu vật lý và cộng/trừ sát thương theo cự ly.",
     ].join("#ENTER#"),
     cooldownMs: 0,
@@ -1128,7 +1128,7 @@ const __opSkills = [
       "• Toàn bộ sát thương của Gundam là sát thương #COLOR_ffae0d_Vật lý_END#.",
       "• Hút máu vật lý #COLOR_00ff00_5%_END# cho đánh thường, E, tên lửa phụ, R và phần vật lý khi kích ấn 3 đòn (không tính Space Laser và sát thương chuẩn).",
       "• Cự ly từ #COLOR_00ff00_360→620_END# tăng dần tối đa #COLOR_00ff00_+20%_END# sát thương. Bị áp sát dưới #COLOR_00ff00_220_END# bị giảm #COLOR_00ff00_15%_END# sát thương.",
-      "• Đánh thường, E và R tích ấn trong #COLOR_00ff00_2,5 giây_END#; kích ấn 3 đòn nổ thêm #COLOR_00ff00_150%_END# công vật lý + #COLOR_00ff00_35%_END# công vật lý #COLOR_fff333_sát thương chuẩn_END#. Có #COLOR_00ff00_25%_END# tỉ lệ bắn thêm 1 hỏa tiễn #COLOR_00ff00_90%_END# công vật lý.",
+      "• Đánh thường, E và R tích ấn trong #COLOR_00ff00_2,5 giây_END#; kích ấn 3 đòn nổ thêm #COLOR_00ff00_135%_END# công vật lý + #COLOR_00ff00_30%_END# công vật lý #COLOR_fff333_sát thương chuẩn_END#. Có #COLOR_00ff00_25%_END# tỉ lệ bắn thêm 1 hỏa tiễn #COLOR_00ff00_82%_END# công vật lý.",
     ].join("#ENTER#"),
     cooldownMs: 0,
   },
@@ -1137,7 +1137,7 @@ const __opSkills = [
     description: [
       "#COLOR_e88f1c_Đánh thường_END# · #COLOR_ffae0d_Vật lý_END# · #COLOR_1bc38e_Đạn bay_END##ENTER#",
       "#COLOR_ffd24a_◆ HỎA TIỄN THEO DÕI_END#",
-      "• Khóa 1 mục tiêu trong tầm #COLOR_00ff00_680_END#, phóng #COLOR_00ff00_4_END# hỏa tiễn truy đuổi, mỗi quả gây #COLOR_00ff00_90%_END# công vật lý.",
+      "• Khóa 1 mục tiêu trong tầm #COLOR_00ff00_680_END#, phóng #COLOR_00ff00_4_END# hỏa tiễn truy đuổi, mỗi quả gây #COLOR_00ff00_82%_END# công vật lý.",
       "• Tính là đòn đánh thường: tích ấn 3 đòn, kích hoạt tên lửa phụ và hưởng #COLOR_00ff00_5%_END# hút máu vật lý.#ENTER#",
       "#COLOR_7fd8ff_Hồi chiêu: 6 giây_END#",
     ].join("#ENTER#"),
@@ -1149,7 +1149,7 @@ const __opSkills = [
     description: [
       "#COLOR_f108e3_Kỹ năng_END# · #COLOR_ffae0d_Vật lý_END##ENTER#",
       "#COLOR_ffd24a_◆ ĐẠI BÁC LASER_END#",
-      "• Tụ lực tại chỗ #COLOR_00ff00_0,5 giây_END#, bắn tia laser dài #COLOR_00ff00_700_END#, rộng #COLOR_00ff00_72_END#, gây #COLOR_00ff00_445%_END# công vật lý.",
+      "• Tụ lực tại chỗ #COLOR_00ff00_0,5 giây_END#, bắn tia laser dài #COLOR_00ff00_700_END#, rộng #COLOR_00ff00_72_END#, gây #COLOR_00ff00_410%_END# công vật lý.",
       "• Áp dụng tăng/giảm sát thương theo cự ly. Không hưởng hút máu nội tại.#ENTER#",
       "#COLOR_7fd8ff_Hồi chiêu: 25 giây (bị ngắt: 10 giây)_END#",
     ].join("#ENTER#"),
@@ -1162,9 +1162,9 @@ const __opSkills = [
       "#COLOR_e88f1c_Đánh thường_END# · #COLOR_ffae0d_Vật lý_END# · #COLOR_1bc38e_Đạn bay_END##ENTER#",
       "#COLOR_ffd24a_◆ NỘI TẠI_END#",
       "• Đòn đánh chuyển 100% sang vật lý, #COLOR_00ff00_5%_END# hút máu vật lý (trừ Space và sát thương chuẩn), tăng tối đa #COLOR_00ff00_+20%_END# ST khi xa và giảm #COLOR_00ff00_15%_END# ST khi bị áp sát (#COLOR_00ff00_<220_END#).",
-      "• Kích ấn 3 đòn (#COLOR_00ff00_2,5 giây_END#) nổ thêm #COLOR_00ff00_150%_END# công vật lý + #COLOR_00ff00_35%_END# công vật lý #COLOR_fff333_sát thương chuẩn_END#; #COLOR_00ff00_25%_END# phóng thêm hỏa tiễn #COLOR_00ff00_90%_END# công vật lý.#ENTER#",
+      "• Kích ấn 3 đòn (#COLOR_00ff00_2,5 giây_END#) nổ thêm #COLOR_00ff00_135%_END# công vật lý + #COLOR_00ff00_30%_END# công vật lý #COLOR_fff333_sát thương chuẩn_END#; #COLOR_00ff00_25%_END# phóng thêm hỏa tiễn #COLOR_00ff00_82%_END# công vật lý.#ENTER#",
       "#COLOR_ffd24a_◆ RÚT LUI CẤP TỐC_END#",
-      "• Bắn 1 viên đạn (tầm #COLOR_00ff00_620_END#) gây #COLOR_00ff00_122%_END# công vật lý, làm chậm #COLOR_00ff00_50%_END# trong #COLOR_00ff00_2 giây_END#, đồng thời giật lùi #COLOR_00ff00_240_END# đơn vị.#ENTER#",
+      "• Bắn 1 viên đạn (tầm #COLOR_00ff00_620_END#) gây #COLOR_00ff00_112%_END# công vật lý, làm chậm #COLOR_00ff00_50%_END# trong #COLOR_00ff00_2 giây_END#, đồng thời giật lùi #COLOR_00ff00_240_END# đơn vị.#ENTER#",
       "#COLOR_7fd8ff_Hồi chiêu: 10 giây_END#",
     ].join("#ENTER#"),
     cooldownMs: 10000,
@@ -1176,7 +1176,7 @@ const __opSkills = [
     description: [
       "#COLOR_e88f1c_Đánh thường_END# · #COLOR_ffae0d_Vật lý_END# · #COLOR_1bc38e_Đạn bay_END##ENTER#",
       "#COLOR_ffd24a_◆ HỎA LỰC STRIKE_END#",
-      "• Đạn pháo bay nhanh hơn #COLOR_00ff00_50%_END#, gây #COLOR_00ff00_150%_END# công vật lý.",
+      "• Đạn pháo bay nhanh hơn #COLOR_00ff00_50%_END#, gây #COLOR_00ff00_140%_END# công vật lý.",
     ].join("#ENTER#"),
     cooldownMs: 0,
   },
@@ -1195,8 +1195,8 @@ const __opSkills = [
     description: [
       "#COLOR_f108e3_Kỹ năng_END# · #COLOR_ffae0d_Vật lý_END##ENTER#",
       "#COLOR_ffd24a_◆ CÚ BẮN CHẤN ĐỘNG_END#",
-      "• Bắn xung kích vùng #COLOR_00ff00_480×96_END# phía trước (ôm sát trước mũi), gây #COLOR_00ff00_180%_END# công vật lý.",
-      "• Đẩy lùi kẻ địch ra xa #COLOR_00ff00_340_END# đơn vị và làm chậm #COLOR_00ff00_50%_END# trong #COLOR_00ff00_1,5 giây_END#.",
+      "• Bắn xung kích vùng #COLOR_00ff00_480×96_END# phía trước (ôm sát trước mũi), gây #COLOR_00ff00_165%_END# công vật lý.",
+      "• Đẩy lùi kẻ địch ra xa #COLOR_00ff00_280_END# đơn vị và làm chậm #COLOR_00ff00_50%_END# trong #COLOR_00ff00_1,2 giây_END#.",
       "• Bản thân tăng #COLOR_00ff00_50%_END# tốc chạy trong #COLOR_00ff00_2 giây_END#.#ENTER#",
       "#COLOR_7fd8ff_Hồi chiêu: 6 giây_END#",
     ].join("#ENTER#"),
@@ -1209,9 +1209,9 @@ const __opSkills = [
       "#COLOR_f108e3_Kỹ năng_END# · #COLOR_ffae0d_Vật lý_END# · #COLOR_1bc38e_Đạn bay_END##ENTER#",
       "#COLOR_ffd24a_◆ ĐẠN BAY NỔ TUNG (XUYÊN MAP)_END#",
       "• Bắn tên lửa xuyên tường bay tới #COLOR_00ff00_mép bản đồ_END# với tốc độ #COLOR_00ff00_1500_END#, vùng bắt trúng mở rộng.",
-      "• Trúng địch đầu tiên sẽ nổ vùng bán kính #COLOR_00ff00_170_END#, gây #COLOR_00ff00_220% → 750%_END# công vật lý và choáng #COLOR_00ff00_0,5 → 1,2 giây_END#.",
+      "• Trúng địch đầu tiên sẽ nổ vùng bán kính #COLOR_00ff00_170_END#, gây #COLOR_00ff00_200% → 690%_END# công vật lý và choáng #COLOR_00ff00_0,4 → 1 giây_END#.",
       "• Sát thương và thời gian choáng tăng theo quãng bay, đạt tối đa ở #COLOR_00ff00_1800_END# đơn vị.",
-      "• Sau khi nổ, để lại vùng cháy nổ tồn tại #COLOR_00ff00_8 giây_END# (bán kính #COLOR_00ff00_170_END#), gây #COLOR_00ff00_20%_END# công vật lý mỗi #COLOR_00ff00_0,5 giây_END# cho địch bên trong.#ENTER#",
+      "• Sau khi nổ, để lại vùng cháy nổ tồn tại #COLOR_00ff00_8 giây_END# (bán kính #COLOR_00ff00_170_END#), gây #COLOR_00ff00_18%_END# công vật lý mỗi #COLOR_00ff00_0,5 giây_END# cho địch bên trong.#ENTER#",
       "#COLOR_7fd8ff_Hồi chiêu: 25 giây_END#",
     ].join("#ENTER#"),
     cooldownMs: 25000,
@@ -1222,11 +1222,11 @@ const __opSkills = [
     description: [
       "#COLOR_e88f1c_Đánh thường_END# · #COLOR_ffae0d_Vật lý_END# · #COLOR_1bc38e_Đạn bay_END##ENTER#",
       "#COLOR_ffd24a_◆ NỘI TẠI_END#",
-      "• Đánh thường nhanh hơn #COLOR_00ff00_50%_END#, gây #COLOR_00ff00_150%_END# công vật lý; Liên Xạ #COLOR_00ff00_3 viên_END# mỗi #COLOR_00ff00_3 giây_END# hoặc #COLOR_00ff00_2 đòn_END# sau chiêu.",
+      "• Đánh thường nhanh hơn #COLOR_00ff00_50%_END#, gây #COLOR_00ff00_140%_END# công vật lý; Liên Xạ #COLOR_00ff00_3 viên_END# mỗi #COLOR_00ff00_3 giây_END# hoặc #COLOR_00ff00_2 đòn_END# sau chiêu.",
       "• Dưới #COLOR_00ff00_50%_END# máu: giải khống chế, hồi ngay #COLOR_00ff00_10%_END# + #COLOR_00ff00_4%/giây_END# trong #COLOR_00ff00_5 giây_END# (hồi #COLOR_00ff00_30 giây_END#).#ENTER#",
       "#COLOR_ffd24a_◆ BÁCH PHÁT BÁCH TRÚNG_END#",
-      "• Bắn quạt #COLOR_00ff00_5 viên_END# xuyên tường tầm #COLOR_00ff00_720_END#, mỗi viên #COLOR_00ff00_160%_END# công vật lý (tối đa #COLOR_00ff00_280%_END#/mục tiêu).",
-      "• Làm chậm #COLOR_00ff00_50%_END# trong #COLOR_00ff00_2 giây_END# và #COLOR_ffd24a_lộ diện phá tàng hình_END# trong #COLOR_00ff00_4 giây_END#.#ENTER#",
+      "• Bắn quạt #COLOR_00ff00_5 viên_END# xuyên tường tầm #COLOR_00ff00_720_END#, mỗi viên #COLOR_00ff00_150%_END# công vật lý (tối đa #COLOR_00ff00_260%_END#/mục tiêu).",
+      "• Làm chậm #COLOR_00ff00_50%_END# trong #COLOR_00ff00_1,6 giây_END# và #COLOR_ffd24a_lộ diện phá tàng hình_END# trong #COLOR_00ff00_4 giây_END#.#ENTER#",
       "#COLOR_7fd8ff_Hồi chiêu: 8 giây_END#",
     ].join("#ENTER#"),
     cooldownMs: 8000,
@@ -1314,7 +1314,7 @@ function __opBattle(catalog) {
   catalog.dependencyManifests.runtime.buff[346402] = {logicalResources: [], missing: []};
   __zyPatchMap(catalog?.buffs, [302601, 302602], "", {
     iPersistTime: 2500,
-    szBuffDesc: "Ấn laser vật lý của Gundam. Kích ấn 3 đòn trong 2,5 giây sẽ nổ 150% công vật lý + 35% công vật lý sát thương chuẩn.",
+    szBuffDesc: "Ấn laser vật lý của Gundam. Kích ấn 3 đòn trong 2,5 giây sẽ nổ 135% công vật lý + 30% công vật lý sát thương chuẩn.",
   });
   if (catalog?.tanks?.["10000019"]) {
     catalog.tanks["10000019"] = {...catalog.tanks["10000019"], type: 1};

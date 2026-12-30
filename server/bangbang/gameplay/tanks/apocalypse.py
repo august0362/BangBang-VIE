@@ -9,20 +9,22 @@ from bangbang.engine.combat_math import D
 from bangbang.network.combat_codecs import props, scene
 from bangbang.gameplay.tanks._melee_common import aimed, enemies, in_cone, in_strip, piercing_step, prepare_displacement
 
+BASIC_DAMAGE = D('1.4')
 SLOTS = {0:346100, 1:346201, 2:346301, 10:346401}
 
 E_RANGE = 480
 E_WIDTH = 96
 E_CLOSE_RADIUS = 100
-E_DAMAGE = D('1.8')
-E_PUSH_DIST = 340
+E_DAMAGE = D('1.65')
+E_PUSH_DIST = 280
 E_PUSH_SPEED = 900
-E_SLOW_MS = 1500
+E_SLOW_MS = 1200
 
 R_RANGE = 720
 R_ANGLES = (-16, -8, 0, 8, 16)
-R_PELLET_MULT = D('1.6')
-R_CAP_MULT = D('2.8')
+R_PELLET_MULT = D('1.5')
+R_CAP_MULT = D('2.6')
+R_SLOW_MS = 1600
 R_REVEAL_BUFF = 346402
 R_REVEAL_MS = 4000
 
@@ -33,12 +35,12 @@ ULT_EXPLOSION_RADIUS = 170
 ULT_ZONE_DURATION_MS = 8000
 ULT_ZONE_TICK_MS = 500
 ULT_ZONE_RADIUS = ULT_EXPLOSION_RADIUS
-ULT_ZONE_TICK_MULT = D('0.20')
+ULT_ZONE_TICK_MULT = D('0.18')
 ULT_SCALE_DIST = 1800
-ULT_MIN_MULT = D('2.20')
-ULT_MAX_MULT = D('7.50')
-ULT_MIN_STUN_MS = 500
-ULT_MAX_STUN_MS = 1200
+ULT_MIN_MULT = D('2.00')
+ULT_MAX_MULT = D('6.90')
+ULT_MIN_STUN_MS = 400
+ULT_MAX_STUN_MS = 1000
 
 
 def map_edge_run(start, dest, width, height) -> float:
@@ -118,7 +120,7 @@ class ApocalypseActions(TankActions):
         raw = min(flight['raw'], max(D(0), cast['power']*R_CAP_MULT-used))
         cast['budget'][key] = used+raw
         return (self.damage(raw, now, target=target, basic=True)[0]
-                + self._buff(346201, now, target.id)
+                + self._buff(346201, now, target.id, duration=R_SLOW_MS)
                 + self._buff(R_REVEAL_BUFF, now, target.id, duration=R_REVEAL_MS))
 
     def _launch_ult_missile(self, start, dest, now, power):
@@ -206,7 +208,7 @@ class ApocalypseActions(TankActions):
             if not self.alive or self.generation != cast['generation'] or self.blocked('attack',now) or self.skill_sealed(0,now): return []
             start = self.position_at(now)
             dest = start[0]+cast['direction'][0], start[1]+cast['direction'][1]
-            return self.shoot(346100, start, dest, now, cast['power']*D('1.5'), school='physical',
+            return self.shoot(346100, start, dest, now, cast['power']*BASIC_DAMAGE, school='physical',
                               basic=True, speed_multiplier=1.5, proc=True)
         if kind == 'apoc_cast':
             cast, = data
@@ -255,7 +257,7 @@ class ApocalypseActions(TankActions):
         power = self.combat_stat('iAttack',now)
         self.cooldowns[slot] = now+self.skill_cooldown({0:self.fire_interval(now),1:6000,2:25000,10:8000}[slot], slot)
         if slot == 0:
-            packets = self.shoot(346100,start,dest,now,power*D('1.5'),school='physical',basic=True,speed_multiplier=1.5)
+            packets = self.shoot(346100,start,dest,now,power*BASIC_DAMAGE,school='physical',basic=True,speed_multiplier=1.5)
             burst = False
             if self.has_buff(346131,now) and self.burst_count:
                 self.burst_count -= 1

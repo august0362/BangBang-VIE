@@ -1,6 +1,6 @@
 .vie-offline-page {
   margin: 0;
-  background: #070f20;
+  background: #ece5d7;
 }
 
 .vie-game-offline #m8-shell,
@@ -8,119 +8,154 @@
   visibility: hidden;
 }
 
+/* The scene sets these colours from the chosen palette. */
 .vie-offline-screen {
+  --bg: #ece5d7;
+  --ink: #2a2c50;
+  --acc: #efbd45;
+  --accrgb: 239, 189, 69;
+  --vig: rgba(96, 74, 40, .24);
   position: fixed;
   z-index: 2147483640;
   inset: 0;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 0 clamp(20px, 5.5vw, 100px);
-  color: #eeF5ff;
-  background:
-    radial-gradient(ellipse at 66% 55%, #19456399, transparent 60%),
-    linear-gradient(135deg, #0d2037, #070f20 61%);
-  font: 16px/1.55 "Segoe UI", system-ui, sans-serif;
-  overscroll-behavior: contain;
+  overflow: hidden;
+  color: var(--ink);
+  background: #ece5d7;
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  user-select: none;
 }
 
-.vie-offline-screen *,
-.vie-offline-screen *::before,
-.vie-offline-screen *::after { box-sizing: border-box; }
-
-.vie-offline-frame {
-  max-width: 1320px;
-  min-height: 100%;
-  margin: auto;
-  display: grid;
-  grid-template-rows: auto 1fr;
+.vie-offline-screen canvas,
+.vie-scene-shade,
+.vie-scene-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
-.vie-offline-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: clamp(20px, 4vw, 40px) 0 16px;
-  border-bottom: 1px solid #9dd9f037;
-}
-
-.vie-offline-brand {
-  color: #f6f8ff;
-  font: italic 900 clamp(20px, 4vw, 38px)/.95 Bahnschrift, "Arial Black", system-ui, sans-serif;
-  letter-spacing: -.065em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.vie-offline-brand span {
-  color: #80ddff;
-  font-size: .45em;
-  letter-spacing: .05em;
-  vertical-align: top;
-}
+.vie-scene-shade { background: radial-gradient(ellipse at 50% 50%, transparent 42%, var(--vig) 100%); }
 
 .vie-offline-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 11px;
-  border: 1px solid #f4bd685c;
-  border-radius: 4px;
-  background: #ed9d2515;
-  color: #ffd794;
-  font-weight: 650;
-  font-size: 13px;
+  position: absolute;
+  left: max(24px, env(safe-area-inset-left));
+  top: max(22px, env(safe-area-inset-top));
+  display: flex;
+  gap: 16px;
+  max-width: min(340px, calc(100% - 48px));
+  text-shadow: 0 0 2px var(--bg), 0 0 5px var(--bg), 0 0 9px var(--bg), 0 0 16px var(--bg);
+  animation: vie-scene-in 1.3s .4s cubic-bezier(.2, .8, .2, 1) backwards;
 }
 
-.vie-offline-status i {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: #f8b959;
-  box-shadow: 0 0 10px #ed9d25a0;
-}
-
-.vie-offline-content {
-  display: grid;
-  grid-template-columns: minmax(250px, .75fr) minmax(0, 1.55fr);
-  align-items: center;
-  gap: clamp(22px, 5vw, 90px);
-  padding: clamp(26px, 5vw, 70px) 0;
-}
-
-.vie-offline-copy h1 {
-  margin: 0 0 .3em;
-  color: #f4f8ff;
-  font: 900 clamp(44px, 7.1vw, 110px)/.92 Bahnschrift, "Segoe UI", system-ui, sans-serif;
-  letter-spacing: -.06em;
-  text-shadow: 0 5px 30px #04081399;
-}
-
-.vie-offline-copy p {
+.vie-offline-status h1 {
   margin: 0;
-  color: #d0e1f4;
-  max-width: 35ch;
-  font-size: clamp(15px, 1.5vw, 18px);
+  color: inherit;
+  font: 700 15px/26px "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  outline: none;
 }
 
-.vie-offline-copy .vie-offline-return {
-  margin-top: 19px;
-  padding-left: 12px;
-  border-left: 2px solid #73d5f4;
-  color: #a9c5e1;
+.vie-offline-status p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.vie-offline-mark { position: relative; width: 26px; height: 26px; flex: none; }
+.vie-offline-ring { position: absolute; inset: 0; animation: vie-ring-ping .7s 4.6s ease-out; }
+
+.vie-offline-ring i {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: .22;
+  transform: rotate(calc(var(--i) * 72deg)) translateY(-10px);
+  animation: vie-ring-dot .35s calc(var(--i) * 1s + .65s) forwards;
+}
+
+.vie-offline-ring i:nth-child(1) { --i: 0; }
+.vie-offline-ring i:nth-child(2) { --i: 1; }
+.vie-offline-ring i:nth-child(3) { --i: 2; }
+.vie-offline-ring i:nth-child(4) { --i: 3; }
+.vie-offline-ring i:nth-child(5) { --i: 4; }
+
+.vie-offline-mark b {
+  position: absolute;
+  left: 19px;
+  top: -2px;
+  font: 800 9px/1 "Segoe UI", system-ui, sans-serif;
+  opacity: 0;
+  animation: vie-doze 3.6s ease-out infinite;
+}
+
+.vie-offline-mark b:nth-of-type(2) { animation-delay: 1.2s; font-size: 11px; }
+.vie-offline-mark b:nth-of-type(3) { animation-delay: 2.4s; font-size: 13px; }
+
+.vie-offline-screen.open .vie-offline-mark b { display: none; }
+.vie-offline-screen.open .vie-offline-ring i { animation: none; opacity: 1; background: #2fbf71; box-shadow: 0 0 7px #2fbf71; }
+
+.vie-scene-themes {
+  position: absolute;
+  left: max(24px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 9px;
   font-size: 13px;
+  font-weight: 600;
+  text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg);
+  animation: vie-scene-in 1.2s 1s ease backwards;
 }
 
-@media (max-width: 760px) {
-  .vie-offline-content {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-  }
+.vie-scene-themes div { display: flex; flex-wrap: wrap; gap: 10px; }
 
-  .vie-offline-copy br { display: none; }
-  .vie-offline-copy .vie-offline-return { margin-top: 10px; }
-  .vie-offline-content .vie-exhibit-stage { min-height: 200px; }
+.vie-scene-themes button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, .85);
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .16);
+  cursor: pointer;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.vie-scene-themes button:hover { transform: translateY(-2px) scale(1.08); }
+.vie-scene-themes button.active { transform: scale(1.18); box-shadow: 0 0 0 2px var(--ink), 0 0 14px rgba(var(--accrgb), .7); }
+.vie-scene-themes button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+.vie-scene-motion {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  padding: 10px 14px;
+  border: 1px solid rgba(var(--accrgb), .55);
+  border-radius: 999px;
+  color: #2a2c50;
+  background: rgba(255, 255, 255, .8);
+  font: 600 13px/1 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+  transition: opacity .5s;
+}
+
+.vie-scene-motion.hide { opacity: 0; visibility: hidden; }
+
+@keyframes vie-scene-in { from { opacity: 0; transform: translateY(-8px); filter: blur(6px); } }
+@keyframes vie-ring-ping { 40% { transform: scale(1.28); } }
+@keyframes vie-ring-dot { to { opacity: 1; background: var(--acc); box-shadow: 0 0 7px rgba(var(--accrgb), .95); } }
+@keyframes vie-doze {
+  0% { opacity: 0; transform: rotate(-10deg); }
+  15% { opacity: .9; }
+  100% { opacity: 0; transform: translate(18px, -28px) rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vie-offline-status, .vie-scene-themes, .vie-offline-mark b, .vie-offline-ring { animation: none; }
 }
 
 .vie-update-screen {

@@ -12,7 +12,7 @@ from bangbang.gameplay.tanks._melee_common import prepare_displacement
 GUNDAM = 10000019
 EXTRA_MISSILE_CHANCE = .25  # User chose description/V1 over raw Effect40%.
 PHYSICAL_LIFESTEAL = D('0.05')
-MARK_TRUE_ATK_MULT = D('0.35')
+MARK_TRUE_ATK_MULT = D('0.30')
 CLOSE_PENALTY_RANGE = 220
 CLOSE_PENALTY_MULT = D('0.85')
 POKE_START_RANGE = 360

@@ -1,5 +1,3 @@
-import './showcase.js?v=1';
-
 const GAME_URL = new URL('../', import.meta.url);
 const STATUS_URL = new URL('../../api/auth_config', import.meta.url);
 const BUILD = document.querySelector('meta[name="bb-runtime-build"]')?.content ?? 'offline';
@@ -9,6 +7,7 @@ const shell = document.getElementById('m8-shell');
 const standalone = document.getElementById('vie-offline');
 const title = document.title;
 let screen;
+let stopScene;
 let request;
 let timer;
 let misses = 0;
@@ -20,20 +19,20 @@ function showOffline(message) {
     screen.className = 'vie-offline-screen';
     screen.setAttribute('aria-labelledby', 'vie-offline-title');
     screen.innerHTML = `
-      <div class="vie-offline-frame">
-        <header class="vie-offline-header">
-          <div class="vie-offline-brand">Bang Bang <span>VIE</span></div>
-          <span class="vie-offline-status" role="status"><i></i><span>Server đã tắt</span></span>
-        </header>
-        <div class="vie-offline-content">
-          <div class="vie-offline-copy">
-            <h1 id="vie-offline-title" tabindex="-1">Triển lãm<br> tank</h1>
-            <p data-outage></p>
-            <p class="vie-offline-return">Trang sẽ tự quay lại game khi server hoạt động lại.</p>
-          </div>
-          <vie-tank-showcase></vie-tank-showcase>
+      <canvas aria-hidden="true"></canvas>
+      <div class="vie-scene-shade"></div><div class="vie-scene-grain"></div>
+      <div class="vie-offline-status" role="status">
+        <div class="vie-offline-mark" aria-hidden="true">
+          <div class="vie-offline-ring"><i></i><i></i><i></i><i></i><i></i></div>
+          <b>z</b><b>z</b><b>z</b>
         </div>
-      </div>`;
+        <div>
+          <h1 id="vie-offline-title" tabindex="-1"></h1>
+          <p></p>
+        </div>
+      </div>
+      <button class="vie-scene-motion hide" type="button">Chạm để lia theo máy</button>
+      <div class="vie-scene-themes" aria-label="Đổi bảng màu"><span></span><div></div></div>`;
     if (!standalone) {
       document.body.append(screen);
       shell.inert = true;
@@ -41,14 +40,27 @@ function showOffline(message) {
       document.body.classList.add('vie-game-offline');
       screen.querySelector('h1').focus();
     }
-    document.title = 'Triển lãm tank | Bang Bang VIE';
+    // The text still shows on a plain background if the scene cannot be loaded.
+    const root = screen;
+    import('./offline-scene.js?v=1').then(({ mountScene }) => {
+      if (root === screen) stopScene = mountScene(root);
+    }).catch(error => console.warn('Không mở được cảnh bảo trì', error));
   }
-  const status = screen.querySelector('.vie-offline-status span');
-  const description = screen.querySelector('[data-outage]');
   const label = message !== null ? 'Server đang bảo trì' : 'Server đã tắt';
-  if (status.textContent !== label) status.textContent = label;
-  const detail = message || 'Sảnh đang đóng. Trong lúc chờ, bạn có thể xem tank và thử các skin trong triển lãm.';
-  if (description.textContent !== detail) description.textContent = detail;
+  setText('h1', label);
+  setText('p', message || 'Trang sẽ tự vào lại game khi server mở.');
+  document.title = `${label} | Bang Bang VIE`;
+}
+
+function setText(selector, text) {
+  const node = screen.querySelector(selector);
+  if (node.textContent !== text) node.textContent = text;
+}
+
+// Five dots light up one per second, then the server is checked again.
+function restartRing() {
+  const ring = screen.querySelector('.vie-offline-ring');
+  ring.replaceWith(ring.cloneNode(true));
 }
 
 // The server refuses this page after a deployment, so leave the match and reload.
@@ -76,6 +88,7 @@ function showUpdate(build) {
     button.disabled = true;
     location.reload();
   });
+  stopScene?.();
   screen?.remove();
   document.body.append(panel);
   shell.inert = true;
@@ -94,6 +107,8 @@ function restoreGame() {
     location.replace(GAME_URL);
     return;
   }
+  stopScene?.();
+  stopScene = undefined;
   screen.remove();
   screen = undefined;
   shell.inert = false;
@@ -134,13 +149,20 @@ async function update() {
     misses = 0;
     if (!standalone && state.clientBuild && state.clientBuild !== BUILD) return showUpdate(state.clientBuild);
     if (!standalone) sessionStorage.removeItem(UPDATE_KEY);
-    if (state.maintenance) showOffline(state.maintenanceMessage || 'Server đang bảo trì. Bạn có thể xem tank và thử skin trong lúc chờ.');
+    if (state.maintenance) showOffline(state.maintenanceMessage || '');
     else if (screen) {
+      updating = true;
+      screen.classList.add('open');
+      setText('h1', 'Server đã mở');
+      setText('p', 'Đang vào lại game.');
+      await new Promise(done => setTimeout(done, 900));
       restoreGame();
       if (standalone) return;
+      updating = false;
     }
   }
-  timer = setTimeout(update, screen ? 4500 : 7000);
+  if (screen) restartRing();
+  timer = setTimeout(update, screen ? 5000 : 7000);
 }
 
 if (standalone) showOffline(null);

@@ -266,8 +266,9 @@ def _matching_row(filename: str, database: str, keys: tuple) -> dict:
             row.update(iRange='720', iFlyRange='720', iSelectRange='720', iLifeTime='650')
     elif filename == 'EffectTemplate_table.xml':
         eid = row.get('nId')
-        if eid in ('302600', '302611', '302701', '302801', '302911'):
-            row.update(iHarmType='1', iAddType='1')
+        gundam_power = {'302600': '1.40', '302611': '1.35', '302701': '0.82', '302801': '4.10', '302911': '1.12'}
+        if eid in gundam_power:
+            row.update(iHarmType='1', iAddType='1', fAddVal=gundam_power[eid])
         if eid == '302801':
             row['iRange1'] = '700'
         elif eid == '302902':

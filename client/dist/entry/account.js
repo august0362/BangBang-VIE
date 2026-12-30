@@ -24,6 +24,8 @@ const fields = {
 const titles = {verify: 'Xác minh địa chỉ email', reset: 'Đặt lại mật khẩu', logout: 'Đăng xuất'};
 const endpoint = endpointPath => new URL(`../../api/${endpointPath}`, import.meta.url);
 
+const showMaintenance = () => location.replace(new URL('../offline.html', import.meta.url));
+
 async function post(path, body = {}) {
   const response = await fetch(endpoint(path), {
     method: 'POST', cache: 'no-store', credentials: 'same-origin',
@@ -124,6 +126,7 @@ form.addEventListener('submit', async event => {
     if (submitted === 'reset' || submitted === 'verify') data.token = fragment.get(submitted) || '';
     const path = ['login', 'logout'].includes(submitted) ? submitted : `auth/${submitted}`;
     const result = await post(path, data);
+    if (result.maintenance && !result.success) return showMaintenance();
     if (result.success && submitted === 'login') {
       location.assign(new URL('../#loading', import.meta.url));
       return;
@@ -149,8 +152,10 @@ form.addEventListener('submit', async event => {
 });
 
 try {
-  const config = await fetch(endpoint('auth_config'), {cache: 'no-store'}).then(response => response.json());
-  if (!config.accountAuth) {
+  const config = await fetch(endpoint('auth_config?build=account'), {cache: 'no-store'}).then(response => response.json());
+  if (config.maintenance) {
+    showMaintenance();
+  } else if (!config.accountAuth) {
     document.getElementById('tabs').hidden = true;
     status.textContent = 'Tính năng tài khoản chưa khả dụng.';
   } else {

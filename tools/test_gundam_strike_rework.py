@@ -76,8 +76,9 @@ class GundamReworkTest(_Base):
         self.assertEqual(table_row('EffectTemplate_table.xml', nId=302902)['nEffectValB'], '240')
         self.assertEqual(table_row('BuffTemplate_table.xml', nBuffId=302601)['iPersistTime'], '2500')
         self.assertEqual(table_row('BuffTemplate_table.xml', nBuffId=302602)['iPersistTime'], '2500')
-        for eid in (302600, 302611, 302701, 302801, 302911):
+        for eid, power in {302600: '1.40', 302611: '1.35', 302701: '0.82', 302801: '4.10', 302911: '1.12'}.items():
             eff = table_row('EffectTemplate_table.xml', nId=eid)
+            self.assertEqual(D(eff['fAddVal']), D(power))
             self.assertEqual(eff['iHarmType'], '1')
             self.assertEqual(eff['iAddType'], '1')
 
@@ -172,14 +173,14 @@ class GundamReworkTest(_Base):
             p.cast(0, p.position, t.position, 0, clock())
             self.run_ticks(arena, clock, 400)
             single_loss = t0 - t.hp
-        # 3rd hit triggers mark detonation (150% physical + 35% true)
+        # 3rd hit triggers mark detonation (135% physical + 30% true)
         p.cooldowns[0] = 0
         t0 = t.hp
         p.cast(0, p.position, t.position, 0, clock())
         self.run_ticks(arena, clock, 400)
         third_loss = t0 - t.hp
-        # Against 5000 armor, physical hits are tiny (<20), while true damage alone is ~93.8
-        self.assertGreaterEqual(third_loss - single_loss * 2, expected_true - D(2))
+        # Against 5000 armor, physical hits are tiny (<20), while true damage alone is ~80
+        self.assertGreaterEqual(third_loss - single_loss * (1 + D('1.35') / D('1.40')), expected_true - D(2))
 
     def test_r_recoil_240_and_10s_cooldown_and_distance_scaling(self):
         # Distance scaling on basic: <220 vs 300 vs 620
@@ -214,12 +215,12 @@ class StrikeReworkTest(_Base):
     def test_ult_helpers(self):
         self.assertEqual(map_edge_run((100, 500), (200, 500), 2400, 2400), 2300)
         self.assertEqual(map_edge_run((2390, 500), (2400, 500), 2400, 2400), 840)
-        self.assertEqual(ult_damage_mult(0), D('2.20'))
-        self.assertEqual(ult_damage_mult(1800), D('7.50'))
-        self.assertEqual(ult_damage_mult(2600), D('7.50'))
-        self.assertEqual(ult_stun_ms(0), 500)
-        self.assertEqual(ult_stun_ms(1800), 1200)
-        self.assertEqual(ult_stun_ms(2600), 1200)
+        self.assertEqual(ult_damage_mult(0), D('2.00'))
+        self.assertEqual(ult_damage_mult(1800), D('6.90'))
+        self.assertEqual(ult_damage_mult(2600), D('6.90'))
+        self.assertEqual(ult_stun_ms(0), 400)
+        self.assertEqual(ult_stun_ms(1800), 1000)
+        self.assertEqual(ult_stun_ms(2600), 1000)
 
     def test_ult_flies_to_map_edge_expands_hitbox_and_explosion(self):
         # Verify missile wire packet reaches map edge at ULT_SPEED when no enemy in path
@@ -314,6 +315,7 @@ class StrikeReworkTest(_Base):
         self.assertGreater(t0 - t.hp, 0, f'R pellets must reach {R_RANGE}px')
         self.assertEqual(t.position_at(clock())[0], start_tx, 'R must not knock back')
         self.assertTrue(t.has_buff(346201, clock()), 'R must slow target')
+        self.assertLessEqual(t.active_buffs[(t.id, 346201)][1] - clock(), 1600)
         self.assertTrue(t.has_buff(R_REVEAL_BUFF, clock()), 'R must apply reveal buff 346402')
         self.assertIn(32, t.buff_types(clock()), 'Reveal buff must expose stealth via effect type 32')
 

@@ -98,12 +98,18 @@ test("Battle catalog registers Strike reveal buff 346402 and patches Gundam/Stri
   }
   assert.equal(scene.buffs["302601"].iPersistTime, 2500);
   assert.equal(scene.buffs["302602"].iPersistTime, 2500);
-  assert.match(scene.buffs["302601"].szBuffDesc, /35% công vật lý sát thương chuẩn/);
+  assert.match(scene.buffs["302601"].szBuffDesc, /135% công vật lý \+ 30% công vật lý sát thương chuẩn/);
   assert.match(scene.skills["302600"].szDesc, /5%/);
-  assert.match(scene.skills["302601"].szDesc, /35%/);
+  assert.match(scene.skills["302601"].szDesc, /135%.*30%.*82%/);
   assert.match(scene.skills["302701"].szDesc, /5%/);
   assert.match(scene.skills["346301"].szDesc, /8 giây/);
-  assert.match(scene.skills["346301"].szDesc, /20%/);
+  assert.match(scene.skills["302600"].szDesc, /140%/);
+  assert.match(scene.skills["302801"].szDesc, /410%/);
+  assert.match(scene.skills["302901"].szDesc, /112%/);
+  assert.match(scene.skills["346100"].szDesc, /140%/);
+  assert.match(scene.skills["346201"].szDesc, /165%.*280.*1,2 giây/s);
+  assert.match(scene.skills["346301"].szDesc, /200% → 690%.*0,4 → 1 giây.*18%/s);
+  assert.match(scene.skills["346401"].szDesc, /150%.*260%.*1,6 giây/s);
 
   // Gundam crystal recommendations include physical attack & basic lifesteal
   const rmd = lobby.crystalPresentation.recommendations["10000019"];
