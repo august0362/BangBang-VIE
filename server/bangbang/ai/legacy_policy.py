@@ -1189,7 +1189,7 @@ def _native_combat(arena,actor,brain,seen,nearby,allies,target,dest,retreat,bloc
         if distance<650:choices.append((10,target['id']))
         if distance<550 and not retreat and len(allies)>=2:choices.append((2,target['id']))
     elif tank==10000056:
-        if distance<=288 and target['hp']<.30:choices.append((2,target['id']))
+        if distance<=288 and target['hp']<.25:choices.append((2,target['id']))
         if distance<=216:choices.append((10,target['id']))
         if (getattr(actor,'e_second_until',0)>now and distance<480) or (distance>200 and not retreat):choices.append((1,target['id']))
     elif tank==10000031:

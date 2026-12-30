@@ -208,7 +208,9 @@ def plan(objects: list[dict], state: dict, *, aliases: bool) -> dict:
     done = state.get("objects") or {}
     done_aliases = state.get("aliases") or {}
     pending = [e for e in objects if e["object_path"] not in done]
-    alias_map = {e["sha256"]: public_alias_key(e["url"]) for e in objects}
+    # UI media are read by immutable object key. Legacy battle URLs still need aliases.
+    alias_map = {e["sha256"]: None if e.get("object_only") else public_alias_key(e["url"])
+                 for e in objects}
     pending_aliases = []
     if aliases:
         pending_aliases = [e for e in objects

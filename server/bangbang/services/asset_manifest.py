@@ -120,6 +120,7 @@ class AssetResolver:
         index = self._load()
         return {
             "schema": "bb-asset-manifest/v1",
+            "public_media": index.get("public_media", {}),
             "version": index["version"],
             "protocol": int(index.get("protocol") or PROTOCOL),
             "assets": {

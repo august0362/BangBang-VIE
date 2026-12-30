@@ -9,7 +9,7 @@ from bangbang.engine.collision import point_at
 
 PEGASUS,WOLF,APOC,ERLANG=10000035,10000040,10000072,10000087
 TANKS=frozenset((PEGASUS,WOLF,APOC,ERLANG))
-LAST_STAND={PEGASUS:(1,2),WOLF:(2,10),APOC:(10,2),ERLANG:(10,2)}
+LAST_STAND={PEGASUS:(1,2),WOLF:(2,10),APOC:(1,2),ERLANG:(10,2)}
 
 
 def observation(actor,target,now):
@@ -96,18 +96,18 @@ def choices(actor,brain,target,seen,dest,retreat,blocked,now):
         if distance<=144 and actor.ward_count==0:result.append((1,pos,actor.id))
     elif tank==WOLF:
         if distance<=192:result.append((2,dest,ident))
-        if distance<=168:result.append((10,dest,ident))
+        if distance<=actor.whirl_radius(now):result.append((10,dest,ident))
         if retreat or distance>200:
             point=mobility(actor,brain,target,seen,dest,retreat,now,360,fixed=True)
             if point is not None:result.append((1,point,ident))
     elif tank==APOC:
         if burst_pending(actor):return []
-        if distance<=168 and retreat:result.append((10,dest,ident))
+        if distance<=420 and retreat:result.append((1,dest,ident))
         if distance<=int(actor.stats['nFireRange']) and not blocked and burst_active(actor,now):
             return result+[(0,dest,ident)]
-        if distance<=840 and (distance>=360 or near(target['pos'],seen,120)>=2):result.append((2,dest,ident))
-        if distance<=600:result.append((10,dest,ident))
-        if distance<=480:result.append((1,dest,ident))
+        if distance>=420 or near(target['pos'],seen,170)>=2:result.append((2,dest,ident))
+        if distance<=700:result.append((10,dest,ident))
+        if distance<=460:result.append((1,dest,ident))
     elif tank==ERLANG:
         end=dog_landing(actor,brain,seen,now,target,retreat)
         if end is not None:result.append((1,end,ident))

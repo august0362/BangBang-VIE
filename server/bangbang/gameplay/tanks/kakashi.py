@@ -9,6 +9,7 @@ from bangbang.engine.combat_math import D
 from bangbang.engine.viewers import human
 from bangbang.network.combat_codecs import props, scene, stop_move
 from bangbang.gameplay.tanks._melee_common import aimed, enemies, prepare_displacement
+from bangbang.gameplay.tanks.phoenix import PhoenixDashBuff
 from bangbang.gameplay.tanks.strange import StrangeShadow
 from bangbang.gameplay.tanks.borrowing.kakashi_borrowing import BorrowedKits, KIEM_AP
 
@@ -38,7 +39,7 @@ SHOCK_MARK, BLINK_MARK = 330161, 330162
 STRIKE_MS = 60  # The marker must exist on the client before its removal plays the lightning.
 
 
-class KakashiActions(BorrowedKits, TankActions):
+class KakashiActions(BorrowedKits, PhoenixDashBuff, TankActions):
     HAS_MP_BAR = True
     MAX_MP = 200
     MP_REGEN = 6

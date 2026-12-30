@@ -1,98 +1,250 @@
-/* The 1000px board is centered on a larger stage. Use its right gutter
-   without moving the last column, the skin carousel or the confirm button. */
+/* The board has a 220px right gutter. Use additional space only when
+   the centered stage is wider, without covering the roster or skin picker. */
 .m8-content > .m81-selection-info {
-  --side: clamp(11px, calc(3vw - 20px), 18px);
+  --side: clamp(10px, calc(3vw - 20px), 16px);
+  --gold: #ffdb91;
+  --sea: #75ebd5;
+  --line: #8cc9e430;
   width: clamp(220px, calc(50vw - 292px), 360px);
-  padding: 0 var(--side) 18px;
-  border: 1px solid #6b9bae;
-  border-radius: 12px 4px;
-  background: linear-gradient(152deg, #173852, #0e223a 60%, #091d31);
-  box-shadow: 0 8px 22px #03152859, inset 0 0 0 3px #0c2033;
-  font: 400 14px/1.48 "Segoe UI", Arial, sans-serif;
+  padding: 0;
+  border: 1px solid #5586a4;
+  border-radius: 10px;
+  background: linear-gradient(155deg, #132f48, #0b2036 60%, #091a2e);
+  box-shadow: 0 7px 24px #010c1b70, inset 0 0 0 2px #061726;
+  font: 400 14px/1.46 "Segoe UI", Arial, sans-serif;
+  color: #deebf6;
   text-align: left;
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
-  scrollbar-color: #7199ae transparent;
   overscroll-behavior: contain;
-  color: #dfedf7;
+  container-type: inline-size;
 }
-.m8-content > .m81-selection-info.is-pinned { border-color: #e1bd76 }
+.m8-content > .m81-selection-info:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.m8-content > .m81-selection-info.is-pinned { border-color: #d7ad63 }
 .m81-selection-info > .m81-selection-info-name {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  margin: 0 calc(-1 * var(--side));
-  padding: 13px var(--side) 12px;
-  background: linear-gradient(110deg, #204565, #13324e);
-  border-bottom: 1px solid #d9b57988;
-  color: #ffe4a8;
-  font: 700 19px/1.26 Georgia, "Times New Roman", serif;
+  padding: 10px var(--side) 1px;
+  background: linear-gradient(115deg, #214664, #163752 75%, #12314b);
+  color: var(--gold);
+  font: 700 20px/1.25 "Segoe UI", Arial, sans-serif;
   text-align: left;
-  text-shadow: 0 1px 2px #001527;
+  text-shadow: 0 2px 2px #061524;
 }
-.m81-selection-info.is-pinned > .m81-selection-info-name { padding-right: 47px }
+.m81-selection-info.is-pinned > .m81-selection-info-name { padding-right: 45px }
+.m81-selection-info > .m81-selection-info-intro {
+  padding: 1px var(--side) 10px;
+  background: linear-gradient(115deg, #214664, #163752 75%, #12314b);
+  color: #b5d5ea;
+  font: 500 12px/1.4 "Segoe UI", Arial, sans-serif;
+  text-align: left;
+  border-bottom: 1px solid #6ca6c344;
+}
 .m81-selection-info.is-pinned > .m81-selection-info-close {
+  position: absolute;
   z-index: 2;
-  top: 10px;
+  top: 7px;
+  right: 7px;
   width: 29px;
   height: 29px;
-  margin: 10px -4px 0 0;
+  margin: 0;
   border-radius: 50%;
-  border-color: #9cb7ce88;
-  background: #092340;
-  color: #f8e2b4;
+  border-color: transparent;
+  background: #061f3580;
+  color: #cee3ef;
 }
-.m81-selection-info > .m81-selection-info-close:focus-visible { outline: 2px solid #ffe4a8 }
-.m81-selection-info > .m81-selection-info-intro {
-  margin: 11px 0 0;
+.m81-selection-info.is-pinned > .m81-selection-info-close:hover {
+  background: #843640;
+  color: white;
+}
+.m81-selection-info :focus-visible { outline: 2px solid #97f4ff; outline-offset: -3px }
+
+/* Keep the three abilities visible while only the chosen description scrolls. */
+.vie-skill-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px 10px;
-  font: 600 13px/1.4 "Segoe UI", Arial, sans-serif;
-  color: #97deea;
-  text-align: left;
+  flex: none;
+  border-bottom: 1px solid #38617a;
+  background: #081b30;
 }
-.m81-selection-info-intro span:nth-child(n+3) {
-  flex-basis: 100%;
-  color: #b3cbdc;
-  font-weight: 400;
+.vie-skill-tabs > .vie-skill-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 3px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #b6cde0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+  position: relative;
 }
-.m81-selection-info > .m81-selection-info-skill {
-  grid-template-columns: 35px minmax(0,1fr);
-  gap: 8px 11px;
-  padding: 14px 0 3px;
-  border-color: #84abc04d;
-  margin-top: 12px;
+.vie-skill-tab + .vie-skill-tab { border-left: 1px solid var(--line) }
+.vie-skill-tab:hover { color: white; background: #193e56 }
+.vie-skill-tab[aria-selected="true"] {
+  color: var(--gold);
+  background: linear-gradient(#b586350d, #f6af4330);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.vie-skill-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--gold);
+  transform: rotate(45deg);
 }
 .m81-selection-info .m81-selection-info-icon {
   width: 35px;
   height: 35px;
   border-radius: 7px;
-  box-shadow: 0 0 0 1px #d9b779, 0 2px 4px #03111c;
+  box-shadow: 0 0 0 1px #6490aa, 0 2px 5px #010a15;
+}
+.vie-skill-tab[aria-selected="true"] .m81-selection-info-icon {
+  box-shadow: 0 0 0 1.5px var(--gold), 0 0 12px #ffc45b50;
 }
 .m81-selection-info .m81-selection-info-skill-name {
-  font: 700 16px/1.28 "Segoe UI", Arial, sans-serif;
-  color: #fff6dc;
+  font: 600 13px/1.22 "Segoe UI", Arial, sans-serif;
+  color: inherit;
+  text-align: center;
+  text-wrap: balance;
+  max-width: 100%;
 }
+.m81-selection-info > .m81-selection-info-skill {
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 12px var(--side) 16px;
+  border: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #547a92 transparent;
+  overscroll-behavior: contain;
+}
+.m81-selection-info > .m81-selection-info-skill[hidden] { display: none }
 .m81-selection-info .m81-selection-info-description {
   color: inherit;
   font: inherit;
-  white-space: pre-line;
+  white-space: normal;
   font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
 }
-.m81-selection-info-description > div + div { margin-top: 5px }
-.m81-selection-info-description .vie-skill-phase {
-  margin-top: 13px;
-  padding: 4px 7px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #31536caa, #24465a35);
-  color: #ffda90;
-  font-size: 13px;
+.m81-selection-info-description > * + * { margin-top: 8px }
+.vie-skill-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 10px;
+  color: #a0c8e5;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.vie-skill-timer { display: flex; gap: 6px; align-items: baseline; color: var(--sea) }
+.vie-skill-timer::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 1.5px solid;
+  border-radius: 50%;
+  background: linear-gradient(currentColor 0 0) 5px 2px/1px 4px,
+              linear-gradient(currentColor 0 0) 5px 5px/4px 1px;
+  background-repeat: no-repeat;
+  transform: translateY(2px);
+}
+.vie-skill-phase {
+  display: flex;
+  gap: 9px;
+  align-items: center;
   font-weight: 700;
+  font-size: 14px;
+  color: var(--gold);
 }
-.m81-selection-info-description .vie-skill-point { padding-left: 11px; text-indent: -10px }
-.m81-selection-info-description .vie-skill-point::first-letter { color: #87cfe5 }
-.m81-selection-info-description .vie-skill-recharge { margin-top: 10px; color: #b4d8f9 }
-.m81-selection-info-description .vie-stat { color: #76e6cb; font-weight: 600 }
-.m81-selection-info-description .vie-emphasis { color: #acd9f6; font-weight: 600 }
-.m81-selection-info-description .vie-skill-phase span { color: inherit; font-weight: inherit }
+.vie-skill-phase::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #c99c5890, transparent);
+}
+.vie-skill-point + .vie-skill-phase { margin-top: 15px }
+.vie-skill-point { padding-left: 12px; position: relative }
+.vie-skill-point::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: .6em;
+  width: 4px;
+  height: 4px;
+  background: #78b9db;
+  transform: rotate(45deg);
+}
+.vie-stat { color: var(--sea); font-weight: 600 }
+.vie-emphasis, .vie-skill-recharge { color: #a9d6f2; font-weight: 600 }
+.vie-skill-phase span { color: inherit; font-weight: inherit }
+.vie-wave dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 15px;
+  margin: 9px 0 11px;
+}
+.vie-wave dt { color: #a7cbe2 }
+.vie-wave dd { margin: 0 }
+.vie-falloff {
+  display: inline-block;
+  width: clamp(15px, 10cqw, 38px);
+  height: 7px;
+  margin: 0 7px 1px;
+  background: linear-gradient(90deg, var(--sea), #77afcf);
+  clip-path: polygon(0 21%, 80% 40%, 80% 0, 100% 50%, 80% 100%, 80% 60%, 0 79%);
+}
+.vie-tier-table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 13.5px;
+  text-align: right;
+  background: #071a2c88;
+  border: 1px solid #33546d;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.vie-tier-table :is(td, th) {
+  padding: 4px 8px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.vie-tier-table thead th {
+  color: #badbf0;
+  background: #1c405a;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.vie-tier-table tbody :is(td, th) { border-top: 1px solid var(--line) }
+.vie-tier-table th:first-child { text-align: left }
+.vie-tier-table td:last-child { color: var(--sea); font-weight: 700 }
+.vie-skin-note {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  color: #96b5cb;
+  font-size: 12px;
+}
+@container (max-width: 305px) {
+  .m81-selection-info .m81-selection-info-skill-name { font-size: 12px }
+  .m81-selection-info .m81-selection-info-icon { width: 31px; height: 31px }
+  .m81-selection-info .m81-selection-info-description { font-size: 13px }
+  .vie-skill-meta, .vie-skill-phase { font-size: 12px }
+  .vie-tier-table :is(td, th) { font-size: 12px; padding: 4px }
+  .vie-wave dl { gap: 4px 8px }
+}
+@container (max-width: 255px) {
+  .vie-tier-table :is(td, th) { font-size: 11.5px; padding: 4px 2px }
+  .vie-wave dl { display: block }
+  .vie-wave dt { display: inline; margin-right: 6px }
+  .vie-wave dd { display: inline }
+  .vie-wave dd::after { content: ""; display: block; margin-bottom: 4px }
+  .vie-falloff { margin-inline: 4px; width: 13px }
+}

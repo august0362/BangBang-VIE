@@ -34,13 +34,14 @@
 
   <meta name="bb-runtime-build" content="vie-match-20261226-1">
 
-  <script type="importmap">{"imports":{"./bundles/garage-x3f738651f66.js":"./bundles/garage-x3f738651f66.js?v=garage-7","./bundles/visual_fixes-xfc1e17a3637.js":"./bundles/visual_fixes-xa463159c3ad.js?v=cast-21","./bundles/main-x58b23dec645.js":"./bundles/main-8dbfca2011e2.js?v=room-9","./bundles/ui_asset_registry-xaea911b380b.js":"./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-60","./bundles/battle-motion-3d4c32b92c35.js":"./bundles/battle-motion-2bd5b85ee3ee.js","./bundles/battle_view-x7892ef35bfb.js":"./bundles/battle_view-a83da8382125.js?v=hud-30"}}</script>
-  <script src="./entry/asset-readiness.js?v=6"></script>
-  <script type="module" crossorigin src="./bundles/main-8dbfca2011e2.js?v=room-9"></script>
-  <link rel="modulepreload" crossorigin href="./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-60">
-  <link rel="stylesheet" crossorigin href="./bundles/main-D5bKcn0c.css?v=buff-hud-1">
+  <script type="importmap">{"imports":{"./bundles/garage-x3f738651f66.js":"./bundles/garage-x3f738651f66.js?v=garage-7","./bundles/visual_fixes-xfc1e17a3637.js":"./bundles/visual_fixes-xa463159c3ad.js?v=cast-31","./bundles/main-x58b23dec645.js":"./bundles/main-8dbfca2011e2.js?v=room-11","./bundles/ui_asset_registry-xaea911b380b.js":"./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-108","./bundles/battle-motion-3d4c32b92c35.js":"./bundles/battle-motion-2bd5b85ee3ee.js","./bundles/battle_view-x7892ef35bfb.js":"./bundles/battle_view-a83da8382125.js?v=hud-45"}}</script>
+  <script src="./entry/asset-readiness.js?v=7"></script>
+  <script type="module" crossorigin src="./bundles/main-8dbfca2011e2.js?v=room-11"></script>
+  <link rel="modulepreload" crossorigin href="./bundles/wolf.js?v=15">
+  <link rel="modulepreload" crossorigin href="./bundles/ui_asset_registry-934f8b9bc9f2.js?v=hud-108">
+  <link rel="stylesheet" crossorigin href="./bundles/main-D5bKcn0c.css?v=buff-hud-4">
   <link rel="stylesheet" href="./bundles/prebattle-a09f0d4b23e8.css?v=match-2">
- <link rel="stylesheet" href="./bundles/battle_insights.css?v=kda-recap-1">
+  <link rel="stylesheet" href="./bundles/battle_insights.css?v=combat-3">
   <script type="module" src="./entry/realm.js?v=4"></script>
   <link rel="stylesheet" href="./entry/login.css?v=palace-1">
   <link rel="stylesheet" href="./entry/play-actions.css?v=2">
@@ -140,7 +141,7 @@
             <div id="battle-panel" hidden>
               <div class="battle-toolbar">
                 <div class="battle-score"><span id="score-blue">—</span><span>:</span><span id="score-red">—</span><time id="battle-clock">—:—</time></div>
-                <div class="battle-options"><button id="battle-sound" type="button" aria-pressed="false">Bật âm thanh</button><button id="battle-fullscreen" type="button">Toàn màn hình</button><button id="battle-surrender" type="button" hidden>Đầu hàng</button><label>Góc nhìn <select id="battle-zoom"><option value="0.75">Rộng</option><option value="1" selected>Gốc</option><option value="1.25">Gần</option></select></label></div>
+                <div class="battle-options"><button id="battle-sound" type="button" aria-pressed="false">Bật âm thanh</button><button id="battle-fullscreen" type="button">Toàn màn hình</button><label>Góc nhìn <select id="battle-zoom"><option value="0.75">Rộng</option><option value="1" selected>Gốc</option><option value="1.25">Gần</option></select></label></div>
               </div>
               <div id="battle-stage" class="battle-stage">
                 <canvas id="battle-canvas" tabindex="0" aria-label="Trận Bang Bang. WASD hoặc phím mũi tên để đi, chuột để ngắm và bắn, E, R, Space để dùng kỹ năng."></canvas>

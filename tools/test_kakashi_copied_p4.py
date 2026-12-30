@@ -245,6 +245,7 @@ class TankParityTest(Part4Base):
         self.make(77, 2, dist=150, t_hp=500000)
         v0 = self.give_copy(77, 2)
         v0._session.update(source=2, form={}, uses=2)
+        cast_time = self.clock()
         t0 = self.t.hp
         self.assertTrue(self.press(int(self.t.position[0]), 2))
         self.tick(800)
@@ -254,7 +255,10 @@ class TankParityTest(Part4Base):
         self.assertFalse(self.p.has_buff(351433, self.clock()))
         self.assertIsNotNone(self.p.borrowed, 'Copied Zoro Space keeps Kakashi two-use rule')
 
-        # Copying Tam Kiem when Zoro has it ready: 3 waves at 500% * 0.99 and 800 ms knockup.
+        # Kakashi still waits 75% of the donor cooldown between copies.
+        self.assertEqual(self.p.borrow_sessions[self.p.borrowed]['ready_at'], cast_time + 4875)
+
+        # Copying Dai Tram Thien when Zoro has it ready: one empowered wave, then knockup and slow.
         self.make(77, 2, dist=150, t_hp=500000)
         v = self.give_copy(77, 2)
         v._session['state']['borrowed_tam_kiem'] = True
@@ -267,6 +271,14 @@ class TankParityTest(Part4Base):
         self.assertTrue(self.t.has_buff(351312, self.clock()))
         self.assertFalse(self.t.has_buff(351112, self.clock()))
         self.assertFalse(self.p.has_buff(351432, self.clock()))
+
+        self.assertFalse(self.t.has_buff(351303, self.clock()))
+        self.tick(700)
+        self.assertFalse(self.t.has_buff(351312, self.clock()))
+        self.assertTrue(self.t.has_buff(351303, self.clock()))
+        self.assertAlmostEqual(self.t._speed(self.clock()), int(self.t.stats['iSpeed']) * .25, delta=.5)
+        self.tick(1000)
+        self.assertFalse(self.t.has_buff(351303, self.clock()))
 
         # R copy: frontal guard blocks projectiles & reduces front damage by 60%, no Kiem Y, back unprotected.
         self.make(77, 10, dist=150)

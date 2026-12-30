@@ -244,7 +244,7 @@ R_RULES={48:dict(on_bullet_hit=assassin_mark_basic),87:dict(on_bullet_hit=erlang
 NO_R=frozenset(10000000+t for t in (32,42,45,46,53,61,70,73,78,84,92))
 NO_ULT=frozenset()
 # Cooldowns written in the donor's code instead of its skill row.
-ULT_COOLDOWNS={10000042:16000,10000044:30000,10000046:25000,10000067:20000,10000077:7000}
+ULT_COOLDOWNS={10000042:16000,10000044:30000,10000046:25000,10000067:20000}
 # Pressing one of these again stops the ultimate early.
 ULT_STOP=frozenset((363601,381501,307311))
 

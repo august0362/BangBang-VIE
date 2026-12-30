@@ -64,10 +64,20 @@ class AdminPerksTest(unittest.TestCase):
                 kept = {item['uuid']: item for item in after[container]}
                 for item in items:
                     self.assertGreaterEqual(kept[item['uuid']]['count'], item['count'])
-            count = {item['template_id']: item['count'] for bag in after.values() for item in bag}
+            # One full stack per material. A later reward can occupy a second,
+            # partial stack and must not hide the first or be refilled itself.
             for entry in mail_rewards.catalog(db).values():
-                if entry['category'] == 'material':
-                    self.assertGreaterEqual(count.get(entry['id'], 0), entry['stack_max'], entry['name'])
+                if entry['category'] != 'material':
+                    continue
+                bag = str(entry['container'])
+                stacks = [item for item in after[bag] if item['template_id'] == entry['id']]
+                self.assertTrue(stacks, entry['name'])
+                self.assertGreaterEqual(max(item['count'] for item in stacks), entry['stack_max'], entry['name'])
+                previous = [item for item in before.get(bag, []) if item['template_id'] == entry['id']]
+                self.assertEqual(len(stacks), max(1, len(previous)), entry['name'])
+                counts = {item['uuid']: item['count'] for item in stacks}
+                for item in previous[1:]:
+                    self.assertEqual(counts[item['uuid']], item['count'], entry['name'])
             for container, items in after.items():
                 slots = [item['slot_no'] for item in items]
                 if container in ('2', '3'):

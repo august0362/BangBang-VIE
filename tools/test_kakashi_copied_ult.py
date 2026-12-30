@@ -372,7 +372,7 @@ class SharedEffectsTest(CopyBase):
         self.arena.handle_for(1, 510, payload)
         self.assertEqual(view.reflections, [])
         self.advance(500)
-        self.assertEqual(self.hits, [(1500, 'physical', False)])
+        self.assertEqual(self.hits, [(1800, 'physical', False)])
         self.assertFalse(self.player.has_buff(351431, self.now()))
 
     def test_lubu_r_needs_no_extra_chakra(self):

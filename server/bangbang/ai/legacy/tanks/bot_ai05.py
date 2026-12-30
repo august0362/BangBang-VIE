@@ -33,7 +33,7 @@ def observation(actor,target,now):
 def recast(actor,slot,now):
     tank=actor.info['tank_id']
     return (tank==10000075 and slot==1 and actor.has_buff(349204,now) or
-            tank==10000077 and (slot==1 and now<actor.e2_until or slot==2 and actor._tam_kiem_active(now)) or
+            tank==10000077 and slot==2 and actor._tam_kiem_active(now) or
             tank==10000099 and (slot==10 and actor.r_window['end']>now or slot==2 and bool(actor.ready)))
 
 
@@ -109,14 +109,10 @@ def choices(actor,brain,target,seen,dest,retreat,blocked,now):
     elif tank==10000077:
         shot_pos=incoming_source(actor,brain,now)
         if not actor.has_buff(351401,now) and shot_pos is not None:result.append((10,shot_pos,ident))
-        if now<actor.e2_until and distance<=430:result.append((1,dest,ident))
-        if actor._tam_kiem_active(now):
-            if distance<=600:result.append((2,dest,ident))
-        else:
-            reach=actor.next_space_range(now)
-            if reach and distance<=reach:result.append((2,dest,ident))
+        reach=actor.next_space_range(now)
+        if reach and distance<=reach:result.append((2,dest,ident))
         if not blocked and distance<=330 and target.get('ai05_mark'):result.append((0,dest,ident))
-        if now>=actor.e2_until and (retreat and distance<360 or not retreat and 280<distance<600):
+        if (retreat and distance<360) or (not retreat and 280<distance<600):
             point=mobility(actor,brain,target,seen,dest,retreat,now,456,fixed=True,blink=True)
             if point is not None:result.append((1,point,ident))
     elif tank==10000081:

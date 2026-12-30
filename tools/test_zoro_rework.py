@@ -79,6 +79,67 @@ class ZoroReworkBase(unittest.TestCase):
 
 
 class KiemYAndSpaceTest(ZoroReworkBase):
+    def test_space_slows_by_75_percent_for_a_full_second_without_fading(self):
+        base = self.foe._speed(self.clock())
+        self.assertTrue(self.cast(2))
+        self.run_ms(120)
+        start = self.foe.buff_started[zoro.SPACE_SLOW_BUFF]
+        for elapsed in (0, 400, 800, 999):
+            self.assertAlmostEqual(self.foe._speed(start + elapsed), base * .25, delta=.5)
+        self.run_ms(960)
+        self.assertFalse(self.foe.has_buff(zoro.SPACE_SLOW_BUFF, self.clock()))
+        self.assertEqual(self.foe._speed(self.clock()), base)
+
+    def test_zoro_slow_is_the_only_exception_to_the_usual_speed_floor(self):
+        now = self.clock()
+        base = self.p._speed(now)
+        self.assertAlmostEqual(self.p.clamp_movement_speed(1), base * .30, delta=.5)
+        self.foe._buff(zoro.SPACE_SLOW_BUFF, now, self.p.id)
+        self.assertAlmostEqual(self.p._speed(now), base * .25, delta=.5)
+        self.p.remove_buff(zoro.SPACE_SLOW_BUFF, now)
+        self.assertAlmostEqual(self.p.clamp_movement_speed(1), base * .30, delta=.5)
+
+    def test_space_width_matches_glowing_edges(self):
+        self.foe.position = (X + 240, Y + 64)
+        self.foe2.position = (X + 270, Y - 65)
+        self.assertTrue(self.cast(2))
+        self.run_ms(660)
+        self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
+                         [(self.foe.id, D('1.0'))])
+        self.assertTrue(self.foe.has_buff(zoro.SPACE_SLOW_BUFF, self.clock()))
+        self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 1)
+
+    def test_space_max_edge_is_128_each_side_even_on_a_leftward_shot(self):
+        self.p._add_kiem_y(20, self.clock())
+        self.foe.position = (X - 220, Y + 129)
+        self.foe2.position = (X - 300, Y - 64)
+        self.assertTrue(self.cast(2, -100))
+        self.run_ms(1000)
+        self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
+                         [(self.foe2.id, D('3.4'))])
+
+    def test_space_mid_size_scales_width_but_not_length(self):
+        self.p._add_kiem_y(10, self.clock())  # size 1.5, reach 630, half-width 96
+        self.foe.position = (X - 96, Y + 220)
+        self.foe2.position = (X, Y + 685)  # beyond the existing 54 px forward contact
+        self.assertTrue(self.cast(2, 0, 100))
+        self.run_ms(860)
+        self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
+                         [(self.foe.id, D('1.5'))])
+
+    def test_space_per_target_uses_scaled_width_and_keeps_missing_hp_separate(self):
+        self.p._add_kiem_y(20, self.clock())
+        self.foe.position = (X + 130, Y - 128)
+        self.foe2.position = (X + 300, Y)
+        for target in (self.foe, self.foe2):
+            target.hp -= self.p.combat_stat('iAttack', self.clock())
+        self.assertTrue(self.cast(2))
+        self.run_ms(600)
+        self.assertEqual([(r[0], r[1], r[2]) for r in self.log if not r[4]], [
+            (self.foe.id, D('2'), 'physical'), (self.foe.id, D('.05'), 'true'),
+            (self.foe2.id, D('4.8'), 'physical'), (self.foe2.id, D('.05'), 'true')])
+
+
     def test_interpolation_at_0_3_6_20(self):
         self.assertEqual(self.p.space_stats(0, 0), (D('1.0'), D('2.00'), D('480')))
         self.assertEqual(self.p.space_stats(1, 0), (D('1.3'), D('2.60'), D('570')))
@@ -102,8 +163,7 @@ class KiemYAndSpaceTest(ZoroReworkBase):
         self.assertTrue(self.cast(2, 200))
         self.assertEqual(self.p.space_charges, [False, True, True])
         self.assertGreater(self.p.space_next_charge, self.clock())
-        # Spend tier 1 too after 400 ms gap
-        self.run_ms(400)
+        # The next stored slash can be spent immediately.
         self.assertTrue(self.cast(2, 200))
         self.assertEqual(self.p.space_charges, [False, False, True])
         # Drop below 3: held tier 2 charge stays usable, recharge stops because tier 0 is unlocked
@@ -123,35 +183,58 @@ class KiemYAndSpaceTest(ZoroReworkBase):
         self.assertTrue(self.cast(2, 200))
         self.assertEqual(self.p.space_charges, [False, False, False])
 
-    def test_order_smallest_first_gap_400ms_and_recharge_7s_with_cdr(self):
-        self.p._add_kiem_y(6, self.clock())
-        self.p.space_charges = [False, True, True]
-        self.p._sync_space_timer(self.clock())
-        self.p.cooldowns[2] = 0
-        # Always casts smallest available (tier 1 -> size 1.3 at 6 Kiếm Ý)
-        expected_size, _, _ = self.p.space_stats(1, 6)
-        self.assertTrue(self.cast(2, 200))
-        flight = next(args[1][0] for _, _, cb, args in self.arena.pending if args and args[0] == 'flight')
-        self.assertEqual(flight['context']['size'], expected_size)
-        self.assertEqual(self.p.space_charges, [False, False, True])
-        # 400 ms gap enforced
-        self.run_ms(380)
-        self.assertFalse(self.cast(2, 200))
+    def test_space_chains_three_separate_inputs_without_a_gap_and_stops_at_zero(self):
+        now = self.clock()
+        self.p._add_kiem_y(6, now)
+        for dx, dy, left in [(200, 0, 2), (0, 200, 1), (-200, 0, 0)]:
+            request = struct.pack('<IIBhh', self.p.scene_id, 0, 2, X + dx, Y + dy)
+            packets = self.arena.handle_for(self.p.id, 503, request)
+            self.assertEqual(self.p.space_count, left)
+            button = next(body for kind, body in packets if kind == 1579)
+            _, slot, count, end, next_charge = struct.unpack_from('<IBbQQ', button)
+            self.assertEqual((slot, count), (2, left))
+            self.assertLessEqual(end, now)
+            self.assertEqual(next_charge, now + 6500)
+        self.assertFalse(self.cast(2))
+        shots = [args[1][0] for _, _, _, args in self.arena.pending if args and args[0] == 'flight']
+        self.assertEqual(len(shots), 3)
+        self.assertCountEqual([f['end'] for f in shots], [(X + 570, Y), (X, Y + 633), (X - 696, Y)])
+        self.run_ms(6480)
+        self.assertFalse(self.cast(2))
         self.run_ms(20)
-        self.assertTrue(self.cast(2, 200))
-        self.assertEqual(self.p.space_charges, [False, False, False])
-        # Refresh Kiem Y so stacks stay at 6 during the 21 s recharge window
-        start_next = self.p.space_next_charge
-        self.assertTrue(start_next > self.clock())
-        self.run_ms(start_next - self.clock())
         self.assertEqual(self.p.space_charges, [True, False, False])
+        self.assertEqual(self.p.space_next_charge, now + 13000)
         self.p._add_kiem_y(1, self.clock())
-        self.run_ms(7000)
+        self.run_ms(6500)
         self.assertEqual(self.p.space_charges, [True, True, False])
         self.p._add_kiem_y(1, self.clock())
-        self.run_ms(7000)
+        self.run_ms(6500)
         self.assertEqual(self.p.space_charges, [True, True, True])
         self.assertEqual(self.p.space_next_charge, 0)
+
+    def test_two_stored_slashes_can_be_used_immediately_after_dai_tram(self):
+        now = self.clock()
+        self.p._add_kiem_y(3, now)
+        for _ in range(5):
+            self.p._gain_sat_kiem(now)
+        self.assertTrue(self.cast(2))
+        self.assertEqual(self.p.space_count, 2)
+        self.assertTrue(self.cast(2))
+        self.assertEqual(self.p.space_charges, [False, True, False])
+        self.assertTrue(self.cast(2))
+        self.assertFalse(self.cast(2))
+        self.assertEqual(self.p.space_next_charge, now + 6500)
+
+    def test_chaining_two_stored_slashes_preserves_an_existing_recharge(self):
+        self.p._add_kiem_y(6, self.clock())
+        self.assertTrue(self.cast(2))
+        deadline = self.p.space_next_charge
+        self.run_ms(600)
+        self.assertTrue(self.cast(2))
+        self.assertEqual(self.p.space_charges, [False, False, True])
+        self.assertTrue(self.cast(2))
+        self.assertEqual(self.p.space_count, 0)
+        self.assertEqual(self.p.space_next_charge, deadline)
 
     def test_kiem_y_hold_12s_refresh_decay_1_per_sec_speed_and_healing(self):
         base_speed = self.p._speed(self.clock())
@@ -220,6 +303,28 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.run_ms(400)
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 2)
 
+    def test_sat_kiem_uses_target_max_hp_and_caps_at_five_stacks(self):
+        self.foe.max_hp = D(20000)
+        for stacks, bonus in enumerate((0, 600, 1200, 1800, 2400, 3000, 3000)):
+            with self.subTest(stacks=stacks):
+                if stacks:
+                    self.p._gain_sat_kiem(self.clock())
+                self.foe.hp = D(12000)
+                self.p.damage(D(100), self.clock(), target=self.foe, ignore_armor=True)
+                self.assertEqual(D(12000) - self.foe.hp, D(100 + bonus))
+
+    def test_space_missing_hp_does_not_trigger_sat_kiem_a_second_time(self):
+        self.arena.actors = {self.p.id: self.p, self.foe.id: self.foe}
+        self.foe.max_hp, self.foe.hp = D(10000), D(6000)
+        for _ in range(4):
+            self.p._gain_sat_kiem(self.clock())
+        self.assertTrue(self.cast(2))
+        self.run_ms(300)
+        attack = self.p.combat_stat('iAttack', self.clock())
+        true_hits = [(ratio, extra) for _, ratio, school, _, extra in self.log if school == 'true']
+        self.assertCountEqual(true_hits, [(D(1200) / attack, True), (D(200) / attack, False)])
+        self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 5)
+
     def test_sat_kiem_bonuses_duration_and_death_clear(self):
         base_speed = self.p._speed(self.clock())
         for _ in range(4):
@@ -228,7 +333,7 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.assertFalse(self.p.has_buff(zoro.TAM_KIEM_BUFF, self.clock()))
         # +20% speed at 4 stacks
         self.assertAlmostEqual(self.p._speed(self.clock()), round(base_speed * 1.20), delta=1)
-        # Direct damage gets +8% true damage (no_proc=True, does not recurse) + 8% lifesteal
+        # Four stacks add 12% of the target's max HP once, but steal only 8% of the primary hit.
         self.p.hp = D(500000)
         self.log.clear()
         self.p.damage(D(1000), self.clock(), target=self.foe, school='true')
@@ -262,77 +367,283 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 0)
         self.assertFalse(self.p.has_buff(zoro.TAM_KIEM_BUFF, self.clock()))
 
-    def test_tam_kiem_fires_3_waves_hits_once_knocks_up_800ms_and_keeps_space_charges(self):
+    def test_dai_tram_thien_fires_one_wave_hits_once_and_keeps_space_charges(self):
         self.p._add_kiem_y(20, self.clock())
         self.p.space_charges = [True, False, True]
         for _ in range(5):
             self.p._gain_sat_kiem(self.clock())
         self.assertEqual(struct.unpack_from('<I', self.p._cooldown(2)[1])[0], zoro.TAM_KIEM_SKILL)
-        # Put foe right in front so all 3 overlapping lanes cross its hitbox
         self.foe.position = (X + 40, Y)
         self.arena.actors = {self.p.id: self.p, self.foe.id: self.foe}
         self.assertTrue(self.cast(2, 200))
         flights = [args[1][0] for _, _, cb, args in self.arena.pending if args and args[0] == 'flight']
-        self.assertEqual(len(flights), 3)
+        self.assertEqual(len(flights), 1)
         self.assertTrue(all(f['template'] == zoro.TAM_KIEM_SKILL for f in flights))
-        self.assertTrue(all(f['speed'] == zoro.TAM_KIEM_SPEED for f in flights))
+        self.assertTrue(all(f['speed'] == zoro.SPACE_SPEED for f in flights))
         self.assertTrue(all(f['through_walls'] for f in flights))
-        # Angles are -20, 0, +20 degrees
-        angles = sorted(round(math.degrees(math.atan2(f['end'][1] - f['start'][1], f['end'][0] - f['start'][0]))) for f in flights)
-        self.assertEqual(angles, [-20, 0, 20])
+        self.assertEqual(flights[0]['end'], (X + 960, Y))
         # Does NOT spend Space charges, clears Sat Kiem & buff 351433
         self.assertEqual(self.p.space_charges, [True, False, True])
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 0)
         self.assertFalse(self.p.has_buff(zoro.TAM_KIEM_BUFF, self.clock()))
-        # Wait for hits: 1 hit only at 500% (independent of 20 Kiem Y), knockup 800 ms, Oni mark
+        # One hit at 400% * 2 * 1.2 on centre, knockup 1000 ms, Oni mark.
         self.log.clear()
         self.run_ms(400)
-        self.assertEqual(self.log, [(self.foe.id, D('5.0'), 'physical', False, False)])
+        self.assertEqual(self.log, [(self.foe.id, D('9.6'), 'physical', False, False)])
         self.assertTrue(self.foe.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
         self.assertTrue(self.foe.has_buff(zoro.MARK_MAIN, self.clock()))
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 0)
         self.run_ms(700)
         self.assertFalse(self.foe.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
 
+    def test_dai_tram_knocks_up_for_one_second_then_slows_for_one_second(self):
+        for _ in range(5):
+            self.p._gain_sat_kiem(self.clock())
+        base = self.foe._speed(self.clock())
+        self.assertTrue(self.cast(2))
+        self.run_ms(120)
+        hit = self.foe.buff_started[zoro.TAM_KIEM_KNOCKUP]
+        self.run_ms(hit + 980 - self.clock())
+        self.assertTrue(self.foe.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
+        self.assertFalse(self.foe.has_buff(zoro.SPACE_SLOW_BUFF, self.clock()))
+        self.run_ms(20)
+        self.assertFalse(self.foe.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
+        self.assertEqual(self.foe.buff_started.get(zoro.SPACE_SLOW_BUFF), hit + 1000)
+        self.assertAlmostEqual(self.foe._speed(self.clock()), base * .25, delta=.5)
+        self.assertTrue(self.foe2.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
+        self.run_ms(980)
+        self.assertAlmostEqual(self.foe._speed(self.clock()), base * .25, delta=.5)
+        self.run_ms(20)
+        self.assertEqual(self.foe._speed(self.clock()), base)
+        self.assertTrue(self.foe2.has_buff(zoro.SPACE_SLOW_BUFF, self.clock()))
+
+    def test_cleansed_knockup_does_not_reapply_control_at_old_expiry(self):
+        for _ in range(5):
+            self.p._gain_sat_kiem(self.clock())
+        self.assertTrue(self.cast(2))
+        self.run_ms(300)
+        self.foe.remove_buff(zoro.TAM_KIEM_KNOCKUP, self.clock())
+        self.run_ms(1000)
+        self.assertFalse(self.foe.has_buff(zoro.SPACE_SLOW_BUFF, self.clock()))
+        self.assertTrue(self.foe2.has_buff(zoro.SPACE_SLOW_BUFF, self.clock()))
+
+    def test_dai_tram_thien_pierces_both_edges_once(self):
+        for _ in range(5):
+            self.p._gain_sat_kiem(self.clock())
+        self.foe.position = (X + 155, Y - 89)
+        self.foe2.position = (X + 780, Y + 450)
+        self.assertTrue(self.cast(2, 100))
+        self.run_ms(300)
+        self.assertEqual([r[0] for r in self.log], [self.foe.id])
+        self.run_ms(1050)
+        self.assertEqual([r[0] for r in self.log], [self.foe.id, self.foe2.id])
+        for row, angle in zip(self.log, (math.atan2(89, 155), math.atan2(450, 780))):
+            self.assertAlmostEqual(float(row[1]), 8 * (1.2 - .7 * math.degrees(angle) / 30))
+        self.assertTrue(self.foe2.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
+
+    def test_dai_tram_doubles_max_space_even_with_no_kiem_y_or_charges(self):
+        for available in ([True, False, False], [False, False, False]):
+            with self.subTest(available=available):
+                for _ in range(5):
+                    self.p._gain_sat_kiem(self.clock())
+                self.p.space_charges = available.copy()
+                self.log.clear()
+                self.assertTrue(self.cast(2, 100))
+                self.run_ms(500)
+                self.assertEqual(self.log[0][1], D('9.6'))
+                self.assertEqual(self.p.space_charges, available)
+
+    def test_dai_tram_thien_grazes_both_hulls_without_hitting_twice(self):
+        for _ in range(5):
+            self.p._gain_sat_kiem(self.clock())
+        self.foe.position = (X + 200, Y + 120)
+        self.foe2.position = (X + 400, Y - 232)
+        self.assertTrue(self.cast(2, 100))
+        self.run_ms(680)
+        self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
+                         [(self.foe.id, D('4')), (self.foe2.id, D('4'))])
+        for foe in (self.foe, self.foe2):
+            self.assertTrue(foe.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
+
+    def test_dai_tram_thien_misses_outside_sector_and_past_tip(self):
+        for _ in range(5):
+            self.p._gain_sat_kiem(self.clock())
+        self.foe.position = (X + 200, Y + 158)  # hull more than 36 px from nearest tip
+        self.foe2.position = (X + 1010, Y)
+        self.assertTrue(self.cast(2, 100))
+        self.run_ms(1350)
+        self.assertEqual(self.log, [])
+
+
+class DaiTramThienGeometryTest(unittest.TestCase):
+    def test_arc_rotates_and_opens_thirty_degrees_per_side(self):
+        from types import SimpleNamespace
+        for angle in range(0, 360, 15):
+            def point(r, offset=0):
+                a = math.radians(angle + offset)
+                return (45 + r * math.cos(a), 63 + r * math.sin(a))
+            flight = dict(start=point(0), end=point(650))
+            for offset in (-37, -31, -30, -20, 0, 20, 30, 31, 37, 180):
+                target = SimpleNamespace(position_at=lambda now: point(300, offset))
+                hit = zoro._arc_contact(flight, point(260), point(270), target, 0, 20, 36)
+                if abs(offset) <= 30:
+                    self.assertAlmostEqual(hit, 0.4)
+                elif abs(offset) == 31:
+                    self.assertIsNotNone(hit)
+                    self.assertGreater(hit, .4)
+                    self.assertLess(hit, .5)
+                else:
+                    self.assertIsNone(hit)
+
+    def test_moving_hull_can_clip_a_tip_while_its_centre_stays_outside(self):
+        from types import SimpleNamespace
+        # The top tip travels from (190.5, 110) to (204.4, 118).
+        flight = dict(start=(0, 0), end=(960, 0))
+        target = SimpleNamespace(position_at=lambda t: (200, 160 - t))
+        hit = zoro._arc_contact(flight, (220, 0), (236, 0), target, 0, 20, 36)
+        self.assertIsNotNone(hit)
+        self.assertTrue(.5 <= hit < .51)
+        target.position_at = lambda t: (200, 160)
+        self.assertIsNone(zoro._arc_contact(flight, (220, 0), (236, 0), target, 0, 20, 36))
+
+    def test_dash_can_cross_both_faces_between_ticks(self):
+        from types import SimpleNamespace
+        flight = dict(start=(0, 0), end=(650, 0))
+        target = SimpleNamespace(position_at=lambda now: (300 - 10 * now, 0))
+        hit = zoro._arc_contact(flight, (200, 0), (210, 0), target, 0, 20, 36)
+        self.assertAlmostEqual(hit, 64 / 210)
+        target.position_at = lambda now: (200, -200 + 20 * now)
+        self.assertIsNotNone(zoro._arc_contact(flight, (200, 0), (210, 0), target, 0, 20, 36))
+
+    def test_rectangular_targets_need_an_edge_inside_the_swept_arc(self):
+        from types import SimpleNamespace
+        flight = dict(start=(0, 0), end=(650, 0))
+        target = SimpleNamespace(map_rect=(205, -20, 220, 20))
+        self.assertAlmostEqual(zoro._arc_contact(flight, (200, 0), (210, 0), target, 0, 20, 36), .5)
+        target.map_rect = (200, 130, 210, 145)
+        self.assertIsNone(zoro._arc_contact(flight, (0, 0), (650, 0), target, 0, 20, 36))
+        target.map_rect = (200, 115, 210, 145)
+        self.assertIsNotNone(zoro._arc_contact(flight, (0, 0), (650, 0), target, 0, 20, 36))
+
 
 class ESkillTest(ZoroReworkBase):
-    def test_e1_no_scatter_plus_one_kiem_y_and_e2_scales_with_kiem_y_per_target(self):
+    def test_e_miss_grants_one_stack_after_dashing_and_unlocks_next_space(self):
+        self.p._add_kiem_y(2, self.clock())
+        self.assertTrue(self.cast(1, -456))
+        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 2)
+        self.run_ms(80)
+        self.assertEqual(self.log, [])
+        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 3)
+        self.assertTrue(self.p.space_charges[1])
+
+    def test_e_one_enemy_grants_one_stack_even_if_a_barrel_is_in_the_way(self):
+        self.foe2.info['map_object'] = True
+        self.assertTrue(self.cast(1, 456))
+        self.run_ms(80)
+        self.assertCountEqual([row[0] for row in self.log], [self.foe.id, self.foe2.id])
+        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 1)
+
+    def test_e_three_enemies_unlock_large_space_and_respect_stack_cap(self):
+        from bangbang.engine.battle_runtime import TankActions
+        self.arena.actors[4] = TankActions(self.arena, 4, dict(_bot(10000019, 4), npc_template=20001, robo=True),
+                                          2, (X + 300, Y))
+        self.p._add_kiem_y(3, self.clock())
+        self.assertTrue(self.cast(1, 456))
+        self.run_ms(80)
+        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 6)
+        self.assertTrue(self.p.space_charges[2])
+        self.p._add_kiem_y(13, self.clock())
+        self.foe.commit_hp(D(0), self.clock())
+        self.assertTrue(self.cast(1, -456))
+        self.run_ms(80)
+        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 20)
+
+    def test_e_dash_grants_two_stacks_for_two_enemies_and_cannot_recast(self):
         self.foe.position = (X + 120, Y)
         self.foe2.position = (X + 260, Y)
         begin = self.clock()
         self.assertTrue(self.cast(1, 456))
         self.run_ms(80)
-        # E1 grants no scatter buff 351204 and only +1 Kiem Y even when hitting 2 enemies
         self.assertFalse(self.p.has_buff(351204, self.clock()))
-        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 1)
+        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 2)
         self.assertTrue(self.p.has_buff(351205, self.clock()))
         self.assertTrue(self.p.has_buff(351206, self.clock()))
-        self.assertEqual(struct.unpack_from('<I', self.p._cooldown(1)[1])[0], zoro.E2_SKILL)
+        self.assertEqual(self.p.position_at(self.clock()), (X + 456, Y))
+        self.assertCountEqual([(row[0], row[1]) for row in self.log],
+                              [(self.foe.id, D('2.07')), (self.foe2.id, D('2.07'))])
         self.assertAlmostEqual(self.p.cooldowns[1], begin + 10000, delta=5)
-        # Place both enemies in front of dashed Zoro; E2 scales by (1 + 0.025 * 1) = 1.025
-        pos = self.p.position_at(self.clock())
-        self.foe.position = (pos[0] + 100, pos[1])
-        self.foe2.position = (pos[0] + 220, pos[1])
-        self.log.clear()
-        self.assertTrue(self.cast(1, 200))
-        flight = next(args[1][0] for _, _, cb, args in self.arena.pending if args and args[0] == 'flight')
-        self.assertEqual(flight['template'], zoro.E2_SKILL)
-        self.assertEqual(flight['speed'], zoro.E2_SPEED)
-        self.assertTrue(flight['through_walls'])
-        self.assertEqual(flight['context']['scale'], D('1.025'))
-        self.run_ms(600)
-        # +1 Kiem Y per target hit (1 + 2 = 3 -> unlocks Medium Space charge!)
-        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 3)
-        self.assertEqual(self.p.space_charges, [True, True, False])
-        # Each hit deals 200% * 1.025 = 205%
-        e2_hits = [row for row in self.log if row[2] == 'physical']
-        self.assertEqual(len(e2_hits), 2)
-        self.assertTrue(all(row[1] == D('2.05') for row in e2_hits))
-        # Cooldown still counted from E1 dash
-        self.assertAlmostEqual(self.p.cooldowns[1], begin + 10000, delta=5)
+        for wait in (0, 1000, 1800, 400):
+            self.run_ms(wait)
+            button = struct.unpack_from('<IBbQQ', self.p._cooldown(1)[1])
+            self.assertEqual(button, (351201, 1, -1, self.p.cooldowns[1], 0))
+            self.assertFalse(self.cast(1, -200))
+            self.assertFalse(bot_ai05.recast(self.p, 1, self.clock()))
+        self.assertEqual(self.p.kiem_y_stacks(self.clock()), 2)
+        self.assertEqual(len(self.log), 2)
+
+    def test_marked_kill_during_cooldown_allows_a_new_dash(self):
+        self.assertTrue(self.cast(1, 456))
+        self.run_ms(80)
+        self.foe.commit_hp(D(0), self.clock())
+        self.assertTrue(self.cast(1, -456))
+        self.run_ms(80)
+        self.assertEqual(self.p.position_at(self.clock()), (X, Y))
+        self.assertFalse(self.cast(1, 200))
 
 
 class RGuardTest(ZoroReworkBase):
+    def test_reflect_damage_depends_on_offset_per_enemy_not_distance_or_hit_order(self):
+        # One reflected shot grazes the near target and continues through the far target's centre.
+        self.foe.position = (X + 120, Y - 36)
+        self.foe2.position = (X + 330, Y)
+        self.cast(10, 100)
+        self.assertTrue(self.bullet((X + 150, Y)))
+        self.run_ms(40)
+        self.assertTrue(self.p._reflect_reply((X + 400, Y), self.clock()))
+        self.run_ms(1200)
+        self.assertEqual(self.log, [
+            (self.foe.id, D('0.75'), 'physical', False, False),
+            (self.foe2.id, D('1.8'), 'physical', False, False),
+        ])
+
+    def test_melee_counter_scales_along_its_own_axis_and_keeps_hit_width(self):
+        self.foe.position = (X, Y + 240)
+        self.foe2.position = (X + 18, Y + 100)
+        self.cast(10, 0, 100)
+        self.strike(raw=1000)
+        self.run_ms(1100)
+        self.assertEqual(self.log, [
+            (self.foe2.id, D('1.275'), 'physical', False, False),
+            (self.foe.id, D('1.8'), 'physical', False, False),
+        ])
+
+    def test_reflect_falloff_is_linear_and_symmetric_on_a_diagonal(self):
+        flight = dict(template=zoro.REFLECT_SKILL, start=(10, 20), end=(310, 420))
+        for distance, expected in [(0, '1.20'), (9, '1.025'), (18, '0.85'), (27, '0.675'), (36, '0.50'), (90, '0.50')]:
+            for sign in (-1, 1):
+                point = (160 - sign * distance * .8, 220 + sign * distance * .6)
+                self.assertAlmostEqual(zoro._wave_multiplier(flight, point), D(expected))
+
+    def test_reflect_uses_the_target_position_at_contact_not_end_of_tick(self):
+        from unittest.mock import patch
+        now = self.clock()
+        flight = dict(template=zoro.REFLECT_SKILL, start=(X, Y), end=(X + 480, Y),
+                      source_generation=self.p.generation, previous=now - 20, reflected=True,
+                      raw=self.p.combat_stat('iAttack', now) * D('1.5'))
+        with patch.object(self.foe, 'position_at', side_effect=lambda t: (X + 150, Y + (36 if t == now else 0))):
+            self.p._skill_hit(flight, self.foe, now, .5)
+        self.assertEqual(self.log[0][1], D('1.275'))
+
+    def test_reflect_misses_outside_the_edge_on_both_sides(self):
+        self.foe.position = (X + 180, Y + 37)
+        self.foe2.position = (X + 220, Y - 37)
+        self.cast(10, 100)
+        self.assertTrue(self.bullet((X + 150, Y)))
+        self.run_ms(40)
+        self.assertTrue(self.p._reflect_reply((X + 400, Y), self.clock()))
+        self.run_ms(1100)
+        self.assertEqual(self.log, [])
+
     def test_frontal_guard_lasts_2s_blocks_front_and_sides_not_back_and_blocks_cc(self):
         self.cast(10, 100, 0)  # face East (0 deg)
         self.run_ms(1960)
@@ -380,7 +691,7 @@ class RGuardTest(ZoroReworkBase):
         self.assertEqual(shown(), 351301)  # medium is next
         self.cast(2, 100, 0)  # medium
         self.assertEqual((shown(), self.p.space_shown), (351322, 351322))  # large is next
-        ids = pushed(7000)  # the small slash recharges and takes priority again
+        ids = pushed(6500)  # the small slash recharges and takes priority again
         self.assertEqual((ids[0], ids[-1]), (351322, 351301))
         self.assertTrue(self.p.space_charges[0] and self.p.space_charges[2])
         # 20 Kiem Y: even the small slash is maximum size.
@@ -475,11 +786,12 @@ class PassiveCheckpointSkinBotTest(ZoroReworkBase):
         self.assertEqual(rp.sat_kiem_stacks(self.clock()), 1)
         self.assertEqual(rp.space_charges, [False, True, True])
         self.assertGreater(rp.space_next_charge, self.clock())
-        self.assertGreater(rp.e2_until, self.clock())
+        self.assertEqual(rp.cooldowns[1], self.p.cooldowns[1])
         self.assertIsNotNone(rp.guard)
         self.assertAlmostEqual(rp.guard['angle'], self.p.guard['angle'], places=5)
         packets = resume_packets(restored)
-        self.assertTrue(any(code == 1579 and struct.unpack_from('<I', body)[0] == zoro.E2_SKILL for code, body in packets))
+        self.assertIn(rp._cooldown(1, True), packets)
+        self.assertEqual(struct.unpack_from('<I', rp._cooldown(1)[1])[0], 351201)
 
     def test_skin_translation_maps_base_ids_and_keeps_new_ids(self):
         import json, pathlib
@@ -499,12 +811,12 @@ class PassiveCheckpointSkinBotTest(ZoroReworkBase):
                 pkts = [
                     (1572, struct.pack('<IBbQQI', 351301, 2, 1, 0, 0, 1)),
                     (1572, struct.pack('<IBbQQI', 351321, 2, -1, 0, 0, 1)),
-                    (1572, struct.pack('<IBbQQI', 351211, 1, -1, 0, 0, 1)),
+                    (1572, struct.pack('<IBbQQI', 351201, 1, -1, 0, 0, 1)),
                 ]
                 out = skin_effects.translate_packets(pkts, state, self.arena)
                 self.assertEqual(struct.unpack_from('<I', out[0][1])[0], skill_map[351301])
                 self.assertEqual(struct.unpack_from('<I', out[1][1])[0], 351321)
-                self.assertEqual(struct.unpack_from('<I', out[2][1])[0], 351211)
+                self.assertEqual(struct.unpack_from('<I', out[2][1])[0], skill_map[351201])
         finally:
             skin_effects._maps.clear()
             skin_effects._maps.update(old_maps)
@@ -516,15 +828,11 @@ class PassiveCheckpointSkinBotTest(ZoroReworkBase):
         ch = bot_ai05.choices(self.p, brain, target, [target], target['pos'], False, False, now)
         r_choice = [c for c in ch if c[0] == 10]
         self.assertTrue(r_choice and r_choice[0][1][0] > X)
-        # E2 within 430
-        self.p.e2_until = now + 2000
-        ch = bot_ai05.choices(self.p, {}, target, [target], target['pos'], False, False, now)
-        self.assertIn((1, target['pos'], 2), ch)
-        # Tam Kiem within 600
-        self.p.e2_until = 0
+        self.assertFalse(bot_ai05.recast(self.p, 1, now))
+        # Empowered Space reaches beyond a maxed normal slash.
         for _ in range(5):
             self.p._gain_sat_kiem(now)
-        far_target = {'id': 2, 'pos': (X + 590, Y), 'hp': 1.0, 'ai05_mark': False}
+        far_target = {'id': 2, 'pos': (X + 950, Y), 'hp': 1.0, 'ai05_mark': False}
         ch = bot_ai05.choices(self.p, {}, far_target, [far_target], far_target['pos'], False, False, now)
         self.assertIn((2, far_target['pos'], 2), ch)
         self.assertTrue(bot_ai05.recast(self.p, 2, now))

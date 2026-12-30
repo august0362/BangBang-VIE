@@ -113,8 +113,9 @@ class BorrowedKits:
         if slot==0 and session.get('slot',1)==1 and session['tank']==10000051:skill=330100
         if slot==0:end=0 if skill==KIEM_AP else self.cooldowns[0]  # A click does not wait for the gun.
         elif not session['used']:end=session.get('ready_at',0)
-        # Long Sat uses the unused next-charge time for the second press window.
-        window=next_charge if own==2 and session['tank']==10000067 and session['used'] else 0
+        # Long Sat and Phoenix use the spare timestamp for follow-up input.
+        timed_press = (own, session['tank']) in ((2, 10000067), (1, 10000059))
+        window=next_charge if timed_press and session['used'] else 0
         # The HUD recognizes Naruto's single acceleration by count=1.
         shown=count if own==2 and session['tank']==10000044 and session['used'] else -1
         return props(skill,slot,shown,end,window)

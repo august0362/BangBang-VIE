@@ -61,7 +61,7 @@ _V1_FALLBACK_BUFFS = {
 }
 # Native rows whose stack cap was raised by a user rule (Ichigo holds 2 Kiem Ap
 # charges, Kakashi up to 20 blink-shocks).
-_STACK_CAP_OVERRIDES = {339111: '2', 330111: '20'}
+_STACK_CAP_OVERRIDES = {339111: '2', 330111: '20', 334111: '4'}
 
 
 def _buff_row(template):
@@ -884,7 +884,7 @@ class TankActions:
                     val = _orig(self, now)
                     if val <= 0:
                         return 0
-                    return self.clamp_movement_speed(val)
+                    return self.clamp_movement_speed(val, now)
                 _clamped_speed._bb_speed_clamped = True
                 cls._speed = _clamped_speed
         if 'cast' in cls.__dict__:
@@ -1017,10 +1017,13 @@ class TankActions:
     def bonus_lifesteal(self, target, now, *, basic=False, school='physical', reflected=False, periodic=False):
         return _ZERO
 
+    def lifesteal_rate(self, target, rate):
+        return rate
+
     def bonus_healing_received(self, now):
         return _ZERO
 
-    def bonus_true_damage_rate(self, target, now, *, school='physical', basic=False, reflected=False, periodic=False):
+    def bonus_true_damage(self, target, now, *, school='physical', basic=False, reflected=False, periodic=False):
         return _ZERO
 
     def on_damage_dealt(self, target, hit, now, *, school, basic, reflected):
@@ -1205,6 +1208,9 @@ class TankActions:
                 continue  # Handled via explicit V1 combat hooks (never double-counted from XML).
             if end<=now or template in (416412,416413,416415,416416,388112,336106,344207,358923,305110,305111,305112,305314,381203,381204,391103,391104,391105,330122):
                 continue  # Borrowed values are in stat_loans, these buffs show stacks.
+            if template == 334111 and 2 in attributes and self.buff_stacks.get(template, 0) >= 4:
+                value -= D('.2')  # Phoenix's fourth burn tier weakens both armor types.
+                continue
             if comp_supp and template in (510901, 510911):
                 if (4 if template == 510901 else 5) in attributes:
                     value += D('.2')  # V1 Empower: +20% instead of legacy +30%.
@@ -1361,8 +1367,8 @@ class TankActions:
         self._buff_cache = (rev, min_end, res)
         return res
 
-    def clamp_movement_speed(self, speed):
-        """Clamp ordinary positive movement speed to [30%..180%] of base iSpeed; preserve 0 locks."""
+    def clamp_movement_speed(self, speed, now=None):
+        """Keep movement within 30–180% of base speed, or 25–180% during Zoro’s slow."""
         if speed <= 0:
             return 0
         base_speed = int(self.stats.get('iSpeed', 0))
@@ -1371,6 +1377,8 @@ class TankActions:
         lo = max(1, (base_speed * 30 + 50) // 100)
         hi = (base_speed * 180 + 50) // 100
         val = int(speed)
+        if val < lo and self.has_buff(351303, self.clock() if now is None else now):
+            lo = max(1, (base_speed * 25 + 50) // 100)
         return lo if val < lo else hi if val > hi else val
 
     def _speed(self, now):
@@ -1438,9 +1446,7 @@ class TankActions:
                     value = max(0,changed) if value>0 else min(0,changed)
                 (slows if value < 0 else bonuses).append(value)
         raw_speed = round(max(0,base_speed*max(0,1+sum(bonuses)+min(slows,default=0))+flat)*float((_guild_combat_mod or _get_guild_combat()).weaken_factor(self,(11,),now)))
-        lo = max(1, (base_speed * 30 + 50) // 100)
-        hi = (base_speed * 180 + 50) // 100
-        res = lo if raw_speed < lo else hi if raw_speed > hi else raw_speed
+        res = self.clamp_movement_speed(max(1, raw_speed), now)
         if can_cache:
             self._speed_cache = (rev, i_speed, min_end, res)
         return res
@@ -1723,6 +1729,8 @@ class TankActions:
         # Dark Knight poison scales 10%/stack (50% at 5) inside the same pool.
         poison_wound = D('.3') if any(self.has_buff(t,now) for t in (*range(343111,343121),364102,364105,364106,364107,334111,368102,368311,305301,*range(380121,380126))) else _ZERO
         poison_wound = max(poison_wound, D('.1')*self.dark_poison_stacks(now))
+        if self.buff_stacks.get(334111, 0) >= 4 and self.has_buff(334111, now):
+            poison_wound = max(poison_wound, D('.5'))  # Upgrade the shared wound, never stack it.
         if poison_wound > _ZERO:
             wounds.append(poison_wound)
         result = heal(amount*max(_ZERO,1+self.attr_bonus((21,),now)+self.bonus_healing_received(now)),self.hp,self.max_hp,
@@ -1938,7 +1946,8 @@ class TankActions:
                lifesteal=0, reflected=False, attacker_ap=None, periodic=False,
                ignore_armor=False, inverse_armor=False, hp_swap_loss=0, resolved_damage=None, source_generation=None,
                credit_override=None, allow_friendly=False, critical_handled=False, crystal_vamp=True,
-               critical_display=False, ignore_reductions=False, no_proc=False, penetration_bonus=0):
+               critical_display=False, ignore_reductions=False, no_proc=False, penetration_bonus=0,
+               trigger_bonus_true=True):
         if self.arena.pk and self.arena.pk['finished']:return [], False
         target = target or self.enemy
         if not allow_friendly and (target.info.get('map_object') or target.info.get('totem') or target.info.get('bomb_cart')) and target.camp==self.camp:return [],False
@@ -1966,8 +1975,6 @@ class TankActions:
         if not basic and target.has_buff(384101,now):
             reductions.append(D('.6')*(1-target.hp/target.max_hp))
         if target.has_buff(384205,now):reductions.append(D('.25'))
-        if basic and target.has_buff(314101,now):
-            reductions.append(D('.6')*(1-target.hp/target.max_hp))
         if target.has_buff(383323,now):
             reductions.append(D('.1')*target.buff_stacks.get(383323,1))
         if self.has_buff(383404,now) and self.buff_sources.get(383404)==target.id:
@@ -2096,6 +2103,9 @@ class TankActions:
             # V1 Bullet Protection: 80% DR on next 3 basic attacks instead of 100% block.
             reductions.append(D('.8'))
         universal_reductions = target.indomitable_universal_dr(now)
+        if target.has_buff(334303, now):  # Phoenix's egg, including Kakashi's copy.
+            egg_reduction = D('.25') if school == 'true' else D('.70')
+            universal_reductions += (egg_reduction,)
         if target._has_incoming_damage_hook and resolved_damage is None and not disable_passives and not ignore_reductions:
             prev_periodic = getattr(self.arena, '_damage_periodic', False)
             self.arena._damage_periodic = periodic
@@ -2231,21 +2241,23 @@ class TankActions:
         if not no_proc and resolved_damage is None and not disable_passives and target.camp != self.camp:
             lifesteal += self.bonus_lifesteal(target,now,basic=basic,school=school,reflected=reflected,periodic=periodic)
         if lifesteal:
-            packets.extend(self.restore_hp(hit.hp_loss*D(lifesteal),now))
+            packets.extend(self.restore_hp(hit.hp_loss * self.lifesteal_rate(target, D(lifesteal)), now))
         if resolved_damage is not None or disable_passives:return packets,hit.hp_loss>0
         packets.extend(target.on_damage(self,hit,now,school,reflected,
                                        self.combat_stat('iAttack',now) if attacker_ap is None else attacker_ap))
-        if basic and not no_proc and hit.hp_loss>0 and not (reflected and target.info['tank_id']==10000040):
+        if basic and not no_proc and hit.hp_loss>0:
             packets.extend(target.on_basic_damage(self,hit,now))
         if not basic and hit.potential_damage>0:
             packets.extend(target.on_skill_damage(self,hit,now))
         if self._has_damage_dealt_hook and not no_proc:
             packets.extend(self.on_damage_dealt(target, hit, now, school=school, basic=basic, reflected=reflected))
-        if not periodic and not no_proc and resolved_damage is None and not disable_passives and target.alive and target.camp != self.camp and hit.potential_damage > _ZERO:
-            extra_true_rate = self.bonus_true_damage_rate(target,now,school=school,basic=basic,reflected=reflected,periodic=periodic)
-            if extra_true_rate > _ZERO:
-                packets.extend(self.damage(hit.potential_damage*D(extra_true_rate),now,target=target,school='true',
-                                           source_generation=source_generation,no_proc=True)[0])
+        if (trigger_bonus_true and not periodic and not no_proc and target.alive
+                and target.camp != self.camp and hit.potential_damage > _ZERO):
+            extra_true = self.bonus_true_damage(target, now, school=school, basic=basic,
+                                                reflected=reflected, periodic=periodic)
+            if extra_true > _ZERO:
+                packets.extend(self.damage(extra_true, now, target=target, school='true',
+                                           source_generation=source_generation, no_proc=True)[0])
         for actor in self.arena.actors.values():
             if actor.info['tank_id']==10000073:
                 packets.extend(actor._emergency(now))

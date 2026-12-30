@@ -11,6 +11,60 @@ from bangbang.gameplay.tanks._melee_common import aimed, enemies, in_cone, in_st
 
 SLOTS = {0:346100, 1:346201, 2:346301, 10:346401}
 
+E_RANGE = 480
+E_WIDTH = 96
+E_CLOSE_RADIUS = 100
+E_DAMAGE = D('1.8')
+E_PUSH_DIST = 340
+E_PUSH_SPEED = 900
+E_SLOW_MS = 1500
+
+R_RANGE = 720
+R_ANGLES = (-16, -8, 0, 8, 16)
+R_PELLET_MULT = D('1.6')
+R_CAP_MULT = D('2.8')
+R_REVEAL_BUFF = 346402
+R_REVEAL_MS = 4000
+
+ULT_MIN_RANGE = 840
+ULT_SPEED = 1500
+ULT_HIT_RADIUS = 28
+ULT_EXPLOSION_RADIUS = 170
+ULT_ZONE_DURATION_MS = 8000
+ULT_ZONE_TICK_MS = 500
+ULT_ZONE_RADIUS = ULT_EXPLOSION_RADIUS
+ULT_ZONE_TICK_MULT = D('0.20')
+ULT_SCALE_DIST = 1800
+ULT_MIN_MULT = D('2.20')
+ULT_MAX_MULT = D('7.50')
+ULT_MIN_STUN_MS = 500
+ULT_MAX_STUN_MS = 1200
+
+
+def map_edge_run(start, dest, width, height) -> float:
+    """Distance from start along the aim ray to the edge of the map, at least ULT_MIN_RANGE."""
+    length = math.dist(start, dest)
+    if not length:
+        return float(ULT_MIN_RANGE)
+    edges = []
+    for a, b, size in zip(start, dest, (width, height)):
+        step = (b - a) / length
+        if step > 0:
+            edges.append((size - a) / step)
+        elif step < 0:
+            edges.append(-a / step)
+    return max(float(ULT_MIN_RANGE), min(edges) if edges else float(ULT_MIN_RANGE))
+
+
+def ult_damage_mult(distance: float) -> D:
+    ratio = min(D('1'), max(D('0'), D(str(distance))) / D(ULT_SCALE_DIST))
+    return ULT_MIN_MULT + (ULT_MAX_MULT - ULT_MIN_MULT) * ratio
+
+
+def ult_stun_ms(distance: float) -> int:
+    ratio = min(1.0, max(0.0, float(distance)) / ULT_SCALE_DIST)
+    return round(ULT_MIN_STUN_MS + (ULT_MAX_STUN_MS - ULT_MIN_STUN_MS) * ratio)
+
 
 class ApocalypseActions(TankActions):
     def __init__(self, *args):
@@ -61,9 +115,32 @@ class ApocalypseActions(TankActions):
         cast = flight['context']
         key = target.id, target.generation
         used = cast['budget'].get(key, D(0))
-        raw = min(flight['raw'], max(D(0), cast['power']*D('2.5')-used))
+        raw = min(flight['raw'], max(D(0), cast['power']*R_CAP_MULT-used))
         cast['budget'][key] = used+raw
-        return self.damage(raw, now, target=target, basic=True)[0]+self._buff(346201, now, target.id)
+        return (self.damage(raw, now, target=target, basic=True)[0]
+                + self._buff(346201, now, target.id)
+                + self._buff(R_REVEAL_BUFF, now, target.id, duration=R_REVEAL_MS))
+
+    def _launch_ult_missile(self, start, dest, now, power):
+        distance = map_edge_run(start, dest, self.arena.geometry.width, self.arena.geometry.height)
+        end = aimed(start, dest, distance, fixed=True)
+        launch_speed_factor = max(0.01, float(1 + self.attr_bonus((37,), now)))
+        speed = max(1, round(ULT_SPEED * launch_speed_factor))
+        duration = max(1, round(distance * 1000 / speed))
+        ident = self._new_id(2)
+        packet = scene(fires=(struct.pack('<IIhhhhhI', ident, self.id, *start, *end, speed, 346301),))
+        flight = dict(
+            kind='bullet', id=ident, start=start, end=end, begin=now,
+            finish=now + duration, previous=now, raw=power, school='physical', basic=False,
+            template=346301, proc=False, source_generation=self.generation,
+            target=None, target_generation=None, pos=start, speed=speed,
+            attacker_ap=self.combat_stat('iAttack', now), lifesteal=0, reflected=False,
+            power=power, hits=set(), through_walls=True,
+            projectile_radius=ULT_HIT_RADIUS,
+            attack_key=(self.id, self.generation, 346301, ident),
+        )
+        self._queue(min(now + 20, flight['finish']), 'flight', flight)
+        return [packet]
 
     def _flight(self, flight, now):
         if flight['template'] == 346401:
@@ -72,22 +149,32 @@ class ApocalypseActions(TankActions):
             return super()._flight(flight, now)
         start = point_at(flight['start'], flight['end'], (flight['previous']-flight['begin'])/(flight['finish']-flight['begin']))
         end = point_at(flight['start'], flight['end'], min(1, (now-flight['begin'])/(flight['finish']-flight['begin'])))
+        radius = 36 + flight.get('projectile_radius', ULT_HIT_RADIUS)
         contacts = [(h,t.id,t) for t in enemies(self)
-                    if (h := actor_contact(start,end,t,flight['previous'],now)) is not None]
+                    if (h := actor_contact(start,end,t,flight['previous'],now,radius)) is not None]
         if contacts:
             h, _, target = min(contacts, key=lambda row:row[:2])
-            if self.projectile_blocked(target, now):
+            prev_flight = getattr(self.arena, 'current_flight', None)
+            self.arena.current_flight = flight
+            try:
+                blocked = self.projectile_blocked(target, now)
+            finally:
+                self.arena.current_flight = prev_flight
+            if blocked:
                 return [scene(expired_bullets=(struct.pack('<I', flight['id']),))]
             pos = tuple(round(v) for v in point_at(start,end,h))
-            ratio = min(D(1), D(str(math.dist(flight['start'], pos)))/840)
-            raw = flight['raw']*(D('2.03')+D('3.15')*ratio)
+            travel = math.dist(flight['start'], pos)
+            raw = flight['raw'] * ult_damage_mult(travel)
+            stun_ms = ult_stun_ms(travel)
             ident, packet = self.add_object(346302, pos)
-            self._queue(now+2000, 'object_expire', ident)
+            zone_end = now + ULT_ZONE_DURATION_MS
+            self._queue(zone_end, 'object_expire', ident)
+            self._queue(now + ULT_ZONE_TICK_MS, 'apoc_ult_zone', self.generation, ident, pos, flight['raw'], zone_end)
             packets = [packet, scene(blown_bullets=(struct.pack('<I', flight['id']),))]
             for enemy in enemies(self, area=True):
-                if math.dist(pos,enemy.position_at(now)) <= 120:
+                if math.dist(pos,enemy.position_at(now)) <= ULT_EXPLOSION_RADIUS:
                     packets.extend(self.damage(raw, now, target=enemy)[0])
-                    packets.extend(self._buff(346303, now, enemy.id))
+                    packets.extend(self._buff(346303, now, enemy.id, duration=stun_ms))
             return packets
         if now >= flight['finish']:
             return [scene(expired_bullets=(struct.pack('<I', flight['id']),))]
@@ -102,6 +189,18 @@ class ApocalypseActions(TankActions):
             return self._buff(346121, now)
         if kind == 'apoc_heal':
             return self.restore_hp(self.max_hp*D('.04'), now) if self.alive and self.generation == data[0] else []
+        if kind == 'apoc_ult_zone':
+            _generation, ident, pos, power, end_at = data
+            if now > end_at or ident not in self.arena.objects:
+                return []
+            packets = []
+            tick_raw = power * ULT_ZONE_TICK_MULT
+            for enemy in enemies(self, area=True):
+                if math.dist(pos, enemy.position_at(now)) <= ULT_ZONE_RADIUS:
+                    packets.extend(self.damage(tick_raw, now, target=enemy, school='physical', basic=False, periodic=True)[0])
+            if now + ULT_ZONE_TICK_MS <= end_at:
+                self._queue(now + ULT_ZONE_TICK_MS, 'apoc_ult_zone', _generation, ident, pos, power, end_at)
+            return packets
         if kind == 'apoc_burst':
             cast, = data
             if not self.alive or self.generation != cast['generation'] or self.blocked('attack',now) or self.skill_sealed(0,now): return []
@@ -119,29 +218,35 @@ class ApocalypseActions(TankActions):
             packets.extend(self._buff(346131,now)+self._buff(346132,now))
             if cast['slot'] == 1:
                 packets.append(scene(skills=(self._skill_event(346201,start,dest),)))
+                aim_dx, aim_dy = dest[0]-start[0], dest[1]-start[1]
                 for target in enemies(self,area=True):
-                    if in_strip(target.position_at(now),start,dest,480,72):
-                        packets.extend(self.damage(cast['power']*D('1.5'),now,target=target)[0])
+                    tpos = target.position_at(now)
+                    tdx, tdy = tpos[0]-start[0], tpos[1]-start[1]
+                    in_close = math.dist(start, tpos) <= E_CLOSE_RADIUS and (tdx*aim_dx + tdy*aim_dy) >= 0
+                    if in_strip(tpos,start,dest,E_RANGE,E_WIDTH) or in_close:
+                        packets.extend(self.damage(cast['power']*E_DAMAGE,now,target=target)[0])
                         packets.extend(self._buff(346203,now,target.id))
+                        packets.extend(self._buff(346201,now,target.id,duration=E_SLOW_MS))
+                        if target.alive and not target.cc_immune(now):
+                            pos,stopped = prepare_displacement(target,now,interrupt=False)
+                            packets.extend(stopped)
+                            push_ref = pos if pos != start else dest
+                            if pos == start:
+                                pushed = aimed(start, dest, E_PUSH_DIST, fixed=True)
+                            else:
+                                pushed = aimed(start, push_ref, math.dist(start, push_ref) + E_PUSH_DIST, fixed=True)
+                            target._set_motion(pos,target.arena.clip_motion(pos,pushed,now),E_PUSH_SPEED,now,kind=1)
+                            target.forced_until = target.motion[3]
+                            packets.append(scene(moves=(target._move_event(target.motion[1],E_PUSH_SPEED,1),)))
                 packets.extend(self._buff(346204,now))
             elif cast['slot'] == 10:
-                for target in enemies(self,area=True):
-                    if in_cone(target.position_at(now),start,dest,168,30) and not target.cc_immune(now):
-                        pos,stopped = prepare_displacement(target,now,interrupt=False)
-                        packets.extend(stopped)
-                        pushed = aimed(start,pos,math.dist(start,pos)+240,fixed=True)
-                        # BEAT_BACK1 keeps the victim's facing and is forced
-                        # on self/remote clients, including checkpoint resume.
-                        target._set_motion(pos,target.arena.clip_motion(pos,pushed,now),720,now,kind=1)
-                        target.forced_until = target.motion[3]
-                        packets.append(scene(moves=(target._move_event(target.motion[1],720,1),)))
                 angle = math.atan2(dest[1]-start[1],dest[0]-start[0])
-                for degree in (-15,-7.5,0,7.5,15):
-                    endpoint = (round(start[0]+600*math.cos(angle+math.radians(degree))),round(start[1]+600*math.sin(angle+math.radians(degree))))
-                    packets.extend(self.shoot(346401,start,endpoint,now,cast['power']*D('1.6'),school='physical',basic=True,
+                for degree in R_ANGLES:
+                    endpoint = (round(start[0]+R_RANGE*math.cos(angle+math.radians(degree))),round(start[1]+R_RANGE*math.sin(angle+math.radians(degree))))
+                    packets.extend(self.shoot(346401,start,endpoint,now,cast['power']*R_PELLET_MULT,school='physical',basic=True,
                                               through_walls=True,context=cast))
             else:
-                packets.extend(self.shoot(346301,start,dest,now,cast['power'],school='physical',through_walls=True))
+                packets.extend(self._launch_ult_missile(start, dest, now, cast['power']))
             return packets
         return super()._event(now,kind,data)
 

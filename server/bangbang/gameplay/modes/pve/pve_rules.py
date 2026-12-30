@@ -38,7 +38,8 @@ def record_hp(arena, target, before):
     if arena.pk['finished']: return
     loss = max(D(0), before-target.hp)
     if target is arena.player:
-        arena.pk['stats'][1][13] += round(loss)
+        from bangbang.gameplay.modes.pvp.pk_rules import add_combat_total
+        add_combat_total(arena.pk, 1, 13, loss)
     if (not loss or not target.info.get('pve_npc') or target.camp==arena.player.camp
             or target.info.get('pve_unscored')): return
     credit = getattr(target, 'damage_credit', None)

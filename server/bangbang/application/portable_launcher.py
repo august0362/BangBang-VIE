@@ -213,6 +213,23 @@ def check_database_readonly(database: Path) -> str:
     return result
 
 
+def apply_local_roster(database: Path):
+    """Opt in on the Windows portable save before storage and gameplay cache the roster."""
+    if (os.name != 'nt' or database != (ROOT / 'data/bangbang.sqlite3').resolve()
+            or 'BB_POSTGRES_DSN' in os.environ or 'BB_POSTGRES_DSN_FILE' in os.environ):
+        return
+    config = ROOT / 'runtime/local_roster.json'
+    if not config.is_file():
+        return
+    enabled = json.loads(config.read_text(encoding='utf-8-sig'))['enabledTankIds']
+    if not isinstance(enabled, list) or any(type(tid) is not int for tid in enabled):
+        raise ValueError('enabledTankIds phải là danh sách mã tank.')
+    from bangbang.persistence import roster_policy
+    for tid in enabled:
+        roster_policy.RETIRED_TANK_METADATA.pop(tid, None)
+    roster_policy.RETIRED_TANKS = roster_policy.RETIRED_TANKS.difference(enabled)
+
+
 def main():
     parser = argparse.ArgumentParser(description='BangBang portable')
     parser.add_argument('--no-browser', action='store_true')
@@ -262,6 +279,7 @@ def main():
         check_database_readonly(database)
         print(json.dumps({'python': platform.python_version(), 'database': 'ok', 'combat': status()}, ensure_ascii=False))
         return 0
+    apply_local_roster(database)
     if args.admin_only and not args.game_only:
         from bangbang.network import admin_control_server
         admin_argv = [

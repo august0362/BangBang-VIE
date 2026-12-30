@@ -3,15 +3,58 @@ import math
 import struct
 
 from bangbang.engine.battle_runtime import TankActions
-from bangbang.engine.collision import actor_contact, circle_contact, point_at
+from bangbang.engine.collision import TANK_CONTACT_RADIUS, actor_contact, circle_contact, point_at
 from bangbang.engine.combat_math import D
+from bangbang.persistence.template_repo import table_row_ro
 from bangbang.network.combat_codecs import props, scene, stop_move
 from bangbang.gameplay.tanks._melee_common import aimed, enemies, prepare_displacement
 
 SLOTS = {0:314100, 1:314201, 2:314301, 10:314401}
 
 
+WHIRL_BOOST = 314306
+WHIRL_RADIUS = 185
+BOOSTED_RADIUS = round(WHIRL_RADIUS * 1.75)
+WHIRL_ULT_REFUND_MS = 150
+COUNTER_COOLDOWN_MS = 500
+DASH_HALF_WIDTH = 36
+BASIC_HALF_WIDTH = 18
+
+
+def _claw_contact(start, end, target, previous, now, axis):
+    # Keep native impact depth and wall geometry. Compress only the lateral
+    # axis so a moving target is swept against the wider claw ellipse.
+    if getattr(target, 'map_rect', None) is not None or target.info.get('map_object'):
+        return actor_contact(start, end, target, previous, now)
+    ux, uy = axis
+    lateral = TANK_CONTACT_RADIUS / (TANK_CONTACT_RADIUS + DASH_HALF_WIDTH)
+
+    def relative(center, at):
+        x, y = target.position_at(at)
+        dx, dy = x - center[0], y - center[1]
+        return dx * ux + dy * uy, (dy * ux - dx * uy) * lateral
+
+    return circle_contact((0, 0), (0, 0), relative(start, previous), relative(end, now))
+
+
 class WolfActions(TankActions):
+    UNIVERSAL_INCOMING_REDUCTION = True
+
+    def _missing_ratio(self):
+        return max(D(0), min(D(1), 1 - D(self.hp) / self.max_hp))
+
+    def modify_incoming_damage(self, source, raw, school, basic, now):
+        # Keep the original dispel and defense suppression rules.
+        if not self.has_buff(314101, now) or self.has_buff(306341, now):
+            return ()
+        return (D('.70') * self._missing_ratio(),)
+
+    def counter_chance(self):
+        return D('.25') + D('.25') * self._missing_ratio()
+
+    def whirl_radius(self, now):
+        return BOOSTED_RADIUS if self.has_buff(WHIRL_BOOST, now) else WHIRL_RADIUS
+
     def __init__(self, *args):
         super().__init__(*args)
         self.r_count,self.r_next_charge = 2,0
@@ -66,9 +109,26 @@ class WolfActions(TankActions):
                 if target:packets.extend(self._end_taunt(target,cast,now))
         return packets
 
+    def lifesteal_rate(self, target, rate):
+        # Apply to the combined passive and crystal rate at impact.
+        info = target.info
+        if info.get('base') or info.get('map_turret'):
+            return rate / 2
+        if info.get('map_object') or getattr(target, 'ordinary_obstacle', False):
+            return D(0)
+        if info.get('npc_template'):
+            # AI actors can hide their HP bar permanently (1) or until damaged (2).
+            try:
+                row = table_row_ro('AINpcTemplate_table.xml', nTemplateId=int(info['npc_template']))
+            except ValueError:
+                return D(0)
+            if int(row.get('nType') or 0) != 4 and int(row.get('iLifeShowType') or 0) not in (0, 2):
+                return D(0)
+        return rate
+
     def _hit(self, target, raw, now, *, own_ratio=0, space=False, basic=False, current=True, reflected=False):
         missing,target_hp = self.max_hp-self.hp,target.hp
-        vamp = D('.25')+(D('.25')*missing/self.max_hp if not basic else 0)
+        vamp = D('.25') if basic else D('.25') + D('.45') * self._missing_ratio()
         packets,lost = self.damage(raw,now,target=target,basic=basic,reflected=reflected,
                                    lifesteal=vamp if current else 0)
         if own_ratio and target.alive:
@@ -85,17 +145,27 @@ class WolfActions(TankActions):
         return packets
 
     def _r(self, now, *, reflected=False):
-        packets = [scene(skills=(self._skill_event(314401,self.position_at(now),self.position_at(now)),))]
+        center = self.position_at(now)
+        radius = self.whirl_radius(now)
+        packets = [scene(skills=(self._skill_event(314401,center,center),))]
+        # One refund per actual spin, including counters and misses.
+        if not getattr(self, '_session', None) and self.cooldowns[2] > now:
+            self.cooldowns[2] = max(now, self.cooldowns[2] - WHIRL_ULT_REFUND_MS)
+            packets.append(self._cooldown(2))
         power = self.combat_stat('iAttack',now)
         for target in enemies(self,area=True):
-            if math.dist(self.position_at(now),target.position_at(now))<=168:
+            if math.dist(center,target.position_at(now)) <= radius:
                 packets.extend(self._hit(target,power,now,own_ratio='.05',reflected=reflected))
         return packets
 
-    def on_basic_damage(self, source, hit, now):
-        if not self.alive or now<self.counter_ready_at:return []
-        self.counter_ready_at = now+250
-        if self.arena.rng.random()>=.25:return []
+    def on_damage(self, source, hit, now, school, reflected, attacker_ap):
+        if (not self.alive or hit.hp_loss <= 0 or reflected or source.camp == self.camp
+                or now < self.counter_ready_at):
+            return []
+        # Misses leave the next hit eligible, even within the same tick.
+        if self.arena.rng.random() >= float(self.counter_chance()):
+            return []
+        self.counter_ready_at = now + COUNTER_COOLDOWN_MS
         self._queue(now+50,'wolf_counter',self.generation)
         return self._buff(314121,now)+self._buff(314122,now)
 
@@ -156,8 +226,7 @@ class WolfActions(TankActions):
         return packets
 
     def _flight(self, flight, now):
-        # Keep the original projectile's contact/wall behavior, but heal from
-        # actual HP lost at impact rather than an unconditional fixed amount.
+        # Heal from actual HP lost at impact.
         if flight['template']==314100:
             flight['lifesteal']=D('.25') if self.alive and self.generation==flight['source_generation'] else 0
         return super()._flight(flight,now)
@@ -170,8 +239,9 @@ class WolfActions(TankActions):
             cast, = data
             if self.dash is not cast or not self.alive:return []
             start,end = self.position_at(cast['previous']),self.position_at(now)
+            axis = cast.get('axis', (1, 0))
             contacts = [(h,t.id,t) for t in enemies(self)
-                        if (h:=actor_contact(start,end,t,cast['previous'],now)) is not None]
+                        if (h:=_claw_contact(start,end,t,cast['previous'],now,axis)) is not None]
             if contacts:
                 contact,_,target = min(contacts,key=lambda x:x[:2])
                 impact = tuple(round(x) for x in point_at(start,end,contact))
@@ -195,7 +265,9 @@ class WolfActions(TankActions):
         if slot==10 and not self.r_count or slot in (0,1) and start==dest:return []
         power = self.combat_stat('iAttack',now)
         self.cooldowns[slot] = now+self.skill_cooldown({0:self.fire_interval(now),1:6000,2:30000,10:4000}[slot], slot)
-        if slot==0:return self.shoot(314100,start,dest,now,power,school='physical',basic=True)+[self._cooldown(0)]
+        if slot==0:
+            return self.shoot(314100,start,dest,now,power,school='physical',basic=True,
+                              projectile_radius=BASIC_HALF_WIDTH)+[self._cooldown(0)]
         if slot==10:
             self.r_count-=1
             if not self.r_next_charge:self.r_next_charge=now+self.skill_cooldown(8000)
@@ -207,7 +279,9 @@ class WolfActions(TankActions):
             origin = origin if stopped else start
             elapsed = self._set_motion(origin,end,720,now,3)
             self.forced_until=now+elapsed
-            self.dash=dict(previous=now,power=power,bullet=self._new_id(2))
+            length = math.dist(start, dest)
+            axis = ((dest[0]-start[0])/length, (dest[1]-start[1])/length)
+            self.dash=dict(previous=now,power=power,bullet=self._new_id(2),axis=axis)
             packets.extend(self._buff(314202,now))
             packets.extend(stopped)
             # The native dash declares bullet exhibit472 (including its use
@@ -217,6 +291,9 @@ class WolfActions(TankActions):
             packets.append(scene(moves=(self._move_event(self.motion[1],720,3),)))
             self._queue(now+min(20,elapsed),'wolf_dash',self.dash)
         else:
+            # Apply before forcing any attacks. The taunt still only hits once.
+            if not getattr(self, '_session', None):
+                packets.extend(self._buff(WHIRL_BOOST, now))
             for target in enemies(self,area=True):
                 if math.dist(start,target.position_at(now))<=192:
                     packets.extend(self._hit(target,power*D('2.68'),now,own_ratio='.1',space=True))

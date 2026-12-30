@@ -36,7 +36,7 @@ def eligible_target(source,target,now):
     if (target.camp==source.camp or not target.alive or target.info.get('npc_template')
             or target.info.get('map_object') or target.is_untargetable()):
         return False
-    return (target.hp<=target.max_hp*D(source.effects[331301]['fEffectVal'])
+    return (target.hp<target.max_hp*D(source.effects[331301]['fEffectVal'])
             and math.dist(source.position_at(now),target.position_at(now))<=int(source.skills[331301]['iRange'])
             and not survives_execute(target,now))
 

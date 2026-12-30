@@ -112,11 +112,34 @@ class CopiedPart3(CopyBase):
 
     def test_56_ult(self):
         self.prepare(56, 2)
+        self.target.stats['iArmor'] = '500'
         self.fire()
-        self.damage(3600)
+        self.damage(3600, school='true')
         self.buff(331304, own=True)
         self.assertGreater(self.target.motion[1][0], self.target.motion[0][0])
         self.done()
+
+    def test_56_execute_threshold_25_and_true_damage(self):
+        from bangbang.gameplay.tanks.borrowing.quanvu_hint import eligible_target
+        self.tank_id = 10000056
+        super().setUp()
+        self.player.stats['iAttack'] = '1000'
+        self.target.max_hp = D(10000)
+        self.target.stats['iArmor'] = '500'
+        self.target.hp = D(2500)
+        self.target.add_shield(359201, D(5000), self.now(), duration=5000)
+        self.assertFalse(eligible_target(self.player, self.target, self.now()))
+        self.assertTrue(self.press(PLAYER[0]+150, self.target.id, slot=2))
+        self.assertTrue(self.target.alive)
+        self.assertEqual(self.target.hp, D(2500))
+        # True damage ignores 500 armor: 1000 * 3.6 * 1.25 (passive <50% HP) = 4500 -> shield 5000 - 4500 = 500.
+        self.assertEqual(self.target.shields[0].remaining, D(500))
+
+        self.player.cooldowns[2] = 0
+        self.target.hp = D(2499)
+        self.assertTrue(eligible_target(self.player, self.target, self.now()))
+        self.assertTrue(self.press(PLAYER[0]+150, self.target.id, slot=2))
+        self.assertFalse(self.target.alive)
 
     def test_56_execute_does_not_grant_passive(self):
         self.prepare(56, 2)
@@ -224,11 +247,11 @@ class CopiedPart3(CopyBase):
     def test_59_ult(self):
         self.prepare(59, 2)
         self.fire()
-        self.assertEqual(self.player.hp, 1000)
-        self.assertEqual(self.player.shields[0].remaining, 5000)
+        self.assertEqual(self.player.hp, 6000)
+        self.assertEqual(self.player.shields[0].remaining, 3000)
         self.tick(2500)
         self.damage(880, 'energy', 5)
-        self.assertEqual(self.player.hp, 8000)  # 70% max-HP healing cap over 3 seconds.
+        self.assertEqual(self.player.hp, 10000)
         self.buff(334332)
         self.buff(334111, active=False)
         self.done()

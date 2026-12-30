@@ -1,0 +1,21 @@
+{
+ "tanks": {
+  "10000059": {
+   "423": [
+    "icon_dash.png"
+   ],
+   "424": [
+    "icon_dash.png"
+   ],
+   "425": [
+    "icon_dash.png"
+   ],
+   "1264": [
+    "icon_dash_ice.png"
+   ],
+   "1265": [
+    "icon_dash_elf.png"
+   ]
+  }
+ }
+}

@@ -127,6 +127,24 @@ class AssetBuildTests(unittest.TestCase):
         self.assertEqual(prov["present_on_disk_count"], 1)
         self.assertEqual(prov["missing_count"], 1)
 
+    def test_ui_media_changes_release_but_not_battle_requirements(self):
+        before = self._build()
+        image = self.root / "assets/html5/assets_m8/menu/bg.png"
+        _write(image, PNG_BYTES + b"background")
+        _write(image.with_name("copy.png"), image.read_bytes())
+        _write(image.with_name("ignored.js"), b"not public media")
+        result = self._build()
+        self.assertNotEqual(before["manifest"]["version"], result["manifest"]["version"])
+        self.assertEqual(before["manifest"]["assets"], result["manifest"]["assets"])
+        media = result["manifest"]["public_media"]
+        self.assertEqual(media["/html5/assets_m8/menu/bg.png"], _sha(image.read_bytes()))
+        self.assertEqual(media["/html5/assets_m8/menu/copy.png"], _sha(image.read_bytes()))
+        self.assertNotIn("/html5/assets_m8/menu/ignored.js", media)
+        objects = result["artifacts"]["object_inventory"]["objects"]
+        matches = [obj for obj in objects if obj["sha256"] == _sha(image.read_bytes())]
+        self.assertEqual(len(matches), 1)
+        self.assertTrue(matches[0]["object_only"])
+
     def test_object_inventory_compression_and_decoded_sizes(self):
         result = self._build()
         inv = result["artifacts"]["object_inventory"]

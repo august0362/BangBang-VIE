@@ -31,7 +31,7 @@ REQUIRED_CUSTOM_TABLES: tuple[str, ...] = (
 
 # (tank_id, display_name, module_slug, class_name, elite_role, school, default_external_id, basic_shot_speed_mult)
 _LEGACY_SPECS: tuple[tuple[int, str, str, str, str, str, int, float | None], ...] = (
-    (10000019, "Gundam", "gundam", "GundamActions", "fighter", "energy", 0, 2.0),
+    (10000019, "Gundam", "gundam", "GundamActions", "artillery", "physical", 0, 2.0),
     (10000001, "Iron Man", "ironman", "IronManActions", "artillery", "physical", 0, 1.0),
     (10000056, "Quan Vũ", "quanvu", "QuanVuActions", "frontline", "physical", 0, None),
     (10000031, "Captain", "captain", "CaptainActions", "support", "physical", 0, 1.0),
@@ -106,8 +106,8 @@ _LEGACY_SPECS: tuple[tuple[int, str, str, str, str, str, int, float | None], ...
     (10000060, "Minion", "minion", "MinionActions", "artillery", "physical", 10507, None),
     (10000095, "Kurumi", "kurumi", "KurumiActions", "fighter", "physical", 0, None),
     (10000035, "Pegasus", "pegasus", "PegasusActions", "skirmisher", "energy", 0, None),
-    (10000040, "Người Sói", "wolf", "WolfActions", "frontline", "physical", 0, None),
-    (10000072, "Apocalypse", "apocalypse", "ApocalypseActions", "fighter", "physical", 0, None),
+    (10000040, "Người Sói", "wolf", "WolfActions", "fighter", "physical", 0, None),
+    (10000072, "Apocalypse", "apocalypse", "ApocalypseActions", "artillery", "physical", 0, None),
     (10000087, "Dương Tiễn", "erlang", "ErlangActions", "skirmisher", "physical", 0, None),
     (10000050, "Thợ Săn Thời Gian", "timehunter", "TimeHunterActions", "artillery", "energy", 0, None),
     (10000109, "Thạch Thần", "stonegod", "StoneGodActions", "frontline", "physical", 882, 1.0),

@@ -13,10 +13,16 @@ SLOTS={0:349100,1:349201,2:349301,10:349401}
 
 class LuBuActions(TankActions):
     R_COST = 20
+    ULT_COST = 50
+    ULT_ASSIST_MP = 25
+    ULT_REWARD_WINDOW_MS = 3000
+
     def __init__(self,*args):
         super().__init__(*args)
         self.mp=int(self.stats['iMp'])
         self.ready=None
+        self.ult_reward_until=0
+        self.ult_reset_used=False
 
     def _resource(self,delta):
         if getattr(self,'noel_box',None):return []  # Stasis suppresses resource effects too.
@@ -30,7 +36,26 @@ class LuBuActions(TankActions):
         body=props(349211 if second else 349121 if enhanced else SLOTS[slot],slot,end=0 if second else self.cooldowns[slot])
         return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
 
+    def _ult_reward_active(self,target,now):
+        return (0<now<=self.ult_reward_until and self.alive and target.camp!=self.camp
+                and not any(target.info.get(key) for key in
+                            ('npc_template','map_object','totem','bomb_cart','mascot')))
+
+    def on_assist(self,target,now):
+        # Called only when the scoreboard awards an assist.
+        return self._resource(self.ULT_ASSIST_MP) if self._ult_reward_active(target,now) else []
+
+    def on_target_death(self,target,now):
+        if (self.ult_reset_used or not self._ult_reward_active(target,now)
+                or getattr(target,'damage_credit',None)!=(self.id,self.generation)):
+            return []
+        # A direct kill consumes only the reset, leaving assists eligible.
+        self.ult_reset_used=True
+        self.cooldowns[2]=now
+        return self._resource(self.ULT_COST)+[self._cooldown(2)]
+
     def on_spawn(self,now):
+        self.ult_reward_until=0
         self.mp=int(self.stats['iMp'])
         self._queue(now+5000,'lubu_regen',self.generation)
         return self._buff(349101,now)+[self._cooldown(0,True),self._cooldown(1,True)]
@@ -137,6 +162,10 @@ class LuBuActions(TankActions):
                 # Landing is ITEM_REMOVE: Flash plays SceneItem.szRemoveSwf/Mp3.
                 # Interrupt/cleanup remains expiry and must not fake an impact.
                 packets.extend(self.remove_object(cast['object'],destroyed=True)+self.remove_buff(349302,now))
+                # damage() dispatches death immediately, so arm before impact.
+                if self.info['tank_id']==10000075:
+                    self.ult_reward_until=now+self.ULT_REWARD_WINDOW_MS
+                    self.ult_reset_used=False
             landed=False
             for target in enemies(self,area=True):
                 if math.dist(self.position,target.position_at(now))<=(168 if cast['slot']==1 else 192):
@@ -156,7 +185,7 @@ class LuBuActions(TankActions):
             return []
         if not self._inside(dest) or start==dest:
             return []
-        cost=0 if second else {0:0,1:30,2:50,10:self.R_COST}[slot]
+        cost=0 if second else {0:0,1:30,2:self.ULT_COST,10:self.R_COST}[slot]
         if self.mp<cost:
             return []
         power=self.combat_stat('iAttack',now)
@@ -185,6 +214,7 @@ class LuBuActions(TankActions):
         dest=self.blink_destination(start,aimed(start,dest,240 if slot==1 else 720))
         self.ready=dict(slot=slot,skill=SLOTS[slot],start=start,dest=dest,power=power,generation=self.generation)
         if slot==2:
+            self.ult_reward_until=0
             self.info.update(untargetable=True,damage_immune=True)
             ident,packet=self.add_object(349311,dest);self.ready['object']=ident;packets.append(packet)
             packets.extend(self._buff(349302,now))

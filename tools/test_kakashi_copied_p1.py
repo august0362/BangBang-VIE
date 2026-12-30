@@ -30,6 +30,8 @@ PASSIVE = {
 
 class ParityTest(shared.CopyBase):
     def setUp(self):
+        # The Gundam dummy's range passive has its own test and is never copied.
+        self.enterContext(patch('bangbang.gameplay.tanks.gundam.range_damage_multiplier', return_value=D(1)))
         self.enterContext(patch('bangbang.ai.legacy_policy.team_visible', return_value=True))
         self.enterContext(patch('bangbang.gameplay.maps.map_objects.tick', return_value=[]))
         self.enterContext(patch.object(TankActions, 'combat_stat', lambda self, key, now: D(1000)))

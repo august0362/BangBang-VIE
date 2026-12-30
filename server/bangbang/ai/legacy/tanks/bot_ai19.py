@@ -157,7 +157,7 @@ def borrowed_choices(actor,brain,target,seen,dest,retreat,blocked,now):
         if retreat or distance>200:
             point=mobility(view,brain,target,seen,dest,retreat,now,480)
             if point is not None:return [(1,point,target['id'])]
-    elif distance<=(560 if tank in (10000019,10000031) else 600):return [(1,dest,target['id'])]
+    elif distance<=(660 if tank==10000019 else 560 if tank==10000031 else 600):return [(1,dest,target['id'])]
     return []
 
 

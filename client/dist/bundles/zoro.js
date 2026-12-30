@@ -1,9 +1,8 @@
-// Zoro (tank 10000077): Kiem Y, 3-tier Space sword waves, Sat Kiem / Tam Kiem, E1+E2, frontal R guard.
+// Zoro (tank 10000077): Kiem Y, 3-tier Space sword waves, Sat Kiem / Dai Tram Thien, E dash, frontal R guard.
 // Art: art_src/zoro, packed by tools/art.py. Rules live in zoro.py.
 import {art, artOf} from "./art.js?v=1";
 export const TANK = 10000077;
 export const E1_SKILLS = new Set([351201, 467201, 468201]);
-export const E2_SKILL = 351211;
 export const SPACE_SKILLS = new Set([351301, 467301, 468301]);
 export const TAM_KIEM_SKILL = 351321;
 // Space button while the next slash is a maximum one. The slash itself is still a SPACE_SKILLS bullet.
@@ -15,33 +14,27 @@ export const SAT_KIEM_BUFF = 351432;
 export const TAM_KIEM_BUFF = 351433;
 export const KNOCKUP_BUFF = 351312;
 
+export const SAT_KIEM_DESC = "Mỗi tầng giúp đòn đánh trực tiếp gây thêm sát thương chuẩn bằng 3% máu tối đa của địch, tối đa 15% ở 5 tầng. Mỗi tầng còn tăng 2% hút máu, 10% chí mạng đòn thường và 5% tốc chạy. Giữ 15 giây, chết mất hết.";
+export const DAI_TRAM_READY_DESC = "Đủ 5 tầng Sát Kiếm. Space hóa thành Đại Trảm Thiên, gây sát thương vật lý gốc bằng 800% công, gấp đôi nhát Space tối đa. Hất tung 1 giây, sau đó làm chậm 75% trong 1 giây.";
+
 export const SPACE_BASE_RANGE = 480;
+export const SPACE_RECHARGE_MS = 6500;
 export const SPACE_RANGE_PER_SIZE = 300;
-export const E2_BASE_RANGE = 450;
-export const E2_KIEM_Y_STEP = 0.025;
-export const E2_SCALE = 0.65;
-export const TAM_KIEM_RANGE = 650;
+export const TAM_KIEM_RANGE = 960;
 export const KIEM_Y_MAX = 20;
 
 // Single table of frame geometry, playback rate, scale and anchor for every Zoro sprite.
 // Replacing any PNG only requires editing its entry here and running tools/art.py.
 export const ART = Object.freeze({
   wave: Object.freeze({cols: 6, count: 6, w: 348, h: 414, fps: 24, scale: 1 / 1.6, anchor: Object.freeze([174, 207])}),
-  // Upright half-moon blades (Tam Kiem: left, middle, right; E2: middle). They fly to the right in the sheet
-  // and are projected on the flight direction by drawZoroBlade.
-  blade_l: Object.freeze({cols: 8, count: 29, w: 169, h: 230, fps: 60, scale: 1, anchor: Object.freeze([120, 99])}),
-  blade_m: Object.freeze({cols: 8, count: 29, w: 213, h: 203, fps: 60, scale: 1, anchor: Object.freeze([165, 98])}),
-  blade_r: Object.freeze({cols: 8, count: 29, w: 220, h: 187, fps: 60, scale: 1, anchor: Object.freeze([172, 126])}),
-  // Ground scar behind a blade: 932 pack px at 0.4 px each, stretched so that its tip ends at TAM_KIEM_RANGE.
-  scar: Object.freeze({cols: 32, count: 64, w: 34, h: 379, fps: 60, scale: 1, scaleY: 650 / (813.058 * 0.4), anchor: Object.freeze([17, 370])}),
-  launch: Object.freeze({cols: 6, count: 24, w: 186, h: 222, fps: 40, scale: 1, anchor: Object.freeze([93, 125])}),
+  // Space's six frames with a denser wake. Anchor the crest to the moving hit front.
+  dai_tram: Object.freeze({cols: 6, count: 6, w: 400, h: 464, fps: 24, scale: 1, anchor: Object.freeze([200, 128])}),
   impact: Object.freeze({cols: 4, count: 16, w: 241, h: 302, fps: 30, scale: 1, anchor: Object.freeze([121, 169])}),
-  // Conqueror's Haki aura around a tank that holds Tam Kiem, see build_haki_aura.py.
+  // Conqueror's Haki aura around a tank that holds Dai Tram Thien, see build_haki_aura.py.
   ready: Object.freeze({cols: 8, count: 24, w: 320, h: 320, fps: 14, scale: 1, anchor: Object.freeze([160, 160])}),
   icon_kiemy: Object.freeze({cols: 1, count: 1, w: 64, h: 64, fps: 1, scale: 1, anchor: Object.freeze([32, 32])}),
   icon_satkiem: Object.freeze({cols: 1, count: 1, w: 64, h: 64, fps: 1, scale: 1, anchor: Object.freeze([32, 32])}),
   icon_tamkiem: Object.freeze({cols: 1, count: 1, w: 128, h: 128, fps: 1, scale: 1, anchor: Object.freeze([64, 64])}),
-  icon_e2: Object.freeze({cols: 1, count: 1, w: 128, h: 128, fps: 1, scale: 1, anchor: Object.freeze([64, 64])}),
   icon_space: Object.freeze({cols: 1, count: 1, w: 128, h: 128, fps: 1, scale: 1, anchor: Object.freeze([64, 64])}),
   icon_spacemax: Object.freeze({cols: 1, count: 1, w: 128, h: 128, fps: 1, scale: 1, anchor: Object.freeze([64, 64])}),
 });
@@ -73,27 +66,6 @@ function makeSkinFx(name) {
   return Object.fromEntries(LOOKS.map(look => [look, sheet(name, look)]));
 }
 
-// The scar was animated for a blade that covers its range in 25/60 s. Ours are slower: repeat frames while the
-// blade flies so that the scar always ends at its foot, then play the fade out at normal speed.
-const SCAR_FLIGHT_S = 25 / 60;
-const scarCache = new Map();
-export function zoroScar(look, flightMs) {
-  const flight = Math.max(1, Math.round((flightMs * ART.scar.fps) / 1000));
-  const key = look + ":" + flight;
-  if (!scarCache.has(key)) {
-    const scar = sheet("scar", look);
-    const frames = [];
-    for (let tick = 0; ; tick++) {
-      const s = tick < flight ? (tick / flight) * SCAR_FLIGHT_S : SCAR_FLIGHT_S + (tick - flight) / ART.scar.fps;
-      const i = Math.max(0, Math.round(s * ART.scar.fps) - 1);
-      if (i >= ART.scar.count) break;
-      frames.push(scar.derived.frames[i]);
-    }
-    scarCache.set(key, {...scar, derived: {...scar.derived, frames}});
-  }
-  return scarCache.get(key);
-}
-
 const iconCache = {};
 function iconsFor(look) {
   if (!iconCache[look]) {
@@ -101,7 +73,6 @@ function iconsFor(look) {
       kiemy: sprite("icon_kiemy_" + look),
       satkiem: sprite("icon_satkiem_" + look),
       tamkiem: sprite("icon_tamkiem_" + look),
-      e2: sprite("icon_e2_" + look),
       space: sprite("icon_space_" + look),
       spacemax: sprite("icon_spacemax_" + look),
     });
@@ -140,10 +111,6 @@ export function zoroProjectileScale(bullet) {
     if (!(dist > SPACE_BASE_RANGE)) return 1;
     return Math.min(2, 1 + (dist - SPACE_BASE_RANGE) / SPACE_RANGE_PER_SIZE);
   }
-  if (id === E2_SKILL) {
-    const ratio = dist > 0 ? Math.max(1, Math.min(1.5, dist / E2_BASE_RANGE)) : 1;
-    return E2_SCALE * ratio;
-  }
   return 1;
 }
 
@@ -151,76 +118,36 @@ export function zoroBulletFx(exhibit, caster) {
   return exhibit?.bbSkinBullet?.[zoroLook(caster)] ?? exhibit?.resources?.szBulletImage;
 }
 
-const BLADE_SPEED = {[E2_SKILL]: 600, [TAM_KIEM_SKILL]: 500};
-const flightLength = p => Math.hypot((p.destX ?? 0) - (p.startX ?? 0), (p.destY ?? 0) - (p.startY ?? 0));
-
-export function zoroFireFx(exhibit, caster, packet) {
-  const speed = BLADE_SPEED[Number(packet?.templateId)];
-  if (speed && exhibit?.bbSkinFx) return zoroScar(zoroLook(caster), (flightLength(packet) * 1000) / speed);
+export function zoroFireFx(exhibit, caster) {
   return exhibit?.bbSkinFx?.[zoroLook(caster)] ?? exhibit?.resources?.szFireEffectSwf;
 }
 
-// Blades stand above the tanks, their exhibit's scar stays on the ground.
 export function zoroBladeLayer(shot) {
-  return BLADE_SPEED[Number(shot?.templateId)] ? "above-actors" : null;
+  return Number(shot?.templateId) === TAM_KIEM_SKILL ? "above-actors" : null;
 }
 
-// Direction each blade sheet was drawn for (screen degrees, y down).
-const BLADE_ANGLES = {blade_l: -49.25827408, blade_m: -29.25827408, blade_r: -9.25827408};
 const bladeCache = {};
-
-// Three slashes of one Tam Kiem leave together: the first is the left one, the last the right one.
-function bladeName(state, shot) {
-  if (Number(shot.templateId) !== TAM_KIEM_SKILL) return "blade_m";
-  if (!shot.bbZoroBlade) {
-    const volley = Object.values(state?.projectiles ?? {}).filter(p => Number(p.templateId) === TAM_KIEM_SKILL
-      && p.objectId === shot.objectId && Math.abs(p.startedAt - shot.startedAt) < 60)
-      .sort((a, b) => a.bulletId - b.bulletId);
-    volley.forEach((p, i) => { p.bbZoroBlade = volley.length === 3 ? ["blade_l", "blade_m", "blade_r"][i] : "blade_m"; });
-  }
-  return shot.bbZoroBlade ?? "blade_m";
-}
-
-// The sheet's horizontal axis follows the flight direction, its vertical axis always points up the screen,
-// so the slash stands on the ground whatever the direction.
-export function zoroBladeMatrix(angle, reference, size) {
-  const ref = (reference * Math.PI) / 180;
-  const ux = Math.cos(angle), uy = Math.sin(angle);
-  const along = (ux < 0 ? -1 : 1) * Math.max(0.14, Math.abs(ux));
-  return {
-    a: (along / Math.cos(ref)) * size,
-    b: ((uy - Math.sin(ref)) / Math.cos(ref)) * size,
-    c: 0,
-    d: size,
-    preserveMatrix: true,
-  };
-}
-
-export function drawZoroBlade(view, state, shot, pos) {
-  if (!BLADE_SPEED[Number(shot?.templateId)]) return false;
-  const name = bladeName(state, shot);
+export function drawZoroBlade(view, state, shot, pos, now) {
+  if (Number(shot?.templateId) !== TAM_KIEM_SKILL) return false;
+  const dx = shot.destX - shot.startX, dy = shot.destY - shot.startY;
+  const length = Math.hypot(dx, dy);
+  const radius = Math.min(length, Math.hypot(pos.x - shot.startX, pos.y - shot.startY));
+  if (!(radius > 0)) return true;
   const look = zoroLook(state?.actors?.[String(shot.objectId)]);
-  const key = name + "_" + look;
-  const {asset, frames} = (bladeCache[key] ??= sheet(name, look)).derived;
-  const length = flightLength(shot);
-  const done = length > 0 ? Math.hypot(pos.x - shot.startX, pos.y - shot.startY) / length : 0;
-  const frame = frames[Math.min(frames.length - 1, Math.floor(done * frames.length))];
-  const angle = Math.atan2(shot.destY - shot.startY, shot.destX - shot.startX);
-  view.drawFrame(asset, frame, pos.x, pos.y, 0, 1, zoroBladeMatrix(angle, BLADE_ANGLES[name], zoroProjectileScale(shot)));
+  const {asset, frames} = (bladeCache[look] ??= sheet("dai_tram", look)).derived;
+  const done = radius / length;
+  // Loop the Space animation on its native clock, independently of projectile speed.
+  const elapsed = Math.max(0, now - shot.startedAt) || 0;
+  const frame = frames[Math.floor(elapsed * ART.dai_tram.fps / 1000) % frames.length];
+  // The source faces up. Grow both axes equally to preserve the Space curvature.
+  const scale = radius / 300;
+  const alpha = Math.min(1, (1 - done) * 18);
+  view.drawFrame(asset, frame, pos.x, pos.y, Math.atan2(dy, dx) + Math.PI / 2, alpha, {a: scale, d: scale, preserveMatrix: true});
   return true;
 }
 
-export function zoroFireScale(packet) {
-  if (Number(packet?.templateId) === E2_SKILL) {
-    const dist = Math.hypot((packet.destX ?? 0) - (packet.startX ?? 0), (packet.destY ?? 0) - (packet.startY ?? 0));
-    const sy = dist > 0 ? dist / TAM_KIEM_RANGE : E2_SCALE;
-    return {scaleX: E2_SCALE, scaleY: sy};
-  }
-  return {};
-}
-
 // Other tanks (Dương Tiễn) use bbSkinFx too: only answer for our own exhibits, or their skins lose their colour.
-const OWN_EXHIBITS = new Set([579321, 579322, 579211, 579212]);
+const OWN_EXHIBITS = new Set([579321, 579322]);
 
 export function zoroSkillFx(exhibit, packet, caster) {
   if (!OWN_EXHIBITS.has(Number(exhibit?.nBulletId))) return null;
@@ -232,19 +159,6 @@ export function zoroSkillFx(exhibit, packet, caster) {
     return exhibit.bbSkinFx[look] ?? exhibit.bbSkinFx.base;
   }
   return null;
-}
-
-export function zoroSkillScale(packet, caster) {
-  const id = Number(packet?.skillId);
-  if (id === E2_SKILL) {
-    if (Number(packet?.targetId) > 0) {
-      return E2_SCALE * (1 + E2_KIEM_Y_STEP * zoroKiemY(caster));
-    }
-    const dist = Math.hypot((packet.x ?? 0) - (packet.startX ?? 0), (packet.y ?? 0) - (packet.startY ?? 0));
-    const ratio = dist > 0 ? Math.max(1, Math.min(1.5, dist / E2_BASE_RANGE)) : 1;
-    return E2_SCALE * ratio;
-  }
-  return 1;
 }
 
 const READY_FADE_MS = 350;
@@ -264,7 +178,6 @@ export function drawZoroReady(view, actor, buff, pos, now, opacity = 1) {
 export function zoroSkillIcon(hud, actor, skillId) {
   const id = Number(skillId);
   const look = zoroLook(actor);
-  if (id === E2_SKILL) return hud?.zoroIcons?.[look]?.e2 ?? null;
   if (id === TAM_KIEM_SKILL) return hud?.zoroIcons?.[look]?.tamkiem ?? null;
   if (id === SPACE_MAX_SKILL) return hud?.zoroIcons?.[look]?.spacemax ?? null;
   if (SPACE_SKILLS.has(id) && Number(actor?.tankId) === TANK) return hud?.zoroIcons?.[look]?.space ?? null;
@@ -275,10 +188,6 @@ export function zoroSkillRange(state, actor, skill, now = null) {
   if (!skill || !actor) return skill;
   const id = Number(skill.nId);
   const k = zoroKiemY(actor, now);
-  if (id === E2_SKILL) {
-    const range = Math.round(E2_BASE_RANGE * (1 + E2_KIEM_Y_STEP * k));
-    return {...skill, iRange: range, iSelectRange: range};
-  }
   if (SPACE_SKILLS.has(id)) {
     const range = Math.round(SPACE_BASE_RANGE + SPACE_RANGE_PER_SIZE * (k / KIEM_Y_MAX));
     return {...skill, iRange: range, iSelectRange: range};
@@ -307,9 +216,8 @@ export function installZoroBattle(catalog) {
   catalog.assets ??= {};
 
   const waveFx = makeSkinFx("wave");
-  const bladeFx = makeSkinFx("blade_m");
-  const scarFx = makeSkinFx("scar");
-  const launchFx = makeSkinFx("launch");
+  const bladeFx = makeSkinFx("dai_tram");
+  const launchFx = {};
   const impactFx = makeSkinFx("impact");
   const baseIcons = iconsFor("base");
   const ghostIcons = iconsFor("ghost");
@@ -320,6 +228,7 @@ export function installZoroBattle(catalog) {
   for (const [exId, look] of [[57031, "base"], [57131, "ghost"], [57231, "hawk"]]) {
     const exhibit = catalog.exhibits[exId];
     if (!exhibit) continue;
+    launchFx[look] = exhibit.resources?.szFireEffectSwf;
     const wave = waveFx[look];
     catalog.exhibits[exId] = {
       ...exhibit,
@@ -333,104 +242,48 @@ export function installZoroBattle(catalog) {
     };
   }
 
-  // Space base skills: 7 s recharge, 0.4 s gap between slashes.
+  // Stored slashes can fire back-to-back while the next charge refills.
   for (const skillId of SPACE_SKILLS) {
     if (catalog.skills[skillId]) {
       catalog.skills[skillId] = {
         ...catalog.skills[skillId],
-        iCoolTime: 7000,
-        iStackCoolTime: 400,
+        iCoolTime: SPACE_RECHARGE_MS,
+        iStackCoolTime: 0,
       };
     }
   }
 
-  // Tam Kiem exhibits (579321 blade + ground scar, 579322 launch + impact).
+  // Dai Tram Thien exhibits (579321 Space swing + expanding arc, 579322 impact only).
   catalog.exhibits[579321] = {
     nBulletId: 579321,
     iIsSkill: 1,
     iIsKeepFireEffect: 1,
-    iIsNeedDirection: 1,
-    nBulletImageFrame: ART.blade_m.count,
+    iIsNeedDirection: null,
+    szFireEffectSwf: catalog.exhibits[57031]?.szFireEffectSwf,
+    bbSkinFx: launchFx,
+    nBulletImageFrame: ART.dai_tram.count,
     nBulletLoopType: 1,
     nBulletRefreshFrame: 1,
     szBulletImage: bladeFx.base.logical.split("/").at(-1),
-    szFireEffectSwf: scarFx.base.logical,
     bbSkinBullet: bladeFx,
-    bbSkinFx: scarFx,
-    lifecycle: {layer: "below-actors", keepFireEffect: true, keepExplodeEffect: false, needDirection: true, rotateBlow: false},
-    resources: {szBulletImage: bladeFx.base, szFireEffectSwf: scarFx.base},
+    lifecycle: {layer: "above-actors", keepFireEffect: true, keepExplodeEffect: false, needDirection: false, rotateBlow: false},
+    resources: {szBulletImage: bladeFx.base, szFireEffectSwf: launchFx.base},
   };
   catalog.exhibits[579322] = {
     nBulletId: 579322,
     iIsSkill: 1,
     iIsKeepFireEffect: 1,
     iIsNeedDirection: 1,
-    szFireEffectSwf: launchFx.base.logical,
-    bbSkinFx: launchFx,
     bbSkinHitFx: impactFx,
     bbHitSound: hitSound,
     lifecycle: {layer: "above-actors", keepFireEffect: true, keepExplodeEffect: false, needDirection: true, rotateBlow: false},
-    resources: {szFireEffectSwf: launchFx.base},
+    resources: {},
   };
 
-  // E2 exhibits (579211 and 579212): the same, smaller.
-  catalog.exhibits[579211] = {
-    nBulletId: 579211,
-    iIsSkill: 1,
-    iIsKeepFireEffect: 1,
-    iIsNeedDirection: 1,
-    nBulletImageFrame: ART.blade_m.count,
-    nBulletLoopType: 1,
-    nBulletRefreshFrame: 1,
-    szBulletImage: bladeFx.base.logical.split("/").at(-1),
-    szFireEffectSwf: scarFx.base.logical,
-    bbSkinBullet: bladeFx,
-    bbSkinFx: scarFx,
-    lifecycle: {layer: "below-actors", keepFireEffect: true, keepExplodeEffect: false, needDirection: true, rotateBlow: false},
-    resources: {szBulletImage: bladeFx.base, szFireEffectSwf: scarFx.base},
-  };
-  catalog.exhibits[579212] = {
-    nBulletId: 579212,
-    iIsSkill: 1,
-    iIsKeepFireEffect: 1,
-    iIsNeedDirection: 1,
-    szFireEffectSwf: launchFx.base.logical,
-    bbSkinFx: launchFx,
-    bbSkinHitFx: impactFx,
-    bbHitSound: hitSound,
-    lifecycle: {layer: "above-actors", keepFireEffect: true, keepExplodeEffect: false, needDirection: true, rotateBlow: false},
-    resources: {szFireEffectSwf: launchFx.base},
-  };
-
-  // New skill rows: E2 (351211) & Tam Kiem (351321).
-  catalog.skills[E2_SKILL] = {
-    ...catalog.skills[351301],
-    nId: E2_SKILL,
-    szName: "Quỷ Trảm Lần 2",
-    fCondition: 2,
-    iCoolTime: 0,
-    iStackCoolTime: 0,
-    iStackCount: -1,
-    iMpCost: null,
-    iReadyTime: null,
-    iSType: 1,
-    iSRangeType: 1,
-    iRange: E2_BASE_RANGE,
-    iSelectRange: E2_BASE_RANGE,
-    iFlyRange: E2_BASE_RANGE,
-    iLifeTime: 750,
-    iChargeEffectId: null,
-    iBulletEffectId: 579211,
-    iSkillEffectId: 579212,
-    iSkillEffectId2: null,
-    szIconPath1: "icon_e2_base.png",
-    exhibitIds: [579211, 579212],
-    resources: {...(catalog.skills[351301].resources || {}), szIconPath1: baseIcons.e2},
-  };
   catalog.skills[TAM_KIEM_SKILL] = {
     ...catalog.skills[351301],
     nId: TAM_KIEM_SKILL,
-    szName: "Tam Kiếm",
+    szName: "Đại Trảm Thiên",
     fCondition: 2,
     iCoolTime: 0,
     iStackCoolTime: 0,
@@ -439,12 +292,12 @@ export function installZoroBattle(catalog) {
     iReadyTime: null,
     iSType: 1,
     iSRangeType: 2,
-    iSRangeParam: 40,
+    iSRangeParam: 60,
     sectorAtHullCenter: true,
     iRange: TAM_KIEM_RANGE,
     iSelectRange: TAM_KIEM_RANGE,
     iFlyRange: TAM_KIEM_RANGE,
-    iLifeTime: 1300,
+    iLifeTime: 1200,
     iChargeEffectId: null,
     iBulletEffectId: 579321,
     iSkillEffectId: 579322,
@@ -462,15 +315,12 @@ export function installZoroBattle(catalog) {
   if (catalog.modePresentation?.skillText) {
     const slash = catalog.modePresentation.skillText[351301];
     if (slash) catalog.modePresentation.skillText[SPACE_MAX_SKILL] ??= {...slash, skillId: SPACE_MAX_SKILL};
-    catalog.modePresentation.skillText[E2_SKILL] ??= {
-      skillId: E2_SKILL, level: 1, name: "Quỷ Trảm Lần 2", mpCost: 0, cooldownMs: 0,
-    };
     catalog.modePresentation.skillText[TAM_KIEM_SKILL] ??= {
-      skillId: TAM_KIEM_SKILL, level: 1, name: "Tam Kiếm", mpCost: 0, cooldownMs: 0,
+      skillId: TAM_KIEM_SKILL, level: 1, name: "Đại Trảm Thiên", mpCost: 0, cooldownMs: 0,
     };
   }
 
-  // New buff rows: Kiem Y (351431), Sat Kiem (351432), Tam Kiem ready (351433), Knockup (351312).
+  // New buff rows: Kiem Y (351431), Sat Kiem (351432), Dai Tram Thien ready (351433), Knockup (351312).
   if (catalog.buffs) {
     catalog.buffs[KIEM_Y_BUFF] = {
       nBuffId: KIEM_Y_BUFF, iAspect: 1, iBuffLayer: null, iUseNum: -1, nEffectType: 201, nTypeParam: 11,
@@ -490,7 +340,7 @@ export function installZoroBattle(catalog) {
       iStackCount: 5, iPersistTime: 15000, hudVisible: true, hudHideExistTime: false, hudStackCountVisible: true,
       canonicalNativeBuffIds: [SAT_KIEM_BUFF],
       szBuffName: "Sát Kiếm",
-      szBuffDesc: "Mỗi tầng +2% hút máu, +2% sát thương chuẩn trực tiếp, +10% chí mạng đòn thường và +5% tốc chạy. Đủ 5 tầng mở Tam Kiếm.",
+      szBuffDesc: SAT_KIEM_DESC,
       szBuffIcon: "icon_satkiem_base.png",
       szBuffSwf: null,
       bbSkinIcons: {10641: ghostIcons.satkiem, 10642: hawkIcons.satkiem},
@@ -501,19 +351,26 @@ export function installZoroBattle(catalog) {
       nBuffShowType: null, isShow: 1,
       iStackCount: 1, iPersistTime: 15000, hudVisible: true, hudHideExistTime: false, hudStackCountVisible: false,
       canonicalNativeBuffIds: [TAM_KIEM_BUFF],
-      szBuffName: "Tam Kiếm",
-      szBuffDesc: "Đã đủ 5 tầng Sát Kiếm. Space hóa thành Tam Kiếm, chém 3 kiếm khí hất tung 0,8 giây.",
+      szBuffName: "Đại Trảm Thiên",
+      szBuffDesc: DAI_TRAM_READY_DESC,
       szBuffIcon: "icon_tamkiem_base.png",
       szBuffSwf: null,
       bbSkinIcons: {10641: ghostIcons.tamkiem, 10642: hawkIcons.tamkiem},
       resources: {szBuffIcon: baseIcons.tamkiem},
     };
+    for (const id of [351303, 467303, 468303]) {
+      if (!catalog.buffs[id]) continue;
+      Object.assign(catalog.buffs[id], {
+        iPersistTime: 1000, fEffectValA: -0.75, fTimeEffectValA: null, iCoolTime: 0,
+        szBuffName: "Kiếm khí", szBuffDesc: "Giảm 75% tốc chạy trong 1 giây.",
+      });
+    }
     const baseKnockup = catalog.buffs[339315] || {};
     catalog.buffs[KNOCKUP_BUFF] = {
       ...baseKnockup,
       nBuffId: KNOCKUP_BUFF,
       iAspect: -1,
-      iPersistTime: 800,
+      iPersistTime: 1000,
       iStackCount: 1,
       nEffectType: 30,
       nLogicType: 18,
@@ -522,8 +379,8 @@ export function installZoroBattle(catalog) {
       hudHideExistTime: false,
       hudStackCountVisible: false,
       canonicalNativeBuffIds: [KNOCKUP_BUFF],
-      szBuffName: "Tam Kiếm Hất Tung",
-      szBuffDesc: "Bị hất tung 0,8 giây.",
+      szBuffName: "Đại Trảm Thiên Hất Tung",
+      szBuffDesc: "Bị hất tung 1 giây, sau đó bị làm chậm 75% trong 1 giây.",
     };
   }
 
@@ -550,7 +407,6 @@ export function installZoroBattle(catalog) {
   const setRuntime = (kind, id, assets) => {
     (runtime[kind] ??= {})[id] = {logicalResources: assets.map(a => a.logical), missing: []};
   };
-  setRuntime("skill", E2_SKILL, LOOKS.map(l => iconsFor(l).e2));
   setRuntime("skill", SPACE_MAX_SKILL, LOOKS.map(l => iconsFor(l).spacemax));
   setRuntime("skill", TAM_KIEM_SKILL, LOOKS.map(l => iconsFor(l).tamkiem));
   setRuntime("buff", KIEM_Y_BUFF, LOOKS.map(l => iconsFor(l).kiemy));
@@ -566,12 +422,6 @@ export function installZoroBattle(catalog) {
 export function installZoroUI(ui) {
   const baseIcons = iconsFor("base");
   if (ui?.hud?.skills) {
-    ui.hud.skills[E2_SKILL] = {
-      nId: E2_SKILL,
-      szIconPath1: "icon_e2_base.png",
-      logical: baseIcons.e2.logical,
-      asset: baseIcons.e2,
-    };
     ui.hud.skills[TAM_KIEM_SKILL] = {
       nId: TAM_KIEM_SKILL,
       szIconPath1: "icon_tamkiem_base.png",
@@ -591,26 +441,18 @@ export function installZoroUI(ui) {
     ui?.resources?.set?.(ic.kiemy.logical, ic.kiemy);
     ui?.resources?.set?.(ic.satkiem.logical, ic.satkiem);
     ui?.resources?.set?.(ic.tamkiem.logical, ic.tamkiem);
-    ui?.resources?.set?.(ic.e2.logical, ic.e2);
     ui?.resources?.set?.(ic.space.logical, ic.space);
     ui?.resources?.set?.(ic.spacemax.logical, ic.spacemax);
   }
   if (ui?.garage?.skills) {
-    ui.garage.skills[E2_SKILL + ":1"] ??= {
-      skillId: E2_SKILL, level: 1, name: "Quỷ Trảm Lần 2",
-      icon: baseIcons.e2.logical, cooldownMs: 0, mpCost: 0,
-    };
     ui.garage.skills[TAM_KIEM_SKILL + ":1"] ??= {
-      skillId: TAM_KIEM_SKILL, level: 1, name: "Tam Kiếm",
+      skillId: TAM_KIEM_SKILL, level: 1, name: "Đại Trảm Thiên",
       icon: baseIcons.tamkiem.logical, cooldownMs: 0, mpCost: 0,
     };
   }
   if (ui?.modes?.skillText) {
-    ui.modes.skillText[E2_SKILL] ??= {
-      skillId: E2_SKILL, level: 1, name: "Quỷ Trảm Lần 2", mpCost: 0, cooldownMs: 0,
-    };
     ui.modes.skillText[TAM_KIEM_SKILL] ??= {
-      skillId: TAM_KIEM_SKILL, level: 1, name: "Tam Kiếm", mpCost: 0, cooldownMs: 0,
+      skillId: TAM_KIEM_SKILL, level: 1, name: "Đại Trảm Thiên", mpCost: 0, cooldownMs: 0,
     };
   }
   return ui;

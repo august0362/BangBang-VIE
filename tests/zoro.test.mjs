@@ -8,8 +8,6 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   ART,
-  E2_SCALE,
-  E2_SKILL,
   KIEM_Y_BUFF,
   KNOCKUP_BUFF,
   SAT_KIEM_BUFF,
@@ -19,18 +17,14 @@ import {
   drawZoroBlade,
   drawZoroReady,
   zoroBladeLayer,
-  zoroBladeMatrix,
   zoroBulletFx,
   zoroFireFx,
-  zoroFireScale,
   zoroLook,
   zoroProjectileScale,
   zoroReadyFrame,
-  zoroScar,
   zoroSkillFx,
   zoroSkillIcon,
   zoroSkillRange,
-  zoroSkillScale,
 } from "../client/dist/bundles/zoro.js";
 
 const root = new URL("../", import.meta.url);
@@ -68,13 +62,15 @@ const battle = new Battle();
 const hud = await battle.loadRoboCatalog(), scene = await battle.loadCatalog();
 const garage = lobby.garage;
 
-const LOOKS = {593: "base", 595: "base", 10641: "ghost", 10642: "hawk"};
+const LOOKS = {593: "base", 594: "base", 595: "base", 10641: "ghost", 10642: "hawk"};
 
-test("all 42 PNG assets match ART table dimensions, byte lengths and sha256", () => {
-  assert.equal(Object.keys(ART).length, 14);
+const packed = ART;
+
+test("all active Zoro PNGs match dimensions, byte lengths and sha256", () => {
+  assert.equal(Object.keys(ART).length, 9);
   assert.equal(ART.wave.scale, 1 / 1.6);
   for (const look of ["base", "ghost", "hawk"]) {
-    for (const [prefix, spec] of Object.entries(ART)) {
+    for (const [prefix, spec] of Object.entries(packed)) {
       const logical = `zoro/${prefix}_${look}.png`;
       const asset = scene.assets[logical];
       assert.ok(asset, logical);
@@ -87,14 +83,14 @@ test("all 42 PNG assets match ART table dimensions, byte lengths and sha256", ()
   }
 });
 
-test("each skin manifest preloads only its own 14 PNGs and the shared hit sound", () => {
+test("each skin manifest preloads only its own 9 active PNGs and the shared hit sound", () => {
   const tank = scene.dependencyManifests.tanks[10000077];
   for (const [ext, look] of Object.entries(LOOKS)) {
     const manifest = tank.baseByExternal[ext] ?? tank.skins[ext];
     const own = manifest.logicalResources.filter(r => /^zoro\/.*png$/.test(r)).sort();
     assert.deepEqual(manifest.logicalResources.filter(r => /^zoro\/.*(wav|mp3)$/.test(r)).sort(),
       ["zoro/tamkiem_hit.mp3"]);
-    const expected = Object.keys(ART).map(p => `zoro/${p}_${look}.png`).sort();
+    const expected = Object.keys(packed).map(p => `zoro/${p}_${look}.png`).sort();
     assert.deepEqual(own, expected, `skin ${ext}`);
   }
 });
@@ -107,8 +103,6 @@ test("wave scale matches server size even near or past map edges", () => {
     assert.ok(Math.abs(zoroProjectileScale({templateId: id, startX: 0, startY: 0, destX: 660, destY: 0}) - 1.6) < 1e-9);
     assert.equal(zoroProjectileScale({templateId: id, startX: 0, startY: 0, destX: 780, destY: 0}), 2);
     assert.equal(zoroProjectileScale({templateId: id, startX: 100, startY: 0, destX: -680, destY: 0}), 2);
-    assert.equal(scene.skills[id].iCoolTime, 7000);
-    assert.equal(scene.skills[id].iStackCoolTime, 400);
     assert.equal(zoroBulletFx(scene.exhibits[57031], {externalId: look === "base" ? 593 : look === "ghost" ? 10641 : 10642}).logical,
       `zoro/wave_${look}.png`);
   }
@@ -117,63 +111,97 @@ test("wave scale matches server size even near or past map edges", () => {
   assert.ok(Math.abs(waveSeq.frames[0].drawWidth - 348 / 1.6) < 1e-9);
 });
 
-test("E2 (0.65x) and Tam Kiem use blade, scar, launch and impact per skin including Kakashi copy", () => {
+test("E is a single dash with no recast skill, slot, FX or text on any skin", () => {
+  assert.equal(ART.icon_e2, undefined);
+  assert.equal(scene.skills[351211], undefined);
+  assert.equal(hud.skills[351211], undefined);
+  assert.equal(garage.skills["351211:1"], undefined);
+  assert.equal(scene.dependencyManifests.runtime.skill[351211], undefined);
+  assert.equal(zoroBladeLayer({templateId: 351211}), null);
+  for (const id of [579211, 579212]) assert.equal(scene.exhibits[id], undefined);
+  for (const id of [351201, 467201, 468201]) {
+    const skill = scene.skills[id];
+    assert.equal(skill.iCoolTime, 10000);
+    assert.match(skill.szDesc, /Lướt.*456.*207%/);
+    assert.doesNotMatch(skill.szDesc, /LẦN 2|kiếm khí/i);
+    assert.equal(zoroSkillRange({}, {buffs: {1: {templateId: KIEM_Y_BUFF, stackCount: 20}}}, skill), skill);
+  }
+  for (const id of [351101, 467101, 468101]) assert.doesNotMatch(scene.skills[id].szDesc, /E lần 2/i);
+});
+
+test("Dai Tram Thien uses one expanding arc, flash and impact per skin including Kakashi copy", () => {
   const ghostKakashi = {tankId: 10000055, bbCopySkins: {10000077: 10641}};
   assert.equal(zoroLook(ghostKakashi), "ghost");
-  assert.equal(zoroBulletFx(scene.exhibits[579321], ghostKakashi).logical, "zoro/blade_m_ghost.png");
-  assert.equal(zoroFireFx(scene.exhibits[579321], ghostKakashi, {templateId: TAM_KIEM_SKILL, startX: 0, startY: 0, destX: 650, destY: 0}).logical, "zoro/scar_ghost.png");
-  assert.equal(zoroSkillFx(scene.exhibits[579322], {targetId: 0}, ghostKakashi).logical, "zoro/launch_ghost.png");
+  assert.equal(scene.exhibits[579321].lifecycle.needDirection, false);
+  for (const [externalId, ex] of [[593,57031], [10641,57131], [10642,57231]]) {
+    const swing = scene.exhibits[ex].resources.szFireEffectSwf;
+    assert.ok(swing?.logical);
+    assert.equal(zoroFireFx(scene.exhibits[579321], {externalId}), swing);
+  }
+  assert.equal(zoroBulletFx(scene.exhibits[579321], ghostKakashi).logical, "zoro/dai_tram_ghost.png");
+  assert.equal(zoroFireFx(scene.exhibits[579321], ghostKakashi), scene.exhibits[57131].resources.szFireEffectSwf);
+  assert.equal(zoroSkillFx(scene.exhibits[579322], {targetId: 0}, ghostKakashi), null);
   assert.equal(zoroSkillFx(scene.exhibits[579322], {targetId: 2}, ghostKakashi).logical, "zoro/impact_ghost.png");
-  assert.equal(zoroFireScale({templateId: E2_SKILL, startX: 0, startY: 0, destX: 450, destY: 0}).scaleX, E2_SCALE);
-  assert.equal(zoroSkillScale({skillId: E2_SKILL, startX: 0, startY: 0, x: 450, y: 0, targetId: 0}, {}), E2_SCALE);
-  assert.equal(zoroSkillRange({}, {buffs: {1: {templateId: KIEM_Y_BUFF, stackCount: 20}}}, scene.skills[E2_SKILL]).iRange, 675);
   assert.equal(zoroSkillRange({}, {buffs: {1: {templateId: KIEM_Y_BUFF, stackCount: 20}}}, scene.skills[351301]).iRange, 780);
-  assert.equal(castMode(scene.skills[E2_SKILL], E2_SKILL), "point");
   assert.equal(castMode(scene.skills[TAM_KIEM_SKILL], TAM_KIEM_SKILL), "point");
 });
 
-test("the ground scar ends at the blade's foot during the whole flight, then fades", () => {
-  // 650 at 500/s for Tam Kiem; 450 to 675 at 600/s for E2.
-  for (const flightMs of [1300, 750, 1125]) {
-    const {frames, timing} = zoroScar("hawk", flightMs).derived;
-    const index = f => f.sy / ART.scar.h * ART.scar.cols + f.sx / ART.scar.w;
-    const at = ms => index(frames[Math.floor(ms / (timing.nominalTickMs * timing.ticksPerFrame) + 1e-6)]);
-    assert.ok(Math.abs(at(flightMs / 2) - 12) <= 1.5, `half way ${at(flightMs / 2)}`);
-    assert.ok(Math.abs(at(flightMs) - 24) <= 1, `end ${at(flightMs)}`);
-    assert.equal(index(frames.at(-1)), ART.scar.count - 1);
-    assert.ok(Math.abs(frames.length / 60 * 1000 - flightMs - 667) < 60);
+test("Dai Tram Thien uses Space speed and its six-frame animation clock", () => {
+  const skill = scene.skills[TAM_KIEM_SKILL];
+  assert.equal(skill.iFlyRange, 960);
+  assert.equal(skill.iFlyRange * 1000 / skill.iLifeTime, 800);
+  assert.equal(ART.dai_tram.count, ART.wave.count);
+  assert.equal(ART.dai_tram.fps, ART.wave.fps);
+  const shot = {templateId: TAM_KIEM_SKILL, startedAt: 800, objectId: 7,
+    startX: 0, startY: 0, destX: 960, destY: 0};
+  const state = {actors: {7: {tankId: 10000055, bbCopySkins: {10000077: 10642}}}};
+  assert.deepEqual(ART.dai_tram.anchor, [200, 128]);
+  const frames = [];
+  const view = {drawFrame(asset, frame, x, y, angle, alpha, m) {
+    assert.equal(asset.logical, "zoro/dai_tram_hawk.png");
+    assert.equal(m.a, 1.6);
+    assert.equal(m.d, 1.6);
+    frames.push(frame.sourceFrame);
+  }};
+  for (let i = 0; i < 9; ++i) {
+    drawZoroBlade(view, state, shot, {x: 480, y: 0}, 800 + Math.ceil(i * 1000 / 24));
   }
+  assert.deepEqual(frames, [1, 2, 3, 4, 5, 6, 1, 2, 3]);
 });
 
-test("Tam Kiem blades: left, middle, right sheets, upright in every direction, foot on the bullet", () => {
+test("Dai Tram Thien grows continuously inside the 60 degree reticle in every direction", () => {
+  assert.equal(scene.skills[TAM_KIEM_SKILL].szName, "Đại Trảm Thiên");
+  assert.match(scene.skills[TAM_KIEM_SKILL].szDesc, /60°/);
+  assert.equal(scene.skills[TAM_KIEM_SKILL].iSRangeType, 2);
+  assert.equal(scene.skills[TAM_KIEM_SKILL].iSRangeParam, 60);
+  assert.equal(scene.skills[TAM_KIEM_SKILL].sectorAtHullCenter, true);
   assert.equal(zoroBladeLayer({templateId: TAM_KIEM_SKILL}), "above-actors");
   assert.equal(zoroBladeLayer({templateId: 351301}), null);
   const drawn = [];
-  const view = {drawFrame: (...args) => { drawn.push(args); return true; }};
-  const shot = (bulletId, deg) => ({bulletId, objectId: 7, templateId: TAM_KIEM_SKILL, startedAt: 100, startX: 0, startY: 0,
-    destX: 650 * Math.cos(deg * Math.PI / 180), destY: 650 * Math.sin(deg * Math.PI / 180)});
-  const shots = [shot(3, -20), shot(4, 0), shot(5, 20)];
-  const state = {actors: {7: {externalId: 10642}}, projectiles: Object.fromEntries(shots.map(s => [s.bulletId, s]))};
-  for (const s of shots) assert.equal(drawZoroBlade(view, state, s, {x: s.destX / 2, y: s.destY / 2}), true);
-  assert.deepEqual(drawn.map(a => a[0].logical), ["l", "m", "r"].map(k => `zoro/blade_${k}_hawk.png`));
-  assert.equal(drawn[1][2], 325);
-  assert.equal(drawn[1][1].sx / ART.blade_m.w + drawn[1][1].sy / ART.blade_m.h * ART.blade_m.cols, 14);
-  // One of them gone: the others keep their own sheet.
-  delete state.projectiles[3];
-  drawZoroBlade(view, state, shots[1], {x: 0, y: 0});
-  assert.equal(drawn.at(-1)[0].logical, "zoro/blade_m_hawk.png");
-  assert.equal(drawZoroBlade(view, state, {templateId: 351301}, {x: 0, y: 0}), false);
-  for (let deg = 0; deg < 360; deg += 15) {
-    const angle = deg * Math.PI / 180, m = zoroBladeMatrix(angle, -29.25827408, 1);
-    assert.deepEqual([m.c, m.d], [0, 1]);  // up in the sheet is up on the screen
-    const ref = -29.25827408 * Math.PI / 180;
-    // A step along the sheet's flight direction lands on the real one (thickened when it is nearly vertical).
-    const x = m.a * Math.cos(ref), y = m.b * Math.cos(ref) + Math.sin(ref);
-    assert.ok(Math.abs(y - Math.sin(angle)) < 1e-9 && Math.abs(Math.abs(x) - Math.max(0.14, Math.abs(Math.cos(angle)))) < 1e-9);
+  const view = {drawFrame: (...args) => drawn.push(args)};
+  for (const [skin, look] of Object.entries(LOOKS)) {
+    const state = {actors: {7: {externalId: Number(skin)}}};
+    for (let deg = 0; deg < 360; deg += 15) {
+      const a = deg * Math.PI / 180, x = Math.cos(a), y = Math.sin(a);
+      const shot = {objectId: 7, templateId: TAM_KIEM_SKILL, startedAt: 1300, startX: 37, startY: 56,
+        destX: 37 + 960 * x, destY: 56 + 960 * y};
+      for (const r of [45, 185, 329, 560, 640, 920, 955]) {
+        const pos = {x: 37 + r*x, y: 56 + r*y};
+        assert.equal(drawZoroBlade(view, state, shot, pos, 1300 + r * 1.25), true);
+        const [asset, frame, px, py, angle, alpha, m] = drawn.pop();
+        assert.equal(asset.logical, "zoro/dai_tram_" + look + ".png");
+        assert.equal(frame.sourceFrame, 1 + Math.floor(24 * r / 800) % 6);
+        assert.deepEqual([px, py], [pos.x, pos.y]);
+        assert.ok(Math.abs(Math.sin(angle) - x) + Math.abs(-Math.cos(angle) - y) < 1e-8);
+        assert.ok(alpha > 0 && alpha <= 1);
+        assert.ok(m.a === m.d && Math.abs(300 * m.a - r) < 1e-7);
+      }
+    }
   }
+  assert.equal(drawZoroBlade(view, {}, {templateId: 351301}, {x: 0, y: 0}), false);
 });
 
-test("Tam Kiem buff 351433 fades in a looping haki aura under the body that never turns", () => {
+test("Dai Tram Thien buff 351433 fades in a looping haki aura under the body that never turns", () => {
   const loopMs = (ART.ready.count * 1000) / ART.ready.fps;
   assert.deepEqual(zoroReadyFrame(0), {index: 0, alpha: 0});
   assert.deepEqual(zoroReadyFrame(loopMs - 1), {index: ART.ready.count - 1, alpha: 1});
@@ -191,10 +219,27 @@ test("Tam Kiem buff 351433 fades in a looping haki aura under the body that neve
   assert.equal(drawZoroReady(fakeView, {externalId: 593, dead: true}, {receivedAt: 100}, {x: 0, y: 0}, 1100), false);
   assert.equal(scene.buffs[TAM_KIEM_BUFF].iBuffLayer, 1);
   assert.equal(scene.buffs[TAM_KIEM_BUFF].nFollowType, 1);
-  assert.equal(scene.buffs[KNOCKUP_BUFF].iPersistTime, 800);
+  assert.equal(scene.buffs[KNOCKUP_BUFF].iPersistTime, 1000);
 });
 
-test("Kiem Y and Sat Kiem buffs show skin icons with stack counts, and E/Space swap icons", () => {
+test("Sword waves slow for one second, after knockup for Dai Tram Thien", () => {
+  for (const id of [351303, 467303, 468303]) {
+    const slow = scene.buffs[id];
+    assert.equal(slow.iPersistTime, 1000);
+    assert.equal(slow.fEffectValA, -.75);
+    assert.ok(!slow.fTimeEffectValA);
+    assert.match(slow.szBuffDesc, /75%.*1 giây/);
+  }
+  for (const id of [351301, 467301, 468301, 351322]) {
+    assert.match(scene.skills[id].szDesc, /chậm.*75%.*1 giây/i);
+  }
+  for (const desc of [scene.skills[TAM_KIEM_SKILL].szDesc, garage.skills["351321:1"].description,
+                      scene.buffs[TAM_KIEM_BUFF].szBuffDesc, scene.buffs[KNOCKUP_BUFF].szBuffDesc]) {
+    assert.match(desc, /hất tung.*1 giây.*chậm.*75%.*1 giây/i);
+  }
+});
+
+test("Kiem Y and Sat Kiem buffs show skin icons with stack counts, and only Space swaps icons", () => {
   for (const [ext, look] of [[593, "base"], [10641, "ghost"], [10642, "hawk"]]) {
     const actor = {
       objectId: 1, tankId: 10000077, externalId: ext, lifeEpoch: 0,
@@ -217,16 +262,33 @@ test("Kiem Y and Sat Kiem buffs show skin icons with stack counts, and E/Space s
       actors: {1: actor},
       skills: {
         1: {
-          1: {slot: 1, skillId: E2_SKILL, count: -1, endTime: "0", nextChargeTime: "3000"},
+          1: {slot: 1, skillId: 351201, count: -1, endTime: "10000", nextChargeTime: "0"},
           2: {slot: 2, skillId: TAM_KIEM_SKILL, count: -1, endTime: "0", nextChargeTime: "0"},
         },
       },
     };
     const buttons = hudButtons(state, scene, hud, 0, null, null);
-    assert.ok(buttons[1].icon.url.includes(`zoro/icon_e2_${look}.`));
+    assert.ok(buttons[1].icon && !buttons[1].icon.url.includes("icon_e2"));
     assert.ok(buttons[2].icon.url.includes(`zoro/icon_tamkiem_${look}.`));
-    assert.equal(zoroSkillIcon(hud, actor, E2_SKILL).logical, `zoro/icon_e2_${look}.png`);
+    assert.equal(zoroSkillIcon(hud, actor, 351201), null);
     assert.equal(zoroSkillIcon(hud, actor, TAM_KIEM_SKILL).logical, `zoro/icon_tamkiem_${look}.png`);
+  }
+});
+
+test("Stored Zoro slashes stay ready during a 6.5 s recharge, including the max slash", () => {
+  for (const skillId of [351301, 467301, 468301, SPACE_MAX_SKILL]) {
+    assert.equal(scene.skills[skillId].iCoolTime, 6500);
+    assert.equal(scene.skills[skillId].iStackCoolTime, 0);
+    assert.match(scene.skills[skillId].szDesc, /6,5 giây/);
+    if (skillId !== SPACE_MAX_SKILL) assert.equal(garage.skills[skillId + ":1"].cooldownMs, 6500);
+    const actor = {objectId: 1, tankId: 10000077, externalId: 593, lifeEpoch: 0, buffs: {}};
+    for (const count of [2, 1, 0]) {
+      const state = {clock: {serverTimeMs: "1000", receivedAt: 0}, selfObjectId: 1, actors: {1: actor},
+        skills: {1: {2: {slot: 2, skillId, count, endTime: "0", nextChargeTime: "7500"}}}};
+      const button = hudButtons(state, scene, hud, 0, null, null)[2];
+      assert.equal(button.skill.ready, count > 0);
+      assert.equal(button.skill.remainingMs, count ? 0 : 6500);
+    }
   }
 });
 
@@ -247,8 +309,41 @@ test("Space button swaps to the maximum icon, range and text when the server sen
   assert.equal(zoroSkillIcon(hud, {tankId: 10000055, bbCopySkins: {10000077: 593}}, 351301), null);
 });
 
+test("E explains the minimum and per-enemy Kiem Y gain in battle and the garage", () => {
+  for (const id of [351201, 467201, 468201]) {
+    for (const desc of [scene.skills[id].szDesc, garage.skills[id + ":1"].description]) {
+      assert.match(desc, /mỗi địch.*1.*Kiếm Ý/i);
+      assert.match(desc, /hụt.*1.*tầng/i);
+    }
+  }
+});
+
+test("Space and R show their own damage falloff on every skin", () => {
+  for (const id of [351401, 467401, 468401]) {
+    const desc = scene.skills[id].szDesc;
+    assert.match(desc, /180%.*75%/);
+    assert.doesNotMatch(desc, /150%/);
+    assert.match(garage.skills[id + ":1"].description, /180%.*75%/);
+  }
+  for (const id of [351301, 467301, 468301, 351322]) {
+    assert.match(scene.skills[id].szDesc, /120%.*50%/);
+  }
+});
+
+test("Dai Tram Thien and Sat Kiem show max Space and max HP damage in the garage and battle", () => {
+  for (const desc of [scene.skills[TAM_KIEM_SKILL].szDesc, garage.skills["351321:1"].description]) {
+    assert.match(desc, /800%.*120%.*50%/);
+    assert.doesNotMatch(desc, /1,2 lần|nhát Space kế tiếp/);
+  }
+  assert.match(scene.buffs[TAM_KIEM_BUFF].szBuffDesc, /800%/);
+  assert.match(scene.buffs[SAT_KIEM_BUFF].szBuffDesc, /3%.*máu tối đa.*15%/s);
+  for (const id of [351101, 467101, 468101]) {
+    assert.match(scene.skills[id].szDesc, /3%.*máu tối đa.*15%/s);
+  }
+});
+
 test("Vietnamese descriptions exist for all skills and buffs without leftover Chinese or markup", () => {
-  for (const id of [351101, 467101, 468101, 351201, 467201, 468201, 351211, 351301, 467301, 468301, 351321, 351401, 467401, 468401]) {
+  for (const id of [351101, 467101, 468101, 351201, 467201, 468201, 351301, 467301, 468301, 351321, 351401, 467401, 468401]) {
     const desc = scene.skills[id]?.szDesc;
     assert.ok(desc && desc.includes("◆"), `missing description for ${id}`);
     assert.doesNotMatch(desc, /[\u4e00-\u9fff]/, `Chinese left in ${id}`);
@@ -258,7 +353,6 @@ test("Vietnamese descriptions exist for all skills and buffs without leftover Ch
     assert.ok(desc, `missing buff desc ${id}`);
     assert.doesNotMatch(desc, /#COLOR_|_END#|#ENTER#/, `markup leaked in buff ${id}`);
   }
-  assert.ok(garage.skills["351211:1"]);
   assert.ok(garage.skills["351321:1"]);
 });
 
@@ -267,7 +361,7 @@ test("all three client bundles import the exact same zoro.js version", () => {
     .flatMap(name => [...read("client/dist/bundles/" + name).toString().matchAll(/zoro\.js\?v=(\w+)/g)].map(m => m[1]));
   assert.equal(versions.length, 3);
   assert.equal(new Set(versions).size, 1);
-  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-60/);
-  assert.match(read("client/dist/index.html").toString(), /battle_view-a83da8382125\.js\?v=hud-30/);
-  assert.match(read("client/dist/index.html").toString(), /visual_fixes-xa463159c3ad\.js\?v=cast-21/);
+  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-108/);
+  assert.match(read("client/dist/index.html").toString(), /battle_view-a83da8382125\.js\?v=hud-45/);
+  assert.match(read("client/dist/index.html").toString(), /visual_fixes-xa463159c3ad\.js\?v=cast-31/);
 });

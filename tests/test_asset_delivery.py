@@ -153,6 +153,12 @@ class DeliveryTests(unittest.TestCase):
             self.assertTrue(path.is_file(), entry["url"])
         self.assertIsNone(dep.resolve_source("/unknown/x.png"))
 
+    def test_public_media_only_needs_one_immutable_object_per_hash(self):
+        objects = [dict(entry, object_only=True) for entry in self.fx["objects"]]
+        result = dep.plan(objects, {}, aliases=True)
+        self.assertEqual(len(result["pending"]), len(objects))
+        self.assertEqual(result["pending_aliases"], [])
+
     def test_verify_local_detects_corruption(self):
         entry = self.fx["objects"][0]
         self.assertEqual(dep.verify_local(entry), [])

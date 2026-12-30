@@ -331,23 +331,28 @@ class DonorEffectTest(BorrowedBase):
             raws.append(max(h[0] for h in self.hits)/self.power())
         self.assertEqual(raws, [D('2.25'), D('2.25'), D('4.5')])
 
-    def test_zoro_pellets_share_one_hit(self):
-        # Zoro rework removed the 3-pellet scatter (351204); E is now dash (E1) + 3 s slash (E2).
+    def test_zoro_copy_has_two_independent_dashes_without_recast(self):
         with patch.object(self, 'lent', 2):
             self.lend(77, 300)
         self.assertTrue(self.press(PLAYER[0]+456))
         self.tick(100)
         self.assertFalse(self.player.has_buff(351204, self.now()))
         self.assertFalse(self.player.has_buff(351431, self.now()))
-        self.assertEqual(self.slot(), 351211)
+        self.assertEqual(self.slot(), 351201)
         self.assertEqual(self.hits, [(self.power('iAttack')*D('2.07'), 'physical', False)])
-        self.hits.clear()
-        self.stand(200)  # relative to PLAYER, target is within E2 range (450)
-        self.assertTrue(self.press(int(self.target.position_at(self.now())[0])))
-        self.tick(1000)
-        self.assertEqual(self.hits, [(self.power('iAttack')*D('2.0'), 'physical', False)])
-        self.assertFalse(self.player.has_buff(351431, self.now()))
         self.assertIsNotNone(self.player.borrowed, 'Kakashi keeps the second use of copied E')
+        self.hits.clear()
+        session = self.player.borrow_sessions[self.player.borrowed]
+        self.assertEqual(session['uses'], 1)
+        self.assertFalse(self.press(PLAYER[0]+456), 'there is no immediate follow-up slash')
+        self.tick(session['ready_at'] - self.now() + 20)
+        self.stand(200)
+        self.assertTrue(self.press(PLAYER[0]+456))
+        self.tick(100)
+        self.assertEqual(self.player.position_at(self.now()), (PLAYER[0]+456, PLAYER[1]))
+        self.assertEqual(self.hits, [(self.power('iAttack')*D('2.07'), 'physical', False)])
+        self.assertFalse(self.player.has_buff(351431, self.now()))
+        self.assertEqual(self.slot(), COPY)
 
     def test_passives_stay_with_ox_sniper_and_fire_god(self):
         self.lend(103)

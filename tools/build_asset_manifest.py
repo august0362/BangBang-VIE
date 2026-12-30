@@ -270,6 +270,38 @@ class AssetIndexBuilder:
         ids.extend(self._closure(record.get("typedIds") or {}, runtime))
         return _uniq(ids)
 
+    def _public_media(self, battle: dict) -> tuple[dict, dict]:
+        """Ship public UI and on-demand media without adding them to any battle ACK."""
+        by_hash = {value["sha256"]: key for key, value in battle.items()}
+        paths, extra = {}, {}
+        roots = [(self.assets_dir / "rez", "/rez/"),
+                 (self.assets_dir / "entertainment", "/entertainment-assets/")]
+        roots.extend((p, f"/html5/{p.name}/") for p in sorted(self.html5_dir.glob("assets*"))
+                     if p.is_dir() and not p.is_symlink())
+        candidates = [(p, "/html5/" + p.name) for p in sorted(self.html5_dir.glob("m*.json"))
+                      if p.name.endswith("_catalog.json") or p.name == "m72_buff_texts.json"]
+        for root, prefix in roots:
+            for path in sorted(root.rglob("*")):
+                if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".mp3", ".ogg", ".wav", ".map", ".json"}:
+                    candidates.append((path, prefix + path.relative_to(root).as_posix()))
+        allowed_dirs = {}
+        assets_root = self.assets_dir.resolve()
+        for path, url in candidates:
+            if path.parent not in allowed_dirs:
+                allowed_dirs[path.parent] = path.parent.resolve().is_relative_to(assets_root)
+            if (not path.is_file() or path.is_symlink() or not path.stat().st_size
+                    or not allowed_dirs[path.parent]):
+                continue
+            sha = self.hashes.sha256(path)
+            key = by_hash.get(sha)
+            if key is not None and key in battle and battle[key]["url"] == url:
+                continue
+            paths[url] = sha
+            if key is None:
+                by_hash[sha] = sha
+                extra[sha] = {"sha256": sha, "url": url, "bytes": path.stat().st_size, "type": self._mime(url)}
+        return paths, extra
+
     # -- build -----------------------------------------------------------
     def build(self) -> dict:
         catalogs = self.load_catalogs()
@@ -474,13 +506,15 @@ class AssetIndexBuilder:
                 source_hashes[name] = _sha256_file(path)
         for key in list(map_meta):
             map_meta[key]["count"] = len(maps.get(key) or ())
-        core = {"schema": SCHEMA, "protocol": PROTOCOL, "assets": assets,
+        media, extra = self._public_media(assets)
+        core = {"public_media": media, "schema": SCHEMA, "protocol": PROTOCOL, "assets": assets,
                 "tanks": tanks, "maps": maps, "modes": modes,
                 "map_meta": map_meta, "sources": source_hashes}
         version = hashlib.sha256(_canonical(core).encode("utf-8")).hexdigest()
         index = dict(core, version=version, generated_ms=_now_ms())
         manifest = {
             "schema": MANIFEST_SCHEMA,
+            "public_media": media,
             "version": version,
             "protocol": PROTOCOL,
             "assets": {
@@ -493,7 +527,10 @@ class AssetIndexBuilder:
         documented_missing = _dedupe_documented(self.documented_missing)
 
         classification = self._classify(assets, tanks, maps, modes)
-        inventory = self._object_inventory(assets)
+        inventory = self._object_inventory({**assets, **extra})
+        for item in inventory["objects"]:
+            if item["asset_id"] in extra:
+                item["object_only"] = True
         size_report = self._size_report(inventory)
         closure_report = self._closure_report(maps, map_meta, assets, documented_missing)
 

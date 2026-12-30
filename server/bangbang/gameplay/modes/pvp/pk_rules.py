@@ -45,24 +45,48 @@ def initialize(arena,now):
     arena.bot_brains={}
 
 
+# The native 21-int score row reserves 6 for tank damage, 7 for structures
+# and 13 for damage taken. Keep those awards separate from the new totals.
+HP_RESTORED = 14
+OTHER_DAMAGE = 15
+
+
+def add_combat_total(pk, ident, index, amount):
+    # Preserve sub-HP ticks across checkpoints. Only the wire value is rounded.
+    totals = pk.setdefault('combat_totals', {}).setdefault(ident, {})
+    row = pk['stats'][ident]
+    totals[index] = totals.get(index, row[index]) + amount
+    row[index] = round(totals[index])
+
+
 def record_hp(arena,target,before,now):
-    """Credit actual HP loss, including a lethal hit, before death is scored."""
+    """Credit resolved HP changes before death is scored, excluding respawns."""
+    pk = arena.pk
+    if not pk or pk['finished']:
+        return
+    if target.hp >= before:
+        if target.hp > before > 0 and target.id in pk['stats']:
+            add_combat_total(pk, target.id, HP_RESTORED, target.hp - before)
+        return
     if arena.geometry.id == 40002:
         from bangbang.gameplay.modes.world_boss.mode import record_hp as boss_hp
         return boss_hp(arena,target,before)
     if arena.geometry.id in PVE_MAPS:
         from bangbang.gameplay.modes.pve.pve_rules import record_hp as pve_hp
         return pve_hp(arena,target,before)
-    pk=arena.pk
-    if not pk or pk['finished'] or target.id not in pk['stats']:return
-    loss=max(0,before-target.hp)
-    if not loss:return
+    loss = before - target.hp
     credit=getattr(target,'damage_credit',None)
     source=arena.actors.get(credit[0]) if credit else None
-    pk['stats'][target.id][13]+=round(loss)
+    if target.id in pk['stats']:
+        add_combat_total(pk, target.id, 13, loss)
     if not source or source.camp==target.camp or source.generation!=credit[1]:return
-    if source.id not in pk['stats']:return
-    pk['stats'][source.id][6]+=round(loss)
+    if target.id not in pk['stats'] or source.id not in pk['stats']:
+        # Include summons and enemy units without changing assist/MVP rules.
+        owner = source if source.id in pk['stats'] else arena.actors.get(source.info.get('owner'))
+        if owner and owner.camp == source.camp and owner.id in pk['stats']:
+            add_combat_total(pk, owner.id, OTHER_DAMAGE, loss)
+        return
+    add_combat_total(pk, source.id, 6, loss)
     records=pk.setdefault('contributors',{}).setdefault(target.id,{})
     records[source.id]=dict(generation=source.generation,victim_generation=target.generation,hit_at=now)
 
@@ -129,6 +153,9 @@ def death(arena,victim,now):
                     and hit['victim_generation']==victim.generation and now-hit['hit_at']<=5000):
                 assistants.append(ident)
                 pk['stats'][ident][3]+=1
+                on_assist=getattr(actor,'on_assist',None)
+                if on_assist and not arena.disable_passives:
+                    packets.extend(on_assist(victim,now))
         if killer and killer.id in pk['stats']:
             streak=streaks[killer.id]=streaks.get(killer.id,0)+1
             chains=pk.setdefault('multi',{})

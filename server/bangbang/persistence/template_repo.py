@@ -157,6 +157,9 @@ def preload():
 # (dispel, airborne checks, effect scans) reads every active buff's row, so a
 # missing row would raise inside a live battle tick and drop the player.
 EXTRA_BUFF_ROWS = {
+    314306: {'nBuffId': '314306', 'nEffectType': '0', 'iPersistTime': '5000', 'iStackCount': '1', 'iAspect': '1'},
+    # Phoenix E: each dash refreshes lifesteal and crowd control resistance for 3 seconds.
+    334233: {'nBuffId': '334233', 'nEffectType': '0', 'iPersistTime': '3000', 'iStackCount': '6', 'iAspect': '1'},
     # Ichigo Space 2. The kit applies one speed modifier across overlapping skills.
     339348: {'nBuffId': '339348', 'nEffectType': '0', 'iPersistTime': '2000', 'iStackCount': '1', 'iAspect': '-1'},
     # Ichigo post-Gai weakness. Damage and fire interval are scaled by IchigoActions.
@@ -175,20 +178,26 @@ EXTRA_BUFF_ROWS = {
     # Duong Tien's Ba Vuong after an ultimate hit (client row in duong_tien.js). Its control
     # resistance is applied by TankActions._buff and TankActions.overlord_resists.
     361621: {'nBuffId': '361621', 'nEffectType': '0', 'iPersistTime': '3000', 'iStackCount': '1', 'iAspect': '1'},
+    # Strike R reveal mark: exposes target and prevents/breaks stealth for 4 seconds.
+    346402: {'nBuffId': '346402', 'nEffectType': '32', 'iPersistTime': '4000', 'iStackCount': '1', 'iAspect': '-1', 'isShow': '1'},
     # Zoro rework buffs (client rows in zoro.js).
     351431: {'nBuffId': '351431', 'nEffectType': '201', 'nTypeParam': '11', 'iValType': '2', 'fEffectValA': '0.005', 'iStackAdd': '0.005', 'iPersistTime': '12000', 'iStackCount': '20', 'iAspect': '1'},
     351432: {'nBuffId': '351432', 'nEffectType': '201', 'nTypeParam': '11', 'iValType': '2', 'fEffectValA': '0.05', 'iStackAdd': '0.05', 'iPersistTime': '15000', 'iStackCount': '5', 'iAspect': '1'},
     351433: {'nBuffId': '351433', 'nEffectType': '0', 'iPersistTime': '15000', 'iStackCount': '1', 'iAspect': '1'},
-    351312: {'nBuffId': '351312', 'nEffectType': '30', 'nLogicType': '18', 'nBuffShowType': '1', 'iPersistTime': '800', 'iStackCount': '1', 'iAspect': '-1', 'isShow': '1'},
+    351312: {'nBuffId': '351312', 'nEffectType': '30', 'nLogicType': '18', 'nBuffShowType': '1', 'iPersistTime': '1000', 'iStackCount': '1', 'iAspect': '-1', 'isShow': '1'},
 }
 
 
+PHOENIX_RECAST_MS = (2000, 500, 200, 50, 20)
+
+# Normal and copied Space share one recharge duration, regardless of the icon shown.
+ZORO_SPACE_RECHARGE_MS = 6500
+
 EXTRA_SKILL_ROWS = {
-    # Zoro E2 (pressed within 3 s after E1 dash) and Tam Kiem (Space at 5 Sat Kiem).
-    351211: {'nId': '351211', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351211', 'iCoolTime': '0', 'iFlyRange': '450', 'iLifeTime': '750', 'iRange': '450', 'iSRangeType': '1', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '450', 'iStackCount': '-1', 'iWidth': '100', 'isAssist': '1'},
-    351321: {'nId': '351321', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351321', 'iCoolTime': '7000', 'iFlyRange': '650', 'iLifeTime': '1300', 'iRange': '650', 'iSRangeType': '2', 'iSRangeParam': '40', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '650', 'iStackCount': '-1', 'iWidth': '120', 'isAssist': '1'},
+    # Zoro Dai Tram Thien (Space at 5 Sat Kiem).
+    351321: {'nId': '351321', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351321', 'iCoolTime': str(ZORO_SPACE_RECHARGE_MS), 'iFlyRange': '960', 'iLifeTime': '1200', 'iRange': '960', 'iSRangeType': '2', 'iSRangeParam': '60', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '960', 'iStackCount': '-1', 'iWidth': '120', 'isAssist': '1'},
     # Space button while the next slash is a maximum one. The slash itself stays 351301.
-    351322: {'nId': '351322', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351301', 'iCoolTime': '10000', 'iFlyRange': '480', 'iLifeTime': '600', 'iRange': '480', 'iSRangeType': '1', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '480', 'iStackCoolTime': '1500', 'iStackCount': '3', 'iWidth': '120', 'isAssist': '1'},
+    351322: {'nId': '351322', 'nLevel': '1', 'nType': '1', 'nProperty': '2', 'fCondition': '8', 'fEffect': '351301', 'iCoolTime': str(ZORO_SPACE_RECHARGE_MS), 'iFlyRange': '480', 'iLifeTime': '600', 'iRange': '480', 'iSRangeType': '1', 'iSType': '1', 'iSelectLimit': '3', 'iSelectRange': '480', 'iStackCoolTime': '0', 'iStackCount': '3', 'iWidth': '120', 'isAssist': '1'},
 }
 
 
@@ -214,7 +223,68 @@ def _matching_row(filename: str, database: str, keys: tuple) -> dict:
     # A private dict supports a C-level copy instead of reconstructing every
     # field from a tuple on every buff/stat lookup. It is never returned by
     # table_row or exposed to mutable game state. Same cache keys/lifetime.
-    return dict(matches[-1])
+    row = dict(matches[-1])
+    if filename == 'TankUpTemplate_table.xml' and row.get('nTankId') == '10000040':
+        # Preserve Wolf's level curve, before strengthening and battle bonuses.
+        row['iHp'] = str(round(int(row['iHp']) * 4950 / 5985))
+    if filename == 'SkillTemplate_table.xml' and row.get('nId') in ('351301', '467301', '468301'):
+        row.update(iCoolTime=str(ZORO_SPACE_RECHARGE_MS), iStackCoolTime='0')
+    if filename == 'BuffTemplate_table.xml' and row.get('nBuffId') in ('334232', '627232', '628232'):
+        row['iPersistTime'] = str(PHOENIX_RECAST_MS[0])
+    if filename == 'BuffTemplate_table.xml' and row.get('nBuffId') in ('334303', '627303', '628303'):
+        row['fEffectValA'] = '1.7'  # Phoenix's egg adds 170% to both armor stats.
+    if filename == 'BuffTemplate_table.xml' and row.get('nBuffId') == '351303':
+        # Zoro's slash now applies a constant slow instead of fading every 400 ms.
+        row.update(fEffectValA='-0.75', iPersistTime='1000', iCoolTime='0')
+        row.pop('fTimeEffectValA', None)
+    if filename == 'EffectTemplate_table.xml' and row.get('nId') == '331301':
+        row['fEffectVal'] = '0.25'  # Quan Vu executes strictly below 25% max HP.
+    # Gundam rework: pure physical AD with extended range, shorter recoil, longer marks.
+    if filename == 'TankBaseTemplate_table.xml' and row.get('nTankId') == '10000019':
+        row['nType'] = '1'
+    elif filename == 'TankUpTemplate_table.xml' and row.get('nTankId') == '10000019':
+        row['iAttack'], row['iEgAtk'] = row['iEgAtk'], row['iAttack']
+        row['iCentesis'], row['iEgCtsis'] = row['iEgCtsis'], row['iCentesis']
+        row['nFireRange'] = '620'
+    elif filename == 'SkillTemplate_table.xml':
+        sid = row.get('nId')
+        if sid in ('302600', '440100', '602600'):
+            row.update(iRange='620', iFlyRange='620')
+        elif sid in ('302701', '440201', '602701', '302602', '440102', '602602'):
+            row.update(iRange='680', iFlyRange='680')
+        elif sid in ('302801', '440301', '602801'):
+            row.update(iRange='700', iFlyRange='700', iSelectRange='700')
+        elif sid in ('302901', '440401', '602901'):
+            row.update(iCoolTime='10000', iRange='620', iFlyRange='620', iSelectRange='620')
+        elif sid in ('302911', '440411', '602911'):
+            row.update(iRange='620', iFlyRange='620')
+        elif sid in ('346201', '617201'):
+            row.update(iSRangeParam='96')
+        elif sid in ('346301', '617301'):
+            row.update(iRange='2400', iFlyRange='2400', iSelectRange='2400', iWidth='128')
+        elif sid in ('346401', '617401'):
+            row.update(iRange='720', iFlyRange='720', iSelectRange='720', iLifeTime='650')
+    elif filename == 'EffectTemplate_table.xml':
+        eid = row.get('nId')
+        if eid in ('302600', '302611', '302701', '302801', '302911'):
+            row.update(iHarmType='1', iAddType='1')
+        if eid == '302801':
+            row['iRange1'] = '700'
+        elif eid == '302902':
+            row['nEffectValB'] = '240'
+    elif filename == 'BuffTemplate_table.xml' and row.get('nBuffId') in ('302601', '302602'):
+        row['iPersistTime'] = '2500'
+    elif filename == 'CrystalTankRmdTemplate_table.xml' and row.get('nTankId') == '10000019':
+        rmd = {
+            '1': '5610101|5610205|5610309',
+            '2': '5620101|5620310|5620206',
+            '3': '5630101|5630311|5630208',
+            '4': '5640101|5640311|5640208',
+            '5': '5650101|5650311|5650208',
+        }.get(row.get('nCrystalLevel'))
+        if rmd:
+            row['szRmdCrystal'] = rmd
+    return row
 
 
 def table_row(filename: str, **keys: int) -> dict[str, str]:

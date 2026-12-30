@@ -1,137 +1,406 @@
+.battle-insights, .bi-results, .bi-pve-stats {
+  --bi-gold: #ffe6a5;
+  --bi-muted: #d0e5f9;
+  --bi-surface: #243d64;
+  --bi-crown: radial-gradient(ellipse at 50% 110%, #42a2bd99, transparent 58%),
+    linear-gradient(105deg, #323e74, #225780 46%, #225780 54%, #323e74);
+  --bi-rim: linear-gradient(115deg, #ffe5a0, #ba8860 15%, #fff3c4 40%, #d6ae6e 68%, #fff0ba);
+  --bi-damage: #ff7968;
+  --bi-heal: #48e6ac;
+  --bi-guard: #5acaff;
+}
 .battle-insights {
   position: absolute;
   z-index: 35;
   inset: 0;
-  color: #e9f3f9;
-  font: 500 14px/1.45 system-ui, sans-serif;
   pointer-events: none;
+  color: #effaff;
+  font: 600 14px/1.35 "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
 }
-
-.battle-insights [hidden], .battle-insights[hidden] { display: none !important; }
-
+.battle-insights [hidden], .battle-insights[hidden], .bi-results[hidden] { display: none !important; }
 .battle-insight-actions {
   position: absolute;
-  top: 64px;
-  right: 12px;
+  top: 36px;
+  right: 10px;
   display: flex;
-  gap: 6px;
+  gap: 5px;
   pointer-events: auto;
 }
-
-.battle-insight-button, .battle-recap-skill {
+.battle-insights button, .bi-results-toggle {
   appearance: none;
+  cursor: pointer;
   font: inherit;
   color: inherit;
-  cursor: pointer;
 }
-
-.battle-insight-button {
-  background: #112534;
+.battle-insights .battle-insight-button, .bi-results-toggle {
+  min-height: 0;
   padding: 5px 11px;
-  border: 1px solid #527287;
-  border-radius: 4px;
+  border: 1px solid #a4ddff;
+  border-radius: 8px 3px;
+  background: linear-gradient(155deg,#387eaa,#274270 70%,#385488);
+  box-shadow: inset 0 1px 0 #b1f3ff52, 0 2px 4px #01070988;
+  text-shadow: 0 1px 2px #000;
 }
-
-.battle-insight-button:hover, .battle-insight-button[aria-expanded="true"] { background: #264e61; }
-.battle-insight-button.has-new-recap { color: #ffde97; border-color: #c99e58; }
-.battle-insights button:focus-visible { outline: 2px solid #9de6ff; outline-offset: 2px; }
+.battle-insight-button:hover, .battle-insight-button[aria-expanded=true], .bi-results-toggle:hover { filter: brightness(1.25); }
+.battle-insight-button.has-new-recap { color: #ffe8ab; border-color: #ffc25b; }
+.battle-insights button:focus-visible, .bi-results-toggle:focus-visible { outline: 2px solid #ffda79; outline-offset: 2px; }
 
 .battle-insight-backdrop {
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
   place-items: center;
-  padding: 18px;
-  background: rgb(5 15 24 / 64%);
+  padding: 12px;
+  background: radial-gradient(ellipse, #13274c42, #050d268c);
   pointer-events: auto;
 }
-
+.battle-insight-panel, .bi-results {
+  color: #f6fbff;
+  background:
+    radial-gradient(ellipse at top, #4476a4, transparent 68%) padding-box,
+    linear-gradient(130deg, #27496e, #192e53 50%, #353664) padding-box,
+    var(--bi-rim) border-box;
+  box-shadow: 0 0 0 2px #12203d, inset 0 0 0 3px #152a50, inset 0 0 0 4px #aadaff55,
+    0 0 26px #78bdff38, 0 16px 44px #030924a6;
+  border: 2px solid transparent;
+  border-radius: 16px 5px;
+  text-shadow: 0 1px 2px #0f194b99;
+  overflow: hidden;
+}
 .battle-insight-panel {
   display: flex;
   flex-direction: column;
-  width: min(100%, 680px);
+  width: min(100%, 934px);
   max-height: 100%;
   min-height: 0;
-  overflow: hidden;
-  border: 1px solid #42677d;
-  border-radius: 8px;
-  background: #101f2b;
-  box-shadow: 0 16px 48px rgb(0 0 0 / 55%);
 }
-
 .battle-insight-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 10px 12px;
+  margin: 4px 4px 0;
+  border-radius: 10px 0 0;
+  border-bottom: 1px solid #ffdf918c;
+  background: var(--bi-crown);
+  box-shadow: inset 0 1px #b1e8ff4d;
+}
+.battle-insights .battle-insight-title {
+  grid-column: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 17px;
-  border-bottom: 1px solid #2b4354;
-  background: #142c3d;
+  gap: clamp(7px, 1.35cqw, 18px);
+  font: bold clamp(19px, 2.4cqw, 26px)/1.25 Cambria, Georgia, serif;
+  letter-spacing: .025em;
+  margin: 0;
+  color: #fff4ce;
+  text-shadow: 0 2px 3px #112149, 0 0 14px #ffe09a50;
 }
-
-.battle-insight-title { margin: 0; font-size: clamp(16px, 2vw, 22px); }
-.battle-insight-content { padding: 12px 17px 16px; overflow: auto; }
-.battle-kda-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.battle-kda-table :is(th, td) { padding: 6px 9px; border-bottom: 1px solid #2b4354; text-align: center; }
-.battle-kda-table :is(th, td):first-child { text-align: left; }
-.battle-kda-table thead { color: #a8c8d8; }
-.battle-kda-team { color: #a8c8d8; background: #172f40; }
-.battle-kda-team[data-camp="1"] { color: #a5ddff; }
-.battle-kda-team[data-camp="2"] { color: #ffb3a5; }
-.battle-kda-self { background: #1d3d50; }
-
-.battle-recap-total {
-  margin: 0 0 10px;
-  color: #ffd18e;
-  font-size: 20px;
-  font-weight: 700;
+/* A tapered gold fillet and a four-point crystal on each side of the title. */
+.battle-insight-title::before, .battle-insight-title::after {
+  content: "";
+  width: clamp(42px, 15cqw, 164px);
+  height: 24px;
+  background: linear-gradient(90deg, #ffda7e38, var(--bi-gold) 78%, #fffbe6);
+  clip-path: polygon(0 50%, calc(100% - 36px) 46%, calc(100% - 30px) 31%,
+    calc(100% - 24px) 46%, calc(100% - 14px) 40%, calc(100% - 10px) 0,
+    calc(100% - 7px) 38%, 100% 50%, calc(100% - 7px) 62%, calc(100% - 10px) 100%,
+    calc(100% - 14px) 60%, calc(100% - 24px) 54%, calc(100% - 30px) 69%, calc(100% - 36px) 54%);
 }
-
-.battle-recap-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.battle-recap-group { min-width: 0; }
-.battle-recap-group h3 { margin: 4px 0; color: #adcbd9; font-size: 14px; }
-.battle-recap-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1px 8px;
-  padding: 7px 0;
-  border-bottom: 1px solid #294353;
-}
-
-.battle-recap-skill {
+.battle-insight-title::after { transform: scaleX(-1); }
+.battle-insights .bi-close {
+  justify-self: end;
+  width: 32px;
+  height: 30px;
   padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  font-weight: 700;
-  text-decoration: underline dotted #82c6e7;
-  text-underline-offset: 3px;
+  font: bold 24px/1 Arial, sans-serif;
+  border-color: #ffdf9ac7;
+  color: var(--bi-gold);
+  background: #18294e8a;
+  box-shadow: inset 0 0 8px #8dbdff38;
 }
+.battle-insight-content, .bi-results {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #89b5de #1c2c50;
+  scrollbar-width: thin;
+  padding: 14px;
+}
+.bi-board, .battle-recap-rows { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.bi-board:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
+.bi-blue { --team: #9af5ff; --band: #107fab; --wash: #49caff1c; }
+.bi-red { --team: #ffc1c3; --band: #bf4266; --wash: #ff7b9e1c; }
+.bi-board section, .battle-recap-group {
+  border: 1px solid color-mix(in srgb, var(--team) 58%, transparent);
+  border-radius: 10px 3px;
+  background: var(--bi-surface);
+  box-shadow: 0 3px 8px #08132d47;
+  overflow: hidden;
+}
+.bi-ribbon, .bi-team-total, .battle-recap-group h3 {
+  display: flex;
+  align-items: center;
+  color: white;
+  padding: 0 14px;
+  gap: 12px;
+  background: linear-gradient(120deg, #ffffff20, transparent 24%),
+    linear-gradient(110deg, var(--band), #263660 90%);
+  box-shadow: inset 0 1px #ffffff44, inset 0 -1px #ffffff40;
+  text-shadow: 0 1px 3px #08122fbb;
+}
+.bi-ribbon strong, .bi-team-total strong:first-child { display: flex; align-items: center; gap: 10px; }
+.bi-ribbon strong { margin-right: auto; font-size: 19px; font-weight: 700; }
+.bi-ribbon span { font-size: 14px; color: var(--team); }
+.bi-ribbon b { font: bold 30px/46px Cambria, Georgia, serif; }
+/* Winged team crest, repeated beside the corresponding totals. */
+.bi-ribbon strong::before, .bi-team-total strong:first-child::before {
+  content: "";
+  width: 36px;
+  height: 28px;
+  flex: none;
+  background: linear-gradient(90deg, var(--bi-gold) 30%, transparent 30% 70%, var(--bi-gold) 70%),
+    conic-gradient(from 45deg, #fff, var(--team) 25%, var(--band) 40%, var(--team) 60%, white);
+  clip-path: polygon(0 10%, 30% 25%, 37% 49%, 32% 29%, 50% 0, 68% 29%, 63% 49%, 70% 25%, 100% 10%,
+    88% 38%, 73% 45%, 88% 42%, 77% 61%, 64% 64%, 76% 65%, 50% 100%, 24% 65%, 36% 64%, 23% 61%, 12% 42%, 27% 45%, 12% 38%);
+}
+.battle-kda-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.battle-kda-table :is(th,td) {
+  background: none;
+  text-align: center;
+  padding: 7px 0;
+  color: inherit;
+  font-size: 17px;
+  border: none;
+  border-top: 1px solid #a9daff20;
+}
+.battle-kda-table th:first-child { width: 55%; text-align: left; padding-inline: 10px 4px; }
+.battle-kda-table thead th { font-size: 13px; color: var(--bi-muted); background: #172b4a99; }
+.battle-kda-table tbody tr:nth-child(odd), .bi-results-line:nth-child(even) { background-color: var(--wash); }
+.battle-kda-table td:nth-child(2) { font-weight: 800; color: var(--team); }
+.bi-identity, .bi-player { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bi-identity > div { min-width: 0; }
+.bi-name, .bi-tank, .battle-recap-source { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-name { font-size: 15px; font-weight: 700; }
+.bi-tank { color: var(--bi-muted); font-size: 12px; font-weight: 500; }
+.bi-player small { background: var(--bi-rim); color: #422908; padding: 1px 6px; border-radius: 5px 1px; font-size: 11px; font-weight: 700; text-shadow: none; }
+.bi-self { background-image: linear-gradient(90deg,#eda52a38,#ffcf6a0a); box-shadow: inset 3px 0 var(--bi-gold); }
+.bi-self .bi-name { color: #fff0b9; }
+.bi-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px 3px;
+  overflow: hidden;
+  font: bold 13px Arial, sans-serif;
+  background: radial-gradient(#487db1, #102547);
+  border: 1px solid var(--team);
+  box-shadow: 0 0 0 2px #10234799, 0 2px 5px #02091580;
+}
+.bi-picture img { width: 100%; height: 100%; object-fit: contain; position: absolute; }
+.bi-self .bi-picture { border-color: #ffda79; }
 
-.battle-recap-skill:hover { color: #a5ddff; }
-.battle-recap-value { white-space: nowrap; color: #ffce8e; }
-.battle-recap-source, .battle-recap-count, .battle-recap-empty { color: #a8c8d8; font-size: 12px; }
-.battle-recap-count { text-align: right; }
-
+.battle-recap-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; padding: 0 5px 12px; color: var(--bi-muted); }
+.battle-recap-total strong { color: #ffdfae; font-size: 21px; font-weight: 800; }
+.battle-recap-rows { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); align-items: start; }
+.battle-recap-group { --team: #ffcbab; --band: #b04557; }
+.battle-recap-group + .battle-recap-group { --team: #e0caff; --band: #7453bb; }
+.battle-recap-group h3 { margin: 0; padding: 7px 12px; font-size: 16px; gap: 9px; }
+.battle-recap-group h3::before, .bi-results-heading strong:not(:first-child)::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 12px;
+  height: 18px;
+  background: conic-gradient(from 45deg, white, var(--team), var(--band), white);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.battle-recap-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 3px 8px;
+  padding: 9px 12px 10px 62px;
+  min-height: 60px;
+  border-bottom: 1px solid #a9daff26;
+}
+.battle-recap-row:last-child { border: none; }
+.battle-recap-row:nth-child(even) { background: #8ac8ff12; }
+.battle-insights .battle-recap-skill {
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.battle-recap-skill .bi-picture { position: absolute; left: 11px; top: 10px; }
+.battle-recap-skill:hover { color: #9ce6ff; }
+.battle-recap-value { color: var(--team); font-size: 15px; white-space: nowrap; text-align: right; }
+.battle-recap-source, .battle-recap-time, .battle-recap-empty { color: var(--bi-muted); font-weight: 500; font-size: 13px; }
+.battle-recap-time { text-align: right; }
+.battle-recap-empty { padding-inline: 12px; }
+.bi-track { display: block; background: #102340; height: 8px; border-radius: 4px 1px; overflow: hidden; box-shadow: inset 0 1px 2px #040f29ad, 0 1px #addcff38; }
+.bi-track > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 80%, #fff7), linear-gradient(#fff5, transparent 55%, #1320502e), var(--meter, var(--bi-damage));
+  box-shadow: inset 0 1px #fff4;
+}
+.battle-recap-row .bi-track { grid-column: 1 / -1; margin-top: 2px; }
 .battle-insight-tooltip {
   position: absolute;
   z-index: 1;
-  width: min(340px, calc(100% - 16px));
+  width: min(360px, calc(100% - 16px));
   padding: 10px 12px;
-  border: 1px solid #638ea3;
-  border-radius: 6px;
-  background: #08131d;
-  box-shadow: 0 5px 18px rgb(0 0 0 / 48%);
+  border: 1px solid var(--bi-gold);
+  border-radius: 10px 3px;
+  background: #192d52;
+  box-shadow: 0 5px 18px #0008;
   overflow-wrap: anywhere;
 }
-
 .battle-insight-tooltip strong { color: #ffde97; }
 .battle-insight-tooltip p { margin: 5px 0 0; white-space: pre-line; font-size: 13px; }
-
-@media (max-width: 560px) {
-  .battle-insight-actions { top: 48px; right: 8px; }
-  .battle-insight-backdrop { padding: 8px; }
-  .battle-insight-header, .battle-insight-content { padding-inline: 10px; }
-  .battle-kda-table :is(th, td) { padding-inline: 5px; }
-  .battle-recap-rows { grid-template-columns: 1fr; gap: 8px; }
+@container (max-width: 800px) {
+  .bi-board, .battle-recap-rows { grid-template-columns: minmax(0,1fr); }
+  .battle-insight-backdrop { padding: 6px; }
+  .battle-insight-content { padding: 7px; }
+  .battle-kda-table :is(th,td) { padding-block: 4px; }
 }
+@media (max-height: 470px) {
+  @container (min-width: 690px) {
+    .battle-insight-backdrop { padding: 5px; }
+    .battle-insight-header { padding-block: 4px; }
+    .battle-insight-content { padding: 7px; }
+    .bi-board { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+    .bi-ribbon b { font-size: 24px; line-height: 34px; }
+    .battle-kda-table :is(th,td) { padding-block: 2px; }
+    .battle-kda-table thead th, .bi-tank { font-size: 11px; }
+    .bi-name { font-size: 13px; }
+    .bi-identity .bi-picture { width: 32px; height: 32px; }
+    .bi-identity .bi-portrait { transform: scale(.15); }
+  }
+}
+@container (max-width: 440px) {
+  .battle-insight-title::before, .battle-insight-title::after { display: none; }
+  .bi-ribbon { padding: 0 8px; gap: 6px; }
+  .bi-ribbon strong { font-size: 16px; gap: 5px; }
+  .battle-kda-table th:first-child { width: 51%; padding-left: 5px; }
+  .battle-kda-table thead th, .bi-tank { font-size: 11px; }
+  .bi-identity { gap: 4px; }
+  .bi-identity .bi-picture { width: 32px; height: 32px; }
+  .bi-name { font-size: 13px; }
+  .battle-recap-time, .battle-recap-source { font-size: 11px; }
+  .battle-recap-row { padding-right: 6px; padding-left: 55px; }
+  .battle-recap-skill .bi-picture { left: 6px; }
+}
+
+/* Settings keeps the OK button and the unsaved-changes notice in their native slots. */
+.m81-settings .battle-settings-surrender {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  left: -140px;
+  top: 0;
+  height: 40px;
+  align-items: center;
+}
+.m81-settings .battle-settings-surrender button:first-child {
+  background: linear-gradient(#e96c47,#a4231c);
+  border: 1px solid #731d15;
+  box-shadow: inset 0 1px #ffcea2, 0 2px 2px #09213566;
+  color: #fff;
+  text-shadow: 0 1px #640900;
+  font-weight: bold;
+}
+.m81-settings .m81-settings-footer:has([data-testid=m122-settings-surrender-confirm]) .m8-note { margin-left: 150px; max-width: 265px; }
+
+.m86-postmatch-stage .bi-results-toggle {
+  position: absolute;
+  z-index: 4;
+  left: 840px;
+  top: 565px;
+  width: 122px;
+  height: 42px;
+  padding: 0;
+  color: #fff4c5;
+  font: 800 17px "Segoe UI", sans-serif;
+  border-color: #ffd58b;
+  background: linear-gradient(135deg,#248baf,#2e5087 65%,#4c508e);
+}
+.bi-results {
+  position: absolute;
+  inset: 7px 10px auto;
+  z-index: 3;
+  height: 546px;
+  padding: 4px 10px 6px;
+  font: 600 15px/1.2 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.bi-results-line {
+  display: grid;
+  grid-template-columns: 1.15fr repeat(3,1fr);
+  align-items: center;
+  gap: 22px;
+  padding: 0 14px;
+  height: 40px;
+  border-bottom: 1px solid #92cce825;
+  text-align: right;
+}
+.bi-results-line > :first-child { text-align: left; }
+.bi-results-heading {
+  color: #fff2cc;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bi-crown);
+  border-bottom-color: #ffd89494;
+  font-size: 16px;
+  height: 44px;
+}
+.bi-results .bi-team-total { font-size: 17px; padding-left: 10px; }
+.bi-team-total strong:first-child::before { width: 30px; height: 24px; }
+.bi-results-heading strong:not(:first-child)::before {
+  --team: var(--meter);
+  --band: color-mix(in srgb, var(--meter) 75%, #0b193d);
+  margin: 0 7px 2px 0;
+}
+.bi-results-line > :nth-child(2), .bi-pve-stats span:first-child { --meter: var(--bi-damage); }
+.bi-results-line > :nth-child(3), .bi-pve-stats span:nth-child(2) { --meter: var(--bi-heal); }
+.bi-results-line > :nth-child(4), .bi-pve-stats span:nth-child(3) { --meter: var(--bi-guard); }
+.bi-metric { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.bi-metric b { min-width: 70px; }
+.bi-pve-stats {
+  position: absolute;
+  top: 537px;
+  left: 510px;
+  display: flex;
+  gap: 14px;
+  padding: 6px 12px;
+  border-radius: 10px 3px;
+  border: 1px solid var(--bi-gold);
+  color: var(--bi-muted);
+  background: var(--bi-crown);
+  font: bold 13px/1.4 "Segoe UI",sans-serif;
+  text-align: center;
+}
+.bi-pve-stats strong { display: block; color: color-mix(in srgb, var(--meter), white); font-size: 17px; }
+
+.bi-portrait, .bi-layer { position: absolute; }
+.bi-portrait { left: 0; top: 0; transform-origin: 0 0; transform: scale(.19); }
+@container (max-width: 440px) {
+  .bi-identity .bi-portrait { transform: scale(.15); }
+}
+
+/* Clear both the insight buttons and the enemy portrait column. */
+.m7-robo-hud .m7-kill-feed { top: 72px; right: 74px; }
+
+.battle-recap-rows.bi-no-control { grid-template-columns: minmax(0,1fr); }
+.battle-insight-panel:has(.bi-no-control) { width: min(100%, 700px); }
+.m86-postmatch-stage:has(.bi-results:not([hidden])) :is(.m86-result-team, .m86-result-team-heading) { visibility: hidden; }

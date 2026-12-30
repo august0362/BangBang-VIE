@@ -11,7 +11,23 @@ from bangbang.gameplay.tanks._melee_common import prepare_displacement
 
 GUNDAM = 10000019
 EXTRA_MISSILE_CHANCE = .25  # User chose description/V1 over raw Effect40%.
+PHYSICAL_LIFESTEAL = D('0.05')
+MARK_TRUE_ATK_MULT = D('0.35')
+CLOSE_PENALTY_RANGE = 220
+CLOSE_PENALTY_MULT = D('0.85')
+POKE_START_RANGE = 360
+POKE_MAX_RANGE = 620
+POKE_MAX_BONUS = D('0.20')
 SLOTS = {0:302600, 1:302701, 2:302801, 10:302901}
+
+
+def range_damage_multiplier(distance: float) -> D:
+    if distance < CLOSE_PENALTY_RANGE:
+        return CLOSE_PENALTY_MULT
+    if distance <= POKE_START_RANGE:
+        return D('1')
+    ratio = min(D('1'), D(str(distance - POKE_START_RANGE)) / D(POKE_MAX_RANGE - POKE_START_RANGE))
+    return D('1') + POKE_MAX_BONUS * ratio
 
 
 class GundamActions(TankActions):
@@ -24,6 +40,19 @@ class GundamActions(TankActions):
         self.cast_serial = 0
         self.combo_target = None
         self.combo_count = self.combo_until = 0
+
+    def bonus_lifesteal(self, target, now, *, basic=False, school='physical', reflected=False, periodic=False):
+        if school == 'physical' and basic and not reflected and not periodic:
+            return PHYSICAL_LIFESTEAL
+        return D(0)
+
+    def damage(self, raw, now, target=None, *, school='physical', basic=False, reflected=False, periodic=False, **kwargs):
+        victim = target or self.enemy
+        if not reflected and not periodic and school == 'physical' and victim is not None:
+            dist = math.dist(self.position_at(now), victim.position_at(now))
+            raw = D(raw) * range_damage_multiplier(dist)
+        return super().damage(raw, now, target=target, school=school, basic=basic,
+                              reflected=reflected, periodic=periodic, **kwargs)
 
     def _cooldown(self, slot):
         return 1572, props(SLOTS[slot],slot,end=self.cooldowns[slot])+struct.pack('<I',self.id)
@@ -76,12 +105,16 @@ class GundamActions(TankActions):
             self.combo_count = 0
             packets.extend(self._buff(302612,now,target.id))
             packets.extend(self.damage(flight['power']*D(self.effects[302611]['fAddVal']),
-                                       now,target=target,school='energy',basic=True)[0])
+                                       now,target=target,school='physical',basic=True)[0])
+            if target.alive:
+                packets.extend(self.damage(flight['power']*MARK_TRUE_ATK_MULT,
+                                           now,target=target,school='true',
+                                           basic=False,crystal_vamp=False)[0])
         else:
             packets.extend(self._buff(302600+self.combo_count,now,target.id))
         if target.alive and self.arena.rng.random() < EXTRA_MISSILE_CHANCE:
             packets.extend(self.shoot(302602,self.position_at(now),target.position_at(now),now,
-                            flight['power']*D(self.effects[302701]['fAddVal']),school='energy',
+                            flight['power']*D(self.effects[302701]['fAddVal']),school='physical',
                             basic=True,target=target,proc=True,power=flight['power']))
         return packets
 
@@ -91,7 +124,7 @@ class GundamActions(TankActions):
             target = self.arena.actors[target_id]
             if self.alive and self.generation==generation and target.alive and target.generation==target_generation:
                 return self.shoot(302701,self.position_at(now),target.position_at(now),now,
-                                  power*D(self.effects[302701]['fAddVal']),school='energy',
+                                  power*D(self.effects[302701]['fAddVal']),school='physical',
                                   basic=True,target=target,power=power)
             return []
         if kind=='laser':
@@ -118,7 +151,7 @@ class GundamActions(TankActions):
                 outside_y = max(0,abs(side)-half_width)
                 if math.hypot(outside_x,outside_y) <= TANK_CONTACT_RADIUS:
                     packets.extend(self.damage(power*D(self.effects[302801]['fAddVal']),now,
-                                               target=target,school='energy')[0])
+                                               target=target,school='physical')[0])
             return packets
         return super()._event(now,kind,data)
 
@@ -127,7 +160,7 @@ class GundamActions(TankActions):
             return []
         skill = SLOTS[slot]
         row = self.skills[skill]
-        power = self.combat_stat('iEgAtk',now)
+        power = self.combat_stat('iAttack',now)
         if slot==1:
             target = self.arena.actors.get(target_id)
             if (target is None or not target.alive or target.camp==self.camp
@@ -140,7 +173,7 @@ class GundamActions(TankActions):
         self.cooldowns[slot] = now+(self.skill_cooldown(self.fire_interval(now) if slot==0 else int(row['iCoolTime']), slot))
         if slot==0:
             return self.shoot(skill,start,dest,now,power*D(self.effects[302600]['fAddVal']),
-                              school='energy',basic=True,speed_multiplier=2,power=power)+[self._cooldown(slot)]
+                              school='physical',basic=True,speed_multiplier=2,power=power)+[self._cooldown(slot)]
         if slot==1:
             for count in range(1,int(row['iCount'])+1):
                 self._queue(now+count*int(row['iInterval']),'missile',
@@ -148,7 +181,7 @@ class GundamActions(TankActions):
             return [scene(skills=(self._skill_event(skill,start,dest,target.id),)),self._cooldown(slot)]
         if slot==10:
             packets = self.shoot(302911,start,dest,now,power*D(self.effects[302911]['fAddVal']),
-                                 school='energy',basic=True,power=power)
+                                 school='physical',basic=True,power=power)
             # Effect302902: recoil speed960/distance300, opposite the shot.
             effect = self.effects[302902]
             end = point_at(start,dest,-int(effect['nEffectValB'])/math.dist(start,dest))

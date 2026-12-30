@@ -44,7 +44,7 @@ const copy = join(temp, "registry.mjs");
 writeFileSync(copy, readFileSync(registry, "utf8")
   .replace(/((?:from|import)\s*)"(\.\.?\/[^"]+)"/g, (_, head, path) => head + JSON.stringify(new URL(path, registry).href))
   + "\nexport {X0 as hudButtons, Js as sequence, Fu as castMode, q0 as hudBuffs};");
-const {M: Battle, be: Lobby, hudButtons, sequence, castMode, hudBuffs} = await import(pathToFileURL(copy));
+const {M: Battle, be: Lobby, battleInsightIcon, hudButtons, sequence, castMode, hudBuffs} = await import(pathToFileURL(copy));
 rmSync(temp, {recursive: true, force: true});
 
 const lobby = new Lobby();
@@ -232,6 +232,18 @@ test("ult scale helpers match server math for all 4 phases and skin IDs", () => 
   assert.equal(new Set(versions).size, 1);
   assert.match(read("client/dist/bundles/battle_view-a83da8382125.js").toString(), /erlangEyeScale\(s\)/);
   assert.match(read("client/dist/bundles/visual_fixes-xa463159c3ad.js").toString(), /erlangSkillRange\(/);
+});
+
+test("death recap uses HUD icons for enemy casts and copied skills", () => {
+  for (const [ext, look] of Object.entries(LOOKS)) {
+    for (const actor of [
+      {tankId: 10000087, externalId: Number(ext)},
+      {tankId: 10000055, bbCopySkins: {10000087: Number(ext)}},
+    ]) {
+      assert.ok(battleInsightIcon(scene, hud, actor, 361611).includes(`duongtien/icon_plant_${look}.`));
+    }
+  }
+  assert.equal(battleInsightIcon(scene, hud, {tankId: 10000067}, 342301), hud.skills[342301].asset.url);
 });
 
 test("HUD Space button shows the right icon for every phase and skin", () => {

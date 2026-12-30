@@ -44,7 +44,7 @@
   window.__bbReadiness = state;
   // B3 instrumentation only: lets the acceptance harness exercise the exact
   // readiness download path without a second GATE session. No game state.
-  window.__bbReadinessTest = { loadOne: loadOne, manifestURL: manifestURL, assetURL: assetURL };
+  window.__bbReadinessTest = { loadOne: loadOne, loadManifest: loadManifest, manifestURL: manifestURL, assetURL: assetURL };
 
   function note(kind, detail) {
     var entry = { at: Date.now(), kind: kind, detail: detail || null };
@@ -91,9 +91,12 @@
     return base || deploymentPrefix();
   }
 
+  function manifestPath(assets) {
+    return '/assets/manifest/manifest-' + encodeURIComponent(assets.manifest) + '.json';
+  }
+
   function manifestURL(assets) {
-    var base = assetBase(assets);
-    return base + '/assets/manifest/manifest-' + encodeURIComponent(assets.manifest) + '.json';
+    return assetBase(assets) + manifestPath(assets);
   }
 
   function assetURL(assets, path) {
@@ -121,35 +124,60 @@
     } catch (_) { return ''; }
   };
 
-  function loadOne(assets, record, signal) {
-    var url = assetURL(assets, record.u);
-    // B3/R-CLIENT-004: address battle assets by content identity. The M6
-    // loader requests exactly this URL (legacy path + ?v=<sha256>), so the
-    // readiness pass and the scene load share one cache entry / in-flight
-    // request instead of downloading every asset twice.
-    var sha = String(record.s || '');
-    if (/^[a-f0-9]{64}$/i.test(sha)) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + sha;
-    function get(target, cors) {
-      return fetch(target, {
-        cache: 'force-cache',
-        credentials: 'same-origin',
-        mode: cors ? 'cors' : 'same-origin',
-        signal: signal,
-      }).then(function (response) {
-        if (!response.ok) throw new Error('HTTP ' + response.status + ' ' + target);
-        return response.arrayBuffer();
-      }).then(function () {
-        ready[url.slice(url.indexOf(record.u))] = target;
-        return target;
-      });
+  // Bound the CDN attempt independently of the room deadline, including response decoding.
+  var retryCdnAt = 0;
+  async function withOrigin(base, path, signal, read) {
+    if (signal && signal.aborted) throw signal.reason;
+    if (base && Date.now() >= retryCdnAt) {
+      var attempt = new AbortController();
+      var cancel = function () { attempt.abort(); };
+      var timer = setTimeout(cancel, 2800);
+      if (signal) signal.addEventListener('abort', cancel, {once:true});
+      try {
+        return await read(base.replace(/\/$/, '') + path, attempt.signal, true);
+      } catch (error) {
+        if (signal && signal.aborted) throw error;
+        state.cdn_fallbacks += 1;
+        if (attempt.signal.aborted || error.name === 'TypeError') retryCdnAt = Date.now() + 15000;
+      } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', cancel);
+      }
     }
-    var cdn = !!(assets && assets.base);
-    if (!cdn) return get(url, false);
-    var local = deploymentPrefix() + record.u + url.slice(url.indexOf(record.u) + record.u.length);
-    return get(url, true).catch(function (error) {
-      if (signal && signal.aborted) throw error;
-      state.cdn_fallbacks += 1;
-      return get(local, false);
+    return read(deploymentPrefix() + path, signal, false);
+  }
+
+  function loadManifest(assets, cache, signal) {
+    return withOrigin(assets.base, manifestPath(assets),
+      signal, async function (url, active, cdn) {
+        var response = await fetch(url, {cache:cache, credentials:cdn ? 'omit' : 'same-origin', signal:active});
+        if (!response.ok) throw new Error('manifest HTTP ' + response.status);
+        var manifest = await response.json();
+        if (!manifest || !manifest.assets || (manifest.version && manifest.version !== assets.manifest)) {
+          throw new Error('Invalid battle manifest');
+        }
+        return manifest;
+      });
+  }
+
+  function loadOne(assets, record, signal) {
+    var path = record.u;
+    if (/^[a-f0-9]{64}$/i.test(record.s || '')) path += (path.includes('?') ? '&' : '?') + 'v=' + record.s;
+    return withOrigin(assets.base, path, signal, async function (url, active, cdn) {
+      var response = await fetch(url, {
+        cache:'force-cache', signal:active, credentials:cdn ? 'omit' : 'same-origin',
+        mode:cdn ? 'cors' : 'same-origin', headers:cdn ? {} : {'X-BB-Origin':'1'},
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status + ' ' + url);
+      var bytes = await response.arrayBuffer();
+      if (record.b && record.b !== bytes.byteLength) throw new Error('Wrong asset length');
+      if (cdn && record.b && record.s && window.crypto?.subtle) {
+        var hash = await window.crypto.subtle.digest('SHA-256', bytes);
+        var hex = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
+        if (hex !== record.s) throw new Error('Wrong asset hash');
+      }
+      ready[path] = url;
+      return url;
     });
   }
 
@@ -178,11 +206,8 @@
     if (socket.__warmController) socket.__warmController.abort();
     var controller = socket.__warmController = new AbortController();
     var signal = controller.signal;
-    fetch(manifestURL(assets), {cache:'force-cache', signal:signal, credentials:'same-origin'})
-      .then(function (response) {
-        if (!response.ok) throw new Error('manifest HTTP ' + response.status);
-        return response.json();
-      }).then(async function (manifest) {
+    loadManifest(assets, 'force-cache', signal)
+      .then(async function (manifest) {
         var records = mergeRequired(assets).map(function (id) { return manifest.assets[id]; }).filter(Boolean), next = 0;
         records = records.filter(function (r) { return !isEffect(r); }).concat(records.filter(isEffect));
         async function worker() {
@@ -219,11 +244,7 @@
     state.current = info;
     note('prepare', info);
 
-    fetch(manifestURL(assets), { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal })
-      .then(function (response) {
-        if (!response.ok) throw new Error('manifest HTTP ' + response.status);
-        return response.json();
-      })
+    loadManifest(assets, 'force-cache', controller.signal)
       .then(function (manifest) {
         var records = mergeRequired(assets).map(function (id) {
           return (manifest.assets || {})[id];
@@ -414,7 +435,13 @@
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (contract) {
         var base = String((contract && contract.base) || '').replace(/\/$/, '');
-        if (/^https:\/\//i.test(base)) state.cdn_base = base;
+        if (/^https:\/\//i.test(base)) {
+          state.cdn_base = base;
+          if (window.navigator?.serviceWorker && /\/html5\//.test(location.pathname)) {
+            window.navigator.serviceWorker.register(deploymentPrefix() + '/html5/asset-router.js',
+              {scope:deploymentPrefix() + '/html5/', updateViaCache:'none'}).catch(function () {});
+          }
+        }
       }, function () { /* local origin only */ });
   } catch (_) { /* local origin only */ }
 

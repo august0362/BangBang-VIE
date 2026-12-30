@@ -72,7 +72,7 @@ class QuanVuActions(TankActions):
         victim = victim or self.enemy
         bot = victim.info
         threshold = D(self.effects[331301]['fEffectVal'])
-        execute = victim.hp <= victim.max_hp * threshold
+        execute = victim.hp < victim.max_hp * threshold
         packets = []
         if execute:
             # General damage immunity is NOT execute immunity (V1 D07).
@@ -85,7 +85,7 @@ class QuanVuActions(TankActions):
                     return packets
                 packets.extend(self._execute_reward(start, now))
         else:
-            packets.extend(self.damage(self.combat_stat('iAttack',now) * D(self.effects[331302]['fAddVal']), now,target=victim)[0])
+            packets.extend(self.damage(self.combat_stat('iAttack',now) * D(self.effects[331302]['fAddVal']), now,target=victim,school='true')[0])
         if self.arena.pk and self.arena.pk['finished']:
             return packets
         if victim.alive and not victim.cc_immune(now):

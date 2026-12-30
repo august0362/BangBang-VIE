@@ -89,7 +89,7 @@ def in_strip(pos,start,dest,length,width):
     return 0<=(x*dx+y*dy)/distance<=length and abs(x*dy-y*dx)/distance<=width/2
 
 
-def piercing_step(actor,flight,now,on_hit,*,pierce=True,contact_radius=36):
+def piercing_step(actor,flight,now,on_hit,*,pierce=True,contact_radius=36,contact=None,with_hit_fraction=False):
     start=point_at(flight['start'],flight['end'],(flight['previous']-flight['begin'])/(flight['finish']-flight['begin']))
     end=point_at(flight['start'],flight['end'],min(1,(now-flight['begin'])/(flight['finish']-flight['begin'])))
     wall=actor.arena.geometry.wall_contact(start,end) if not flight.get('through_walls') else None
@@ -98,16 +98,22 @@ def piercing_step(actor,flight,now,on_hit,*,pierce=True,contact_radius=36):
         key=target.id,target.generation
         if key in flight['hits']:
             continue
-        hit=actor_contact(start,end,target,flight['previous'],now,contact_radius)
+        if contact is None:
+            hit=actor_contact(start,end,target,flight['previous'],now,contact_radius)
+        else:
+            hit=contact(flight,start,end,target,flight['previous'],now,contact_radius)
         if hit is not None and (wall is None or hit<wall):
             contacts.append((hit,target.id,target,key))
     packets=[]
     ident=struct.pack('<I',flight['id'])
-    for _,_,target,key in sorted(contacts):
+    for hit,_,target,key in sorted(contacts):
         if actor.projectile_blocked(target,now):
             return packets+[scene(expired_bullets=(ident,))]
         flight['hits'].add(key)
-        packets.extend(on_hit(flight,target,now))
+        if with_hit_fraction:
+            packets.extend(on_hit(flight,target,now,hit))
+        else:
+            packets.extend(on_hit(flight,target,now))
         if not pierce:
             return packets+[scene(blown_bullets=(ident,))]
     if wall is not None or now>=flight['finish']:

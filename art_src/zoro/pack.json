@@ -2,25 +2,72 @@
  "tanks": {
   "10000077": {
    "593": [
-    "*_base.png",
+    "wave_base.png",
+    "dai_tram_base.png",
+    "icon_kiemy_base.png",
+    "icon_satkiem_base.png",
+    "icon_space_base.png",
+    "icon_spacemax_base.png",
+    "icon_tamkiem_base.png",
+    "impact_base.png",
+    "ready_base.png",
     "tamkiem_*"
    ],
    "594": [
-    "*_base.png",
+    "wave_base.png",
+    "dai_tram_base.png",
+    "icon_kiemy_base.png",
+    "icon_satkiem_base.png",
+    "icon_space_base.png",
+    "icon_spacemax_base.png",
+    "icon_tamkiem_base.png",
+    "impact_base.png",
+    "ready_base.png",
     "tamkiem_*"
    ],
    "595": [
-    "*_base.png",
+    "wave_base.png",
+    "dai_tram_base.png",
+    "icon_kiemy_base.png",
+    "icon_satkiem_base.png",
+    "icon_space_base.png",
+    "icon_spacemax_base.png",
+    "icon_tamkiem_base.png",
+    "impact_base.png",
+    "ready_base.png",
     "tamkiem_*"
    ],
    "10641": [
-    "*_ghost.png",
+    "wave_ghost.png",
+    "dai_tram_ghost.png",
+    "icon_kiemy_ghost.png",
+    "icon_satkiem_ghost.png",
+    "icon_space_ghost.png",
+    "icon_spacemax_ghost.png",
+    "icon_tamkiem_ghost.png",
+    "impact_ghost.png",
+    "ready_ghost.png",
     "tamkiem_*"
    ],
    "10642": [
-    "*_hawk.png",
+    "wave_hawk.png",
+    "dai_tram_hawk.png",
+    "icon_kiemy_hawk.png",
+    "icon_satkiem_hawk.png",
+    "icon_space_hawk.png",
+    "icon_spacemax_hawk.png",
+    "icon_tamkiem_hawk.png",
+    "impact_hawk.png",
+    "ready_hawk.png",
     "tamkiem_*"
    ]
   }
- }
+ },
+ "later": [
+  "dai_tram_cast_*.png",
+  "scar_*.png",
+  "blade_*.png",
+  "launch_*.png",
+  "icon_e2_*.png"
+ ]
 }
