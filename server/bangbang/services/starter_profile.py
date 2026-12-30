@@ -95,6 +95,71 @@ def _skin_item_record(template_id: int, slot: int, now: int) -> dict:
     return item
 
 
+def starter_tank_ids(db, profile_cfg: dict, *, is_admin: bool = False) -> list[int]:
+    """Tanks every character owns under this profile."""
+    from bangbang.services.bot_setup_service import AI_TANKS
+
+    levels = {
+        (int(r['nTankId']), int(r['nLevel']))
+        for r in mail_rewards.rows(db, 'TankUpTemplate_table.xml')
+        if r.get('nTankId') and r.get('nLevel')
+    }
+    unlock_all = is_admin or bool(profile_cfg.get('unlock_all_active_tanks_lv1', True))
+    candidates = AI_TANKS if unlock_all else profile_cfg.get('starter_tank_ids') or [10000019]
+    tank_ids = [
+        int(tid) for tid in candidates
+        if not is_retired_tank(tid) and int(tid) not in storage.DEFERRED_TANKS and (int(tid), 1) in levels
+    ]
+    return tank_ids or [10000019]
+
+
+def new_tank_record(db, ident: int, tank_id: int, now: int) -> dict:
+    from bangbang.services.tank_skins import base_external
+
+    tank = {field: '' if fmt == 's' else 0 for field, fmt in GARAGE_FIELDS}
+    tank.update(
+        uuid=f'char-{ident}-tank-{tank_id}',
+        tank_id=int(tank_id),
+        level=1,
+        cont_type=0,
+        own_time=now,
+    )
+    tank['external_id'] = int(base_external(tank, db))
+    tank_instance_payload(tank)
+    return tank
+
+
+def grant_missing_tanks(db) -> int:
+    """Give existing characters the tanks opened after they were created.
+
+    Runs at every start inside the caller's write transaction. Only adds level 1
+    rows, so owned tanks, the selected tank and star totals never change.
+    """
+    from bangbang.services.admin_perks import admin_username
+
+    profile_cfg = load_active_profile(db)
+    if profile_cfg is None:
+        return 0
+    admin = admin_username(db)
+    wanted = {flag: starter_tank_ids(db, profile_cfg, is_admin=flag) for flag in (False, True)}
+    now, granted = int(time.time()), 0
+    for ident, username in [tuple(r) for r in db.execute('SELECT profile_id,username FROM characters')]:
+        saved = [tuple(r) for r in db.execute(
+            'SELECT tank_id,ordinal FROM garage WHERE profile_id=?', (ident,))]
+        owned = {int(tank_id) for tank_id, _ in saved}
+        ordinal = max((int(n) for _, n in saved), default=-1) + 1
+        for tank_id in wanted[username == admin]:
+            if tank_id in owned:
+                continue
+            tank = new_tank_record(db, ident, tank_id, now)
+            db.execute('INSERT INTO garage(profile_id,ordinal,uuid,tank_id,data) VALUES (?,?,?,?,?)',
+                       (ident, ordinal, tank['uuid'], tank_id,
+                        json.dumps(tank, ensure_ascii=False, separators=(',', ':'))))
+            ordinal += 1
+            granted += 1
+    return granted
+
+
 def build_fresh_character_data(
     db,
     ident: int,
@@ -105,53 +170,18 @@ def build_fresh_character_data(
     is_admin: bool = False,
 ) -> tuple[dict, list[dict], list[dict], list[int]]:
     """Build (world_state, garage_tanks, skin_items, currency) for a fresh player or admin."""
-    from bangbang.services.bot_setup_service import AI_TANKS
-    from bangbang.services.tank_skins import base_external
-
     now = int(time.time())
     catalog = mail_rewards.catalog(db)
-    levels = {
-        (int(r['nTankId']), int(r['nLevel']))
-        for r in mail_rewards.rows(db, 'TankUpTemplate_table.xml')
-        if r.get('nTankId') and r.get('nLevel')
-    }
 
     admin_cfg = profile_cfg.get('admin_account') or {}
     player_level = int(profile_cfg.get('player_level', 1))
     currency = [int(x) for x in (profile_cfg.get('currency') or [0, 5000, 2000, 0, 0, 0])]
-    unlock_all_tanks = is_admin or bool(profile_cfg.get('unlock_all_active_tanks_lv1', True))
 
     if len(currency) < 6:
         currency = (currency + [0] * 6)[:6]
 
-    if unlock_all_tanks:
-        tank_ids = [
-            int(tid)
-            for tid in AI_TANKS
-            if not is_retired_tank(tid) and tid not in storage.DEFERRED_TANKS and (tid, 1) in levels
-        ]
-    else:
-        configured = [int(tid) for tid in (profile_cfg.get('starter_tank_ids') or [10000019])]
-        tank_ids = [
-            tid for tid in configured
-            if not is_retired_tank(tid) and tid not in storage.DEFERRED_TANKS and (tid, 1) in levels
-        ]
-        if not tank_ids:
-            tank_ids = [10000019]
-
-    records: list[dict] = []
-    for tid in tank_ids:
-        tank = {field: '' if fmt == 's' else 0 for field, fmt in GARAGE_FIELDS}
-        tank.update(
-            uuid=f'char-{ident}-tank-{tid}',
-            tank_id=int(tid),
-            level=1,
-            cont_type=0,
-            own_time=now,
-        )
-        tank['external_id'] = int(base_external(tank, db))
-        tank_instance_payload(tank)
-        records.append(tank)
+    records = [new_tank_record(db, ident, tid, now)
+               for tid in starter_tank_ids(db, profile_cfg, is_admin=is_admin)]
 
     state = deepcopy(seed['state'])
     state.update(

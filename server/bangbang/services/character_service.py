@@ -47,6 +47,8 @@ def initialize():
         from bangbang.services import military_rank
         military_rank.initialize_ranking(db)
         admin_perks.reset_vip(db)
+        from bangbang.services import starter_profile
+        starter_profile.grant_missing_tanks(db)
         if db.execute("SELECT 1 FROM settings WHERE name='character_seed_v1'").fetchone():
             return
         if db.execute('SELECT 1 FROM characters WHERE profile_id=?', (storage.PROFILE_ID,)).fetchone():

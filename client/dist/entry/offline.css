@@ -122,3 +122,40 @@
   .vie-offline-copy .vie-offline-return { margin-top: 10px; }
   .vie-offline-content .vie-exhibit-stage { min-height: 200px; }
 }
+
+.vie-update-screen {
+  position: fixed;
+  z-index: 2147483641;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 24px;
+  color: #eef5ff;
+  background: radial-gradient(ellipse at 50% 40%, #19456399, transparent 60%), #070f20;
+  font: 16px/1.55 "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+}
+
+.vie-update-screen section { max-width: 440px; }
+.vie-update-screen h1 { margin: 0 0 10px; font-size: 32px; line-height: 1.2; }
+.vie-update-screen p { margin: 0 0 26px; color: #b9cbe0; }
+
+.vie-update-screen button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 8px;
+  color: #14233a;
+  background: #ffd98a;
+  font: 600 17px/1 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.vie-update-screen button:hover { background: #ffe5ac; }
+.vie-update-screen button:focus-visible { outline: 3px solid #7fc4ff; outline-offset: 3px; }
+.vie-update-screen button:disabled { opacity: .6; cursor: default; }
+.vie-update-screen svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

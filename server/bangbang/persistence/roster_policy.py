@@ -27,12 +27,6 @@ RETIRED_TANK_METADATA: dict[int, dict[str, object]] = {
         "reason": "roster_pruning",
         "reversible": True,
     },
-    10000040: {
-        "name": "Werewolf",
-        "milestone": "M10",
-        "reason": "roster_pruning",
-        "reversible": True,
-    },
     10000053: {
         "name": "Superman",
         "milestone": "M10",

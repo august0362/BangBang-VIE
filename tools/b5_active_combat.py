@@ -46,6 +46,11 @@ def percentile(values, q):
     return ordered[i]
 
 
+def client_build(host, port):
+    with urllib.request.urlopen(f'http://{host}:{port}/api/auth_config?build=tool', timeout=10) as response:
+        return json.load(response)['clientBuild']
+
+
 class WS:
     def __init__(self, host, port, role, cookie):
         self.sock = socket.create_connection((host, port), timeout=10)
@@ -54,7 +59,7 @@ class WS:
         key = base64.b64encode(os.urandom(16)).decode('ascii')
         origin = f'http://{host}:{port}'
         request = (
-            f'GET /html5/ws?role={role} HTTP/1.1\r\n'
+            f'GET /html5/ws?role={role}&build={client_build(host, port)} HTTP/1.1\r\n'
             f'Host: {host}:{port}\r\n'
             f'Origin: {origin}\r\n'
             f'Upgrade: websocket\r\n'

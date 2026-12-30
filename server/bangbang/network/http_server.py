@@ -49,6 +49,7 @@ if str(SERVER_DIR) not in sys.path:
 
 from bangbang.network import admin_routes as admin_buff
 from bangbang.network import tank_studio_routes
+from bangbang.services import client_build
 from bangbang.services import game_server_controller
 from bangbang.services.auth_service import Store
 from bangbang.network.capi_routes import handle as capi_handle
@@ -567,6 +568,21 @@ class Handler(SimpleHTTPRequestHandler):
         if not head_only:
             self.wfile.write(target.read_bytes())
 
+    def _serve_game_page(self, head_only: bool) -> bool:
+        body = client_build.game_page()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Vary", "Accept-Encoding")
+        if "gzip" in (self.headers.get("Accept-Encoding") or "").lower():
+            body = gzip.compress(body, compresslevel=3)
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+        return True
+
     def _serve_static_optimized(self, path: str, *, head_only: bool = False) -> bool:
         if self.headers.get("Range") or admin_buff.page_path(path):
             return False
@@ -583,6 +599,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return False
         if not fs_path.is_file():
             return False
+        if path in ("/html5/", "/html5/index.html"):
+            return self._serve_game_page(head_only)
         try:
             st = fs_path.stat()
         except OSError:
@@ -784,7 +802,11 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth_config":
             from bangbang.services import server_telemetry
             maint = server_telemetry.get_maintenance(path=getattr(STORE, "path", None))
+            if not maint.get("enabled") and "build" not in parse_qs(urlparse(self.path).query):
+                # Pages from before build checks only understand the maintenance screen.
+                maint = {"enabled": True, "message": client_build.OUTDATED}
             return self._json(200, {
+                "clientBuild": client_build.current(),
                 "requireAccessKey": bool(STORE.require_access_key),
                 "accountAuth": STORE.account_auth,
                 "passwordSignup": STORE.password_signup,
@@ -1159,6 +1181,10 @@ def main() -> None:
         print('[auth] Access-key gate enabled (1 key = 1 account, session cookies)')
     from bangbang.services import character_service as characters
     characters.initialize()
+    with connection(write=True) as db:
+        cancelled = client_build.cancel_outdated_battles(db)
+    if cancelled:
+        log.info('[client] new build %s: cancelled %s saved battle(s)', client_build.current(), cancelled)
     from bangbang.services import guild_service as guilds
     guilds.initialize()
     from bangbang.services import mail_service as offline_mail

@@ -2,6 +2,9 @@ import './showcase.js?v=1';
 
 const GAME_URL = new URL('../', import.meta.url);
 const STATUS_URL = new URL('../../api/auth_config', import.meta.url);
+const BUILD = document.querySelector('meta[name="bb-runtime-build"]')?.content ?? 'offline';
+const UPDATE_KEY = 'vie-client-update';
+STATUS_URL.searchParams.set('build', BUILD);
 const shell = document.getElementById('m8-shell');
 const standalone = document.getElementById('vie-offline');
 const title = document.title;
@@ -9,6 +12,7 @@ let screen;
 let request;
 let timer;
 let misses = 0;
+let updating = false;
 
 function showOffline(message) {
   if (!screen) {
@@ -47,6 +51,43 @@ function showOffline(message) {
   if (description.textContent !== detail) description.textContent = detail;
 }
 
+// The server refuses this page after a deployment, so leave the match and reload.
+function showUpdate(build) {
+  updating = true;
+  const failed = sessionStorage.getItem(UPDATE_KEY) === build;
+  const panel = document.createElement('main');
+  panel.className = 'vie-update-screen';
+  panel.setAttribute('role', 'alertdialog');
+  panel.setAttribute('aria-labelledby', 'vie-update-title');
+  panel.innerHTML = `
+    <section>
+      <h1 id="vie-update-title">Đã có bản mới</h1>
+      <p></p>
+      <button type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg>
+        <span>Tải bản mới</span>
+      </button>
+    </section>`;
+  panel.querySelector('p').textContent = failed
+    ? 'Chưa tải được bản mới. Hãy bấm nút bên dưới để thử lại.'
+    : 'Game đang tự cập nhật rồi đưa bạn vào lại sảnh. Trận đang chơi dở đã hủy, không cộng hay trừ điểm.';
+  const button = panel.querySelector('button');
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    location.reload();
+  });
+  screen?.remove();
+  document.body.append(panel);
+  shell.inert = true;
+  document.querySelector('.shell').inert = true;
+  document.body.classList.add('vie-game-offline');
+  button.focus();
+  if (failed) return;
+  // One automatic try per build, so a stale cache can never cause a reload loop.
+  sessionStorage.setItem(UPDATE_KEY, build);
+  setTimeout(() => location.reload(), 2500);
+}
+
 function restoreGame() {
   if (standalone) {
     GAME_URL.search = location.search;
@@ -74,7 +115,7 @@ async function probe() {
 }
 
 async function update() {
-  if (request) return;
+  if (request || updating) return;
   clearTimeout(timer);
   request = probe();
   const state = await request;
@@ -91,6 +132,8 @@ async function update() {
     }
   } else {
     misses = 0;
+    if (!standalone && state.clientBuild && state.clientBuild !== BUILD) return showUpdate(state.clientBuild);
+    if (!standalone) sessionStorage.removeItem(UPDATE_KEY);
     if (state.maintenance) showOffline(state.maintenanceMessage || 'Server đang bảo trì. Bạn có thể xem tank và thử skin trong lúc chờ.');
     else if (screen) {
       restoreGame();

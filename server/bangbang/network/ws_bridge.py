@@ -33,6 +33,7 @@ from http import HTTPStatus
 from urllib.parse import parse_qs, urlsplit
 from bangbang.network.battle_motion import MotionRelay
 from bangbang.network.combat_codecs import AUTO_BASIC_INPUT, COPY_ULT_INPUT, DROP_COPY_INPUT, COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG, LONG_SAT_INPUTS, MAP_PING_REQUEST, read_map_ping
+from bangbang.services import client_build
 from bangbang.services import perf_metrics as perf
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -197,7 +198,7 @@ def _requested_role(path):
     parsed = urlsplit(path)
     query = parse_qs(parsed.query, keep_blank_values=True)
     values = query.get("role", [])
-    if (parsed.path != "/html5/ws" or set(query) != {"role"}
+    if (parsed.path != "/html5/ws" or not {"role"} <= set(query) <= {"role", "build"}
             or len(values) != 1 or values[0] not in ALLOWED_MESSAGES):
         raise ValueError("A single AUTH, GATE or CHAT role is required")
     return values[0]
@@ -692,6 +693,9 @@ def handle_websocket(handler, *, session, store):
         role = _requested_role(handler.path)
     except ValueError:
         handler.send_error(HTTPStatus.BAD_REQUEST, "Invalid HTML5 connection role")
+        return
+    if parse_qs(urlsplit(handler.path).query).get("build") != [client_build.current()]:
+        handler.send_error(HTTPStatus.UPGRADE_REQUIRED, "Outdated game client")
         return
     if (handler.headers.get("Upgrade", "").lower() != "websocket"
             or "upgrade" not in {s.strip().lower() for s in handler.headers.get("Connection", "").split(",")}
