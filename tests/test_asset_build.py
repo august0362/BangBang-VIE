@@ -140,6 +140,10 @@ class AssetBuildTests(unittest.TestCase):
         self.assertEqual(media["/html5/assets_m8/menu/bg.png"], _sha(image.read_bytes()))
         self.assertEqual(media["/html5/assets_m8/menu/copy.png"], _sha(image.read_bytes()))
         self.assertNotIn("/html5/assets_m8/menu/ignored.js", media)
+        self.assertEqual(result["manifest"]["large_media"], [])
+        _write(image, PNG_BYTES + b"x" * bam.LARGE_BYTES)
+        self.assertEqual(self._build()["manifest"]["large_media"], ["/html5/assets_m8/menu/bg.png"])
+        _write(image, PNG_BYTES + b"background")
         objects = result["artifacts"]["object_inventory"]["objects"]
         matches = [obj for obj in objects if obj["sha256"] == _sha(image.read_bytes())]
         self.assertEqual(len(matches), 1)

@@ -46,9 +46,10 @@ test('scene reuses files the waiting room downloaded, effects never hold the ack
     notify(p){const d=new TextEncoder().encode(JSON.stringify({room:{room_id:1},...p})),f=new Uint8Array(d.length+10),v=new DataView(f.buffer)
       v.setUint16(0,f.length,true);v.setUint16(2,60007,true);v.setUint16(8,d.length,true);f.set(d,10);this.dispatchEvent(new MessageEvent('message',{data:f.buffer}))}}
   const window={WebSocket:Gate}, sha='a'.repeat(64), base='https://cdn.test', requests=[]
-  const files={n:{u:'/rez/a.png',s:sha},lost:{u:'/rez/lost.png',s:sha},fx:{u:'/html5/assets/custom/zoro/x.webp',s:sha}}
+  const lost='b'.repeat(64), fx='c'.repeat(64), object=id=>base+'/objects/'+id.slice(0,2)+'/'+id
+  const files={n:{u:'/rez/a.png',s:sha},lost:{u:'/rez/lost.png',s:lost},fx:{u:'/html5/assets/custom/zoro/x.webp',s:fx}}
   const fetch=async url=>{requests.push(url)
-    if(url===base+'/rez/lost.png?v='+sha) throw new Error('CDN down')
+    if(url===object(lost)) throw new Error('CDN down')
     return {ok:true,json:async()=>({assets:files}),arrayBuffer:async()=>new ArrayBuffer(8)}}
   vm.runInNewContext(source('entry/asset-readiness.js'), {window,fetch,performance,URL,location:{pathname:'/vie/html5/',href:'https://game.test/vie/html5/'},
     ArrayBuffer,Uint8Array,DataView,TextDecoder,TextEncoder,setTimeout,clearTimeout,AbortController,console})
@@ -58,13 +59,13 @@ test('scene reuses files the waiting room downloaded, effects never hold the ack
   ws.notify({assets:{...assets,phase:'preparing'}})
   await wait()
   assert.equal(ws.frames.at(-1).ready,true)
-  assert.ok(!requests.some(url=>url.includes('/custom/')))
-  assert.equal(window.__bbAssetReady('/vie/rez/a.png?v='+sha),base+'/rez/a.png?v='+sha)
-  assert.equal(window.__bbAssetReady('/vie/rez/lost.png?v='+sha),'/vie/rez/lost.png?v='+sha)
+  assert.ok(!requests.some(url=>url===object(fx)||url.includes('/custom/')))
+  assert.equal(window.__bbAssetReady('/vie/rez/a.png?v='+sha),object(sha))
+  assert.equal(window.__bbAssetReady('/vie/rez/lost.png?v='+lost),'/vie/rez/lost.png?v='+lost)
   ws.notify({warmup:{...assets,config:'w'}})
   await wait()
-  assert.ok(requests.findIndex(url=>url.includes('/custom/'))>requests.findLastIndex(url=>url===base+'/rez/a.png?v='+sha))
-  assert.equal(window.__bbAssetReady('https://game.test/vie/html5/assets/custom/zoro/x.webp?v='+sha),base+'/html5/assets/custom/zoro/x.webp?v='+sha)
+  assert.ok(requests.indexOf(object(fx))>requests.lastIndexOf(object(sha)))
+  assert.equal(window.__bbAssetReady('https://game.test/vie/html5/assets/custom/zoro/x.webp?v='+fx),object(fx))
 })
 test('measured loading cannot show 100 until scene acknowledgement',()=>{
   const src=main.slice(main.indexOf('function bbLoadPercent('),main.indexOf('function yh('))

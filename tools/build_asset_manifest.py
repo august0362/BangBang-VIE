@@ -40,6 +40,7 @@ from hash_cache import HashCache  # noqa: E402
 
 SCHEMA = "bb-asset-index/v1"
 MANIFEST_SCHEMA = "bb-asset-manifest/v1"
+LARGE_BYTES = 65536  # same split as asset-router.js: larger files come from the CDN first
 PROTOCOL = 1
 CATALOGS = (
     "m6_asset_catalog.json",
@@ -270,10 +271,10 @@ class AssetIndexBuilder:
         ids.extend(self._closure(record.get("typedIds") or {}, runtime))
         return _uniq(ids)
 
-    def _public_media(self, battle: dict) -> tuple[dict, dict]:
+    def _public_media(self, battle: dict) -> tuple[dict, dict, list]:
         """Ship public UI and on-demand media without adding them to any battle ACK."""
         by_hash = {value["sha256"]: key for key, value in battle.items()}
-        paths, extra = {}, {}
+        paths, extra, large = {}, {}, []
         roots = [(self.assets_dir / "rez", "/rez/"),
                  (self.assets_dir / "entertainment", "/entertainment-assets/")]
         roots.extend((p, f"/html5/{p.name}/") for p in sorted(self.html5_dir.glob("assets*"))
@@ -297,10 +298,12 @@ class AssetIndexBuilder:
             if key is not None and key in battle and battle[key]["url"] == url:
                 continue
             paths[url] = sha
+            if path.stat().st_size > LARGE_BYTES:
+                large.append(url)
             if key is None:
                 by_hash[sha] = sha
                 extra[sha] = {"sha256": sha, "url": url, "bytes": path.stat().st_size, "type": self._mime(url)}
-        return paths, extra
+        return paths, extra, sorted(large)
 
     # -- build -----------------------------------------------------------
     def build(self) -> dict:
@@ -506,8 +509,8 @@ class AssetIndexBuilder:
                 source_hashes[name] = _sha256_file(path)
         for key in list(map_meta):
             map_meta[key]["count"] = len(maps.get(key) or ())
-        media, extra = self._public_media(assets)
-        core = {"public_media": media, "schema": SCHEMA, "protocol": PROTOCOL, "assets": assets,
+        media, extra, large = self._public_media(assets)
+        core = {"public_media": media, "large_media": large, "schema": SCHEMA, "protocol": PROTOCOL, "assets": assets,
                 "tanks": tanks, "maps": maps, "modes": modes,
                 "map_meta": map_meta, "sources": source_hashes}
         version = hashlib.sha256(_canonical(core).encode("utf-8")).hexdigest()
@@ -515,6 +518,7 @@ class AssetIndexBuilder:
         manifest = {
             "schema": MANIFEST_SCHEMA,
             "public_media": media,
+            "large_media": large,
             "version": version,
             "protocol": PROTOCOL,
             "assets": {

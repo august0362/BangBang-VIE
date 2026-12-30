@@ -678,10 +678,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
         self.send_header("Timing-Allow-Origin", "*")
 
-    def _serve_asset_contract(self) -> bool:
+    def _serve_asset_contract(self, *, warm: bool = False) -> bool:
         from bangbang.services import asset_manifest
         try:
-            payload = asset_manifest.RESOLVER.contract()
+            payload = {"ids": asset_manifest.RESOLVER.warm_ids()} if warm else asset_manifest.RESOLVER.contract()
         except asset_manifest.AssetManifestError:
             return False
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -765,8 +765,8 @@ class Handler(SimpleHTTPRequestHandler):
         if admin_buff.page_path(path):
             if not admin_buff.protect_page(self):
                 return
-        if path == "/api/assets/contract.json":
-            if self._serve_asset_contract():
+        if path in ("/api/assets/contract.json", "/api/assets/warm.json"):
+            if self._serve_asset_contract(warm=path.endswith("warm.json")):
                 return
         if path.startswith("/assets/manifest"):
             if self._serve_asset_manifest(path):

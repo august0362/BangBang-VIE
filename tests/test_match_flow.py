@@ -49,6 +49,22 @@ class MatchFlow(unittest.TestCase):
         self.hub.begin_selection(1, self.gen[1], seconds=30)
         self.hub.lock(1, self.gen[1])
 
+    def test_waiting_room_preloads_the_map_and_only_the_own_tank(self):
+        from bangbang.services import asset_manifest
+        warm = {i: self.snap(i)['warmup'] for i in (1, 2)}
+        for i, tank in ((1, 10000002), (2, 10000003)):
+            self.assertEqual([a['tank'] for a in warm[i]['match']['actors']], [tank])
+            self.assertTrue(warm[i]['groups']['map'])
+        ids = asset_manifest.RESOLVER.warm_ids()
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertGreater(len(ids), 200)
+        self.assertLess(sum(asset_manifest.RESOLVER._load()['assets'][i]['bytes'] for i in ids), 25_000_000)
+        # Picking a tank stays private until it is locked.
+        for i in self.gen:
+            self.cmd(i, 'ready', ready=True)
+        self.hub.begin_selection(1, self.gen[1], seconds=30)
+        self.assertEqual(len(self.snap(2)['warmup']['match']['actors']), 1)
+
     def test_locked_loadout_preloads_without_ack_and_deadline_freezes(self):
         self.start()
         snap = self.snap(2)
@@ -87,7 +103,13 @@ class SelectionShop(unittest.TestCase):
         self.addCleanup(self.db.close)
         with storage.connection() as live:
             live.backup(self.db)
-        player = self.db.execute('select min(profile_id) from garage').fetchone()[0]
+        # The admin's wallet never goes down, so buy with an ordinary character.
+        from bangbang.services.admin_perks import admin_username
+        row = self.db.execute('select min(profile_id) from characters where username is not ?',
+                              (admin_username(self.db),)).fetchone()
+        if row[0] is None:
+            self.skipTest('no ordinary character in this database')
+        player = row[0]
         self.enterContext(storage.for_profile(player))
         self.state = dict(char_id=player, tank_selection={'remaining': 5}, tank_id=10000044, room={'room_id': 42})
         containers = inventory_service.load(self.db)
@@ -125,3 +147,7 @@ class SelectionShop(unittest.TestCase):
         after = self.shop._snapshot(self.db)
         self.assertEqual(after['wallet']['currency'][0], before-1800)
         self.assertEqual([item['template_id'] for item in after['containers']['6']], [2904401])
+
+
+if __name__ == '__main__':
+    unittest.main()

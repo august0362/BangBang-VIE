@@ -22,7 +22,13 @@
   var VERSION_FRAME = 52;
   var DEFAULT_DEADLINE_MS = 12000;
   var ACK_MARGIN_MS = 1200;
-  var MAX_CONCURRENCY = 8;
+  // r2.dev only speaks HTTP/1.1, so the browser runs six CDN downloads at a time. A match needs
+  // hundreds of small files: those come from the game server (HTTP/2), large ones from the CDN.
+  var SMALL_BYTES = 65536;
+  var SMALL_WORKERS = 24;
+  var LARGE_WORKERS = 6;
+  var STALL_MS = 4000;
+  var MAX_CDN_MISSES = 3;
   var MAX_STREAM_BYTES = 1048576;
 
   var encoder = new TextEncoder();
@@ -44,7 +50,7 @@
   window.__bbReadiness = state;
   // B3 instrumentation only: lets the acceptance harness exercise the exact
   // readiness download path without a second GATE session. No game state.
-  window.__bbReadinessTest = { loadOne: loadOne, loadManifest: loadManifest, manifestURL: manifestURL, assetURL: assetURL };
+  window.__bbReadinessTest = { loadOne: loadOne, drain: drain, loadManifest: loadManifest, manifestURL: manifestURL, assetURL: assetURL };
 
   function note(kind, detail) {
     var entry = { at: Date.now(), kind: kind, detail: detail || null };
@@ -124,34 +130,70 @@
     } catch (_) { return ''; }
   };
 
-  // Bound the CDN attempt independently of the room deadline, including response decoding.
-  var retryCdnAt = 0;
-  async function withOrigin(base, path, signal, read) {
+  // Give up on a source only when no data arrives for a while: a large file on a slow line is fine.
+  async function attempt(url, signal, read, cdn) {
+    var controller = new AbortController();
+    var cancel = function () { controller.abort(); };
+    var timer = setTimeout(cancel, STALL_MS);
+    if (signal) signal.addEventListener('abort', cancel, {once:true});
+    try {
+      return await read(url, controller.signal, cdn, function () {
+        clearTimeout(timer);
+        timer = setTimeout(cancel, STALL_MS);
+      });
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', cancel);
+    }
+  }
+
+  // Skip the CDN for a while only after several misses in a row, not after one slow file.
+  var retryCdnAt = 0, cdnMisses = 0;
+  async function withOrigin(base, cdnPath, path, signal, read, serverFirst) {
     if (signal && signal.aborted) throw signal.reason;
-    if (base && Date.now() >= retryCdnAt) {
-      var attempt = new AbortController();
-      var cancel = function () { attempt.abort(); };
-      var timer = setTimeout(cancel, 2800);
-      if (signal) signal.addEventListener('abort', cancel, {once:true});
+    var server = deploymentPrefix() + path;
+    var useCdn = base && Date.now() >= retryCdnAt;
+    if (useCdn && serverFirst) {
+      try { return await attempt(server, signal, read, false); }
+      catch (error) { if (signal && signal.aborted) throw error; }
+    }
+    if (useCdn) {
       try {
-        return await read(base.replace(/\/$/, '') + path, attempt.signal, true);
+        var result = await attempt(base.replace(/\/$/, '') + cdnPath, signal, read, true);
+        cdnMisses = 0;
+        return result;
       } catch (error) {
         if (signal && signal.aborted) throw error;
         state.cdn_fallbacks += 1;
-        if (attempt.signal.aborted || error.name === 'TypeError') retryCdnAt = Date.now() + 15000;
-      } finally {
-        clearTimeout(timer);
-        if (signal) signal.removeEventListener('abort', cancel);
+        cdnMisses += 1;
+        if (cdnMisses >= MAX_CDN_MISSES) { cdnMisses = 0; retryCdnAt = Date.now() + 15000; }
       }
     }
-    return read(deploymentPrefix() + path, signal, false);
+    return read(server, signal, false, function () {});
+  }
+
+  async function readBytes(response, progress) {
+    var reader = response.body && response.body.getReader && response.body.getReader();
+    if (!reader) return response.arrayBuffer();
+    var chunks = [], size = 0;
+    for (;;) {
+      var part = await reader.read();
+      if (part.done) break;
+      progress();
+      chunks.push(part.value);
+      size += part.value.length;
+    }
+    var bytes = new Uint8Array(size), offset = 0;
+    chunks.forEach(function (chunk) { bytes.set(chunk, offset); offset += chunk.length; });
+    return bytes.buffer;
   }
 
   function loadManifest(assets, cache, signal) {
-    return withOrigin(assets.base, manifestPath(assets),
-      signal, async function (url, active, cdn) {
+    return withOrigin(assets.base, manifestPath(assets), manifestPath(assets),
+      signal, async function (url, active, cdn, progress) {
         var response = await fetch(url, {cache:cache, credentials:cdn ? 'omit' : 'same-origin', signal:active});
         if (!response.ok) throw new Error('manifest HTTP ' + response.status);
+        progress();
         var manifest = await response.json();
         if (!manifest || !manifest.assets || (manifest.version && manifest.version !== assets.manifest)) {
           throw new Error('Invalid battle manifest');
@@ -161,15 +203,20 @@
   }
 
   function loadOne(assets, record, signal) {
-    var path = record.u;
-    if (/^[a-f0-9]{64}$/i.test(record.s || '')) path += (path.includes('?') ? '&' : '?') + 'v=' + record.s;
-    return withOrigin(assets.base, path, signal, async function (url, active, cdn) {
+    var path = record.u, cdnPath = path;
+    if (/^[a-f0-9]{64}$/i.test(record.s || '')) {
+      path += (path.includes('?') ? '&' : '?') + 'v=' + record.s;
+      // Same address as asset-router.js, so the lobby and the match share one cached copy.
+      cdnPath = '/objects/' + record.s.slice(0, 2) + '/' + record.s;
+    }
+    return withOrigin(assets.base, cdnPath, path, signal, async function (url, active, cdn, progress) {
       var response = await fetch(url, {
         cache:'force-cache', signal:active, credentials:cdn ? 'omit' : 'same-origin',
         mode:cdn ? 'cors' : 'same-origin', headers:cdn ? {} : {'X-BB-Origin':'1'},
       });
       if (!response.ok) throw new Error('HTTP ' + response.status + ' ' + url);
-      var bytes = await response.arrayBuffer();
+      progress();
+      var bytes = await readBytes(response, progress);
       if (record.b && record.b !== bytes.byteLength) throw new Error('Wrong asset length');
       if (cdn && record.b && record.s && window.crypto?.subtle) {
         var hash = await window.crypto.subtle.digest('SHA-256', bytes);
@@ -178,7 +225,20 @@
       }
       ready[path] = url;
       return url;
-    });
+    }, isSmall(record));
+  }
+
+  function isSmall(record) { return record.b > 0 && record.b <= SMALL_BYTES; }
+
+  // Small and large files download side by side, each with its own number of workers.
+  function drain(records, load, share) {
+    function pool(list, workers) {
+      var next = 0;
+      async function worker() { while (next < list.length) await load(list[next++]); }
+      return Array.from({length:Math.min(list.length, Math.ceil(workers * share))}, worker);
+    }
+    return Promise.all(pool(records.filter(isSmall), SMALL_WORKERS)
+      .concat(pool(records.filter(function (r) { return !isSmall(r); }), LARGE_WORKERS)));
   }
 
   function mergeRequired(assets) {
@@ -208,12 +268,11 @@
     var signal = controller.signal;
     loadManifest(assets, 'force-cache', signal)
       .then(async function (manifest) {
-        var records = mergeRequired(assets).map(function (id) { return manifest.assets[id]; }).filter(Boolean), next = 0;
+        var records = mergeRequired(assets).map(function (id) { return manifest.assets[id]; }).filter(Boolean);
         records = records.filter(function (r) { return !isEffect(r); }).concat(records.filter(isEffect));
-        async function worker() {
-          while (!signal.aborted && next < records.length) await loadOne(assets, records[next++], signal).catch(function () {});
-        }
-        await Promise.all(Array.from({length:Math.min(records.length,4)},worker));
+        await drain(records, async function (record) {
+          if (!signal.aborted) await loadOne(assets, record, signal).catch(function () {});
+        }, .7);
       }).catch(function (err) {
         if (!signal.aborted) { socket.__warmKey = ''; note('warm_error', String(err)); }
       });
@@ -264,10 +323,8 @@
             config:assets.config, percent:percent
           })));
         }
-        var cursor = 0;
-        function worker() {
-          if (cursor >= records.length) return Promise.resolve();
-          var record = records[cursor++];
+        return drain(records, function (record) {
+          if (controller.signal.aborted) { info.aborted = true; return; }
           return loadOne(assets, record, controller.signal).then(function () {
             info.fetched += 1;
             report();
@@ -275,11 +332,8 @@
             if (controller.signal.aborted) { info.aborted = true; return; }
             info.failed += 1;
             note('asset_error', { url: record.u, error: String(error) });
-          }).then(worker);
-        }
-        var workers = [];
-        for (var i = 0; i < Math.min(MAX_CONCURRENCY, records.length); i += 1) workers.push(worker());
-        return Promise.all(workers);
+          });
+        }, 1);
       })
       .catch(function (error) {
         info.aborted = controller.signal.aborted;
@@ -422,6 +476,34 @@
     });
   }
 
+  // In the lobby, quietly fetch every battle map, so entering a room only needs the tanks.
+  async function warmMaps(contract) {
+    var line = window.navigator && window.navigator.connection;
+    if (line && (line.saveData || /2g/.test(line.effectiveType || ''))) return;
+    var pause = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
+    async function lobby() {
+      for (;;) {
+        var shell = window.document.getElementById('m8-shell');
+        var loading = state.current && !state.current.finished_at;
+        if (!loading && shell && !shell.dataset.assetLoading && /^(lobby|hall|room)/.test(shell.dataset.screen || '')) return;
+        await pause(1500);
+      }
+    }
+    await lobby();
+    await pause(2500);
+    var response = await fetch(deploymentPrefix() + '/api/assets/warm.json', {cache:'no-cache', credentials:'same-origin'});
+    if (!response.ok) return;
+    var ids = (await response.json()).ids || [];
+    var assets = {base:state.cdn_base, manifest:contract.manifest};
+    var manifest = await loadManifest(assets, 'force-cache');
+    var records = ids.map(function (id) { return manifest.assets[id]; }).filter(Boolean);
+    await drain(records, async function (record) {
+      await lobby();
+      await loadOne(assets, record).then(function () { state.warmed = (state.warmed || 0) + 1; }, function () {});
+    }, .3);
+    note('maps_warm', {files:state.warmed || 0});
+  }
+
   var CDN_PATH = /^\/(?:rez|html5\/assets[^/]*|entertainment-assets)\//;
   window.__bbAssetCdn = function (path) {
     if (!state.cdn_base || typeof path !== 'string') return '';
@@ -437,6 +519,7 @@
         var base = String((contract && contract.base) || '').replace(/\/$/, '');
         if (/^https:\/\//i.test(base)) {
           state.cdn_base = base;
+          if (window.document) warmMaps(contract).catch(function (error) { note('warm_error', String(error)); });
           if (window.navigator?.serviceWorker && /\/html5\//.test(location.pathname)) {
             window.navigator.serviceWorker.register(deploymentPrefix() + '/html5/asset-router.js',
               {scope:deploymentPrefix() + '/html5/', updateViaCache:'none'}).catch(function () {});

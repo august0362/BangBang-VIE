@@ -1472,19 +1472,22 @@ class RoomHub:
         result['match'] = dict(id=room['selection_id'], progress=dict(state.get('progress', {})),
                                messages=[m.copy() for m in room['match_messages']
                                          if not m['camp'] or m['camp'] == seat['camp']][-8:])
-        if room['phase'] != 'selecting' or state['prepared'] or not room['locked']:
+
+    def _warm_assets(self, room, profile, result):
+        """Start downloads while people wait: the map, this player's tank and confirmed tanks.
+
+        Other players' tanks stay out until locked, so this never reveals a pick.
+        Never reuse it as the final readiness generation.
+        """
+        if room['phase'] not in ('waiting', 'selecting') or self._asset_state(room)['prepared']:
             return
-        # Warm up only confirmed appearances. Never reuse this as the final readiness generation.
-        if room.get('warm_revision') != room['revision']:
-            from bangbang.services import asset_manifest
-            players = [a for a in self._battle_participants(room) if a['object_id'] in room['locked']]
-            try:
-                room['warmup'] = asset_manifest.RESOLVER.requirements(room['config'], players)
-            except (OSError, ValueError, KeyError, RuntimeError):
-                room['warmup'] = None
-            room['warm_revision'] = room['revision']
-        if room.get('warmup'):
-            result['warmup'] = deepcopy(room['warmup'])
+        from bangbang.services import asset_manifest
+        players = [a for a in self._battle_participants(room)
+                   if a['object_id'] == profile or a['object_id'] in room['locked']]
+        try:
+            result['warmup'] = deepcopy(asset_manifest.RESOLVER.requirements(room['config'], players))
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+            pass
 
     def _snapshot(self, peer, request_id='', action='status', ok=True, error=None):
         started = time.perf_counter()
@@ -1510,6 +1513,7 @@ class RoomHub:
             state = room.get('asset_state') or {}
             if room.get('selection_id') and room['phase'] in ('selecting', 'battle'):
                 self._match_snapshot(room, profile, result)
+            self._warm_assets(room, profile, result)
             requirements = state.get('requirements')
             if state.get('prepared') and requirements is not None:
                 payload = dict(requirements)

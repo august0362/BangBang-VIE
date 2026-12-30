@@ -34,7 +34,7 @@ def asset_base_url() -> str:
 
 
 def readiness_timeout() -> float:
-    return float(_env_int("BB_ASSET_READY_TIMEOUT", 12, 1, 120))
+    return float(_env_int("BB_ASSET_READY_TIMEOUT", 18, 1, 120))
 
 
 class AssetManifestError(RuntimeError):
@@ -115,12 +115,20 @@ class AssetResolver:
             "readiness_timeout_ms": int(readiness_timeout() * 1000),
         }
 
+    def warm_ids(self) -> list[str]:
+        """Files of every multiplayer map, fetched in the lobby before a room exists."""
+        index = self._load()
+        maps = index.get("maps") or {}
+        groups = [*(index.get("modes") or {}).values(), maps.get("19") or ()]
+        return list(dict.fromkeys(asset_id for group in groups for asset_id in group))
+
     def manifest_payload(self) -> dict:
         """Client-facing manifest (version + content-addressed object map)."""
         index = self._load()
         return {
             "schema": "bb-asset-manifest/v1",
             "public_media": index.get("public_media", {}),
+            "large_media": index.get("large_media", []),
             "version": index["version"],
             "protocol": int(index.get("protocol") or PROTOCOL),
             "assets": {
