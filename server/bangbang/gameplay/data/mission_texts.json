@@ -1,0 +1,1934 @@
+{
+"q1001": [
+"Ghé chơi mỗi ngày",
+"Trực tuyến đủ 20 phút trong ngày."
+],
+"q1003": [
+"Tràn đầy sinh lực",
+"Mua Thể lực 1 lần trong ngày."
+],
+"q1004": [
+"Đi mua sắm",
+"Mua 1 món ở Cửa hàng trong ngày."
+],
+"q1007": [
+"Vui một chút",
+"Tham gia 3 trận Giải trí trong ngày."
+],
+"q1008": [
+"Mê mẩn cuộc vui",
+"Giành hạng 1 ở 1 trận Giải trí trong ngày."
+],
+"q1009": [
+"Ba trận mỗi ngày",
+"Tham gia 3 trận đấu thường hoặc xếp hạng trong ngày."
+],
+"q1010": [
+"Tín đồ ghép trận",
+"Thắng 1 trận đấu thường hoặc xếp hạng trong ngày."
+],
+"q1013": [
+"Phụ bản mỗi ngày",
+"Vượt phụ bản 6 lần trong ngày."
+],
+"q1014": [
+"Tín đồ phụ bản",
+"Vượt phụ bản 15 lần trong ngày."
+],
+"q1016": [
+"Góp sức cho Guild",
+"Quyên góp để nhận 10 điểm cống hiến Guild trong ngày."
+],
+"q5002": [
+"Chinh phục Chương 5 (Khó)",
+"Vượt mọi phụ bản của Chương 5 ở độ khó Khó."
+],
+"q5003": [
+"Chinh phục Chương 6 (Khó)",
+"Vượt mọi phụ bản của Chương 6 ở độ khó Khó."
+],
+"q5004": [
+"Chinh phục Chương 7 (Khó)",
+"Vượt mọi phụ bản của Chương 7 ở độ khó Khó."
+],
+"q5005": [
+"Chinh phục Chương 8 (Khó)",
+"Vượt mọi phụ bản của Chương 8 ở độ khó Khó."
+],
+"q10001": [
+"Tiếp sức buổi trưa",
+"Đăng nhập từ 11 giờ đến 13 giờ trong ngày."
+],
+"q10002": [
+"Tiếp sức buổi tối",
+"Đăng nhập từ 17 giờ đến 19 giờ trong ngày."
+],
+"q3801": [
+"Vua chiến trường (1)",
+"Đạt hạng Đồng II."
+],
+"q3802": [
+"Vua chiến trường (2)",
+"Đạt hạng Đồng III."
+],
+"q3803": [
+"Vua chiến trường (3)",
+"Đạt hạng Bạc I."
+],
+"q3804": [
+"Vua chiến trường (4)",
+"Đạt hạng Bạc II."
+],
+"q3805": [
+"Vua chiến trường (5)",
+"Đạt hạng Bạc III."
+],
+"q3806": [
+"Vua chiến trường (6)",
+"Đạt hạng Vàng I."
+],
+"q3807": [
+"Vua chiến trường (7)",
+"Đạt hạng Vàng II."
+],
+"q3808": [
+"Vua chiến trường (8)",
+"Đạt hạng Vàng III."
+],
+"q3809": [
+"Vua chiến trường (9)",
+"Đạt hạng Bạch Kim I."
+],
+"q3810": [
+"Vua chiến trường (10)",
+"Đạt hạng Bạch Kim II."
+],
+"q3811": [
+"Vua chiến trường (11)",
+"Đạt hạng Bạch Kim III."
+],
+"q3812": [
+"Vua chiến trường (12)",
+"Đạt hạng Kim Cương I."
+],
+"q3813": [
+"Vua chiến trường (13)",
+"Đạt 1.650 điểm xếp hạng (hạng Kim Cương II)."
+],
+"q3814": [
+"Vua chiến trường (14)",
+"Đạt 1.750 điểm xếp hạng (hạng Kim Cương IV)."
+],
+"q3815": [
+"Vua chiến trường (15)",
+"Đạt 1.850 điểm xếp hạng (hạng Chỉ Huy)."
+],
+"q28003": [
+"Tiêu 2.000 Xu vàng",
+"Tiêu tổng cộng 2.000 Xu vàng trong Cửa hàng."
+],
+"q28004": [
+"Tiêu 5.000 Xu vàng",
+"Tiêu tổng cộng 5.000 Xu vàng trong Cửa hàng."
+],
+"q28005": [
+"Tiêu 10.000 Xu vàng",
+"Tiêu tổng cộng 10.000 Xu vàng trong Cửa hàng."
+],
+"q28006": [
+"Tiêu 15.000 Xu vàng",
+"Tiêu tổng cộng 15.000 Xu vàng trong Cửa hàng."
+],
+"q28007": [
+"Tiêu 25.000 Xu vàng",
+"Tiêu tổng cộng 25.000 Xu vàng trong Cửa hàng."
+],
+"q28008": [
+"Tiêu 30.000 Xu vàng",
+"Tiêu tổng cộng 30.000 Xu vàng trong Cửa hàng."
+],
+"q28009": [
+"Tiêu 60.000 Xu vàng",
+"Tiêu tổng cộng 60.000 Xu vàng trong Cửa hàng."
+],
+"q28010": [
+"Tiêu 100.000 Xu vàng",
+"Tiêu tổng cộng 100.000 Xu vàng trong Cửa hàng."
+],
+"q28012": [
+"Tiêu Xu nhận quà lớn",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28013": [
+"Quà tiêu Xu của Cửu Vĩ Hồ",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28014": [
+"Quà tiêu Xu của Cửu Vĩ Hồ",
+"Tiêu tổng cộng 5.000 Xu vàng trong Cửa hàng."
+],
+"q28015": [
+"Quà tiêu Xu của Cửu Vĩ Hồ",
+"Tiêu tổng cộng 10.000 Xu vàng trong Cửa hàng."
+],
+"q28061": [
+"Tiêu 5.000 Xu vàng",
+"Tiêu tổng cộng 5.000 Xu vàng trong Cửa hàng."
+],
+"q28062": [
+"Tiêu 10.000 Xu vàng",
+"Tiêu tổng cộng 10.000 Xu vàng trong Cửa hàng."
+],
+"q28063": [
+"Tiêu 30.000 Xu vàng",
+"Tiêu tổng cộng 30.000 Xu vàng trong Cửa hàng."
+],
+"q28064": [
+"Tiêu 50.000 Xu vàng",
+"Tiêu tổng cộng 50.000 Xu vàng trong Cửa hàng."
+],
+"q28065": [
+"Tiêu 100.000 Xu vàng",
+"Tiêu tổng cộng 100.000 Xu vàng trong Cửa hàng."
+],
+"q28066": [
+"Tiêu 200.000 Xu vàng",
+"Tiêu tổng cộng 200.000 Xu vàng trong Cửa hàng."
+],
+"q28067": [
+"Tiêu 400.000 Xu vàng",
+"Tiêu tổng cộng 400.000 Xu vàng trong Cửa hàng."
+],
+"q28068": [
+"Tiêu 800.000 Xu vàng",
+"Tiêu tổng cộng 800.000 Xu vàng trong Cửa hàng."
+],
+"q28094": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28096": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28098": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28100": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28102": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28104": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28106": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28108": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28110": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28112": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28114": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28116": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28118": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28120": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28122": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28124": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28126": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28128": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28130": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28132": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28134": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28136": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28138": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q28140": [
+"Tiêu Xu nhận quà",
+"Tiêu tổng cộng 1.000 Xu vàng trong Cửa hàng."
+],
+"q9907215": [
+"Chinh phục cấp 15",
+"Nâng nhân vật lên cấp 15."
+],
+"q9907216": [
+"Chinh phục cấp 16",
+"Nâng nhân vật lên cấp 16."
+],
+"q9907217": [
+"Chinh phục cấp 17",
+"Nâng nhân vật lên cấp 17."
+],
+"q9907218": [
+"Chinh phục cấp 18",
+"Nâng nhân vật lên cấp 18."
+],
+"q9907219": [
+"Chinh phục cấp 19",
+"Nâng nhân vật lên cấp 19."
+],
+"q9907220": [
+"Chinh phục cấp 20",
+"Nâng nhân vật lên cấp 20."
+],
+"q9907221": [
+"Chinh phục cấp 21",
+"Nâng nhân vật lên cấp 21."
+],
+"q9907222": [
+"Chinh phục cấp 22",
+"Nâng nhân vật lên cấp 22."
+],
+"q9907223": [
+"Chinh phục cấp 23",
+"Nâng nhân vật lên cấp 23."
+],
+"q9907224": [
+"Chinh phục cấp 24",
+"Nâng nhân vật lên cấp 24."
+],
+"q9907225": [
+"Chinh phục cấp 25",
+"Nâng nhân vật lên cấp 25."
+],
+"q9907226": [
+"Chinh phục cấp 26",
+"Nâng nhân vật lên cấp 26."
+],
+"q9907227": [
+"Chinh phục cấp 27",
+"Nâng nhân vật lên cấp 27."
+],
+"q9907228": [
+"Chinh phục cấp 28",
+"Nâng nhân vật lên cấp 28."
+],
+"q9907229": [
+"Chinh phục cấp 29",
+"Nâng nhân vật lên cấp 29."
+],
+"q9907230": [
+"Chinh phục cấp 30",
+"Nâng nhân vật lên cấp 30."
+],
+"q9907231": [
+"Chinh phục cấp 31",
+"Nâng nhân vật lên cấp 31."
+],
+"q9907232": [
+"Chinh phục cấp 32",
+"Nâng nhân vật lên cấp 32."
+],
+"q9907233": [
+"Chinh phục cấp 33",
+"Nâng nhân vật lên cấp 33."
+],
+"q9907234": [
+"Chinh phục cấp 34",
+"Nâng nhân vật lên cấp 34."
+],
+"q9907235": [
+"Chinh phục cấp 35",
+"Nâng nhân vật lên cấp 35."
+],
+"q9907236": [
+"Chinh phục cấp 36",
+"Nâng nhân vật lên cấp 36."
+],
+"q9907237": [
+"Chinh phục cấp 37",
+"Nâng nhân vật lên cấp 37."
+],
+"q9907238": [
+"Chinh phục cấp 38",
+"Nâng nhân vật lên cấp 38."
+],
+"q9907239": [
+"Chinh phục cấp 39",
+"Nâng nhân vật lên cấp 39."
+],
+"q9907240": [
+"Chinh phục cấp 40",
+"Nâng nhân vật lên cấp 40."
+],
+"q9907302": [
+"Tank cấp 2",
+"Nâng một tank bất kỳ lên cấp 2."
+],
+"q9907303": [
+"Tank cấp 3",
+"Nâng một tank bất kỳ lên cấp 3."
+],
+"q9907304": [
+"Tank cấp 4",
+"Nâng một tank bất kỳ lên cấp 4."
+],
+"q9907305": [
+"Tank cấp 5",
+"Nâng một tank bất kỳ lên cấp 5."
+],
+"q9907306": [
+"Tank cấp 6",
+"Nâng một tank bất kỳ lên cấp 6."
+],
+"q9907430": [
+"Bộ sưu tập 30 tank",
+"Sở hữu 30 tank."
+],
+"q9907435": [
+"Bộ sưu tập 35 tank",
+"Sở hữu 35 tank."
+],
+"q9907440": [
+"Bộ sưu tập 40 tank",
+"Sở hữu 40 tank."
+],
+"q9907445": [
+"Bộ sưu tập 45 tank",
+"Sở hữu 45 tank."
+],
+"q9907450": [
+"Bộ sưu tập 50 tank",
+"Sở hữu 50 tank."
+],
+"q9907455": [
+"Bộ sưu tập 55 tank",
+"Sở hữu 55 tank."
+],
+"q9907460": [
+"Bộ sưu tập 60 tank",
+"Sở hữu 60 tank."
+],
+"q9907465": [
+"Bộ sưu tập 65 tank",
+"Sở hữu 65 tank."
+],
+"q3118": [
+"Giữ vững trận địa",
+"Chiếm 1 cứ điểm."
+],
+"q3201": [
+"Vua đấu trường",
+"Hạ gục 3 tank địch khi đấu với người chơi khác."
+],
+"q3321": [
+"Sân bay gặp nạn",
+"Vượt phụ bản “Sân bay gặp nạn” (Chương 4) 1 lần."
+],
+"q3322": [
+"Nhà ga phục kích",
+"Vượt phụ bản “Nhà ga phục kích” (Chương 4) 1 lần."
+],
+"q3323": [
+"Chiến hạm cuồng phong",
+"Vượt phụ bản “Chiến hạm cuồng phong” (Chương 4) 1 lần."
+],
+"q3324": [
+"Rừng dã chiến",
+"Vượt phụ bản “Rừng dã chiến” (Chương 4) 1 lần."
+],
+"q3325": [
+"Công xưởng tank",
+"Vượt phụ bản “Công xưởng tank” (Chương 4) 1 lần."
+],
+"q3326": [
+"Tank cuồng bạo",
+"Vượt phụ bản “Tank cuồng bạo” (Chương 4) 1 lần."
+],
+"q3327": [
+"Người ngoài hành tinh xâm lược",
+"Vượt phụ bản “Người ngoài hành tinh xâm lược” (Chương 5) 1 lần."
+],
+"q3328": [
+"Giải cứu sinh tử",
+"Vượt phụ bản “Giải cứu sinh tử” (Chương 5) 1 lần."
+],
+"q3329": [
+"Thu hồi trạm không gian",
+"Vượt phụ bản “Thu hồi trạm không gian” (Chương 5) 1 lần."
+],
+"q3330": [
+"Phản công tuyệt địa",
+"Vượt phụ bản “Phản công tuyệt địa” (Chương 5) 1 lần."
+],
+"q3331": [
+"Đại chiến người ngoài hành tinh",
+"Vượt phụ bản “Đại chiến người ngoài hành tinh” (Chương 5) 1 lần."
+],
+"q3332": [
+"Trận chiến thủ lĩnh",
+"Vượt phụ bản “Trận chiến thủ lĩnh” (Chương 5) 1 lần."
+],
+"q3333": [
+"Giải cứu nữ vương",
+"Vượt phụ bản “Giải cứu nữ vương” (Chương 6) 1 lần."
+],
+"q3334": [
+"Thu hồi động cơ",
+"Vượt phụ bản “Thu hồi động cơ” (Chương 6) 1 lần."
+],
+"q3335": [
+"Chiến binh Sith",
+"Vượt phụ bản “Chiến binh Sith” (Chương 6) 1 lần."
+],
+"q3336": [
+"Người phán quyết",
+"Vượt phụ bản “Người phán quyết” (Chương 6) 1 lần."
+],
+"q3337": [
+"Behemoth tinh không",
+"Vượt phụ bản “Behemoth tinh không” (Chương 6) 1 lần."
+],
+"q3338": [
+"Bá tước Dooku",
+"Vượt phụ bản “Bá tước Dooku” (Chương 6) 1 lần."
+],
+"q3339": [
+"Resident Evil",
+"Vượt phụ bản “Resident Evil” (Chương 7) 1 lần."
+],
+"q3340": [
+"Tìm kiếm bệnh dịch",
+"Vượt phụ bản “Tìm kiếm bệnh dịch” (Chương 7) 1 lần."
+],
+"q3341": [
+"Lính sinh hóa",
+"Vượt phụ bản “Lính sinh hóa” (Chương 7) 1 lần."
+],
+"q3342": [
+"Thành phố chết",
+"Vượt phụ bản “Thành phố chết” (Chương 7) 1 lần."
+],
+"q3343": [
+"Red Bee",
+"Vượt phụ bản “Red Bee” (Chương 7) 1 lần."
+],
+"q3344": [
+"Sống hay chết",
+"Vượt phụ bản “Sống hay chết” (Chương 7) 1 lần."
+],
+"q3345": [
+"Hoang mạc chết chóc",
+"Vượt phụ bản “Hoang mạc chết chóc” (Chương 8) 1 lần."
+],
+"q3346": [
+"Căn cứ hoang mạc",
+"Vượt phụ bản “Căn cứ hoang mạc” (Chương 8) 1 lần."
+],
+"q3347": [
+"Bình minh đẫm máu",
+"Vượt phụ bản “Bình minh đẫm máu” (Chương 8) 1 lần."
+],
+"q3348": [
+"Trở lại thành phố",
+"Vượt phụ bản “Trở lại thành phố” (Chương 8) 1 lần."
+],
+"q3349": [
+"Bóng ma căn cứ",
+"Vượt phụ bản “Bóng ma căn cứ” (Chương 8) 1 lần."
+],
+"q3350": [
+"Nguồn gốc tận thế",
+"Vượt phụ bản “Nguồn gốc tận thế” (Chương 8) 1 lần."
+],
+"q3351": [
+"Mê cung kinh hoàng",
+"Vượt phụ bản “Mê cung kinh hoàng” (Chương 9) 1 lần."
+],
+"q3601": [
+"Cắt đường tiếp tế",
+"Phá hủy 1 hộp sửa chữa của địch."
+],
+"q3602": [
+"Dọn sạch tháp pháo",
+"Phá hủy 1 tháp pháo của địch."
+],
+"q3603": [
+"Mục tiêu sống",
+"Hạ gục 5 tank địch khi đấu với người chơi khác."
+],
+"q3604": [
+"Đánh thẳng vào căn cứ địch",
+"Thắng 1 trận ở chế độ Phá trụ (phá hủy căn cứ địch)."
+],
+"q3605": [
+"Thử tài một phen",
+"Hoàn thành 10 trận đấu thường hoặc xếp hạng."
+],
+"q3606": [
+"Chút thành tựu",
+"Thắng 10 trận đấu thường hoặc xếp hạng."
+],
+"q3607": [
+"Dày dạn trận mạc",
+"Hoàn thành 30 trận đấu thường hoặc xếp hạng."
+],
+"q3608": [
+"Tướng quân bách thắng",
+"Thắng 30 trận đấu thường hoặc xếp hạng."
+],
+"q3610": [
+"Chiến công đầu",
+"Giành mạng hạ gục đầu tiên của trận đấu."
+],
+"q3611": [
+"Hạ gục đôi",
+"Hạ gục 2 tank địch trong thời gian ngắn."
+],
+"q3612": [
+"Hạ gục ba",
+"Hạ gục 3 tank địch trong thời gian ngắn."
+],
+"q3613": [
+"Khống chế kẻ địch",
+"Khống chế tank địch 1 lần (choáng, trói chân, câm lặng…)."
+],
+"q3614": [
+"Có thù phải trả",
+"Báo thù 1 lần: hạ gục người vừa hạ gục bạn."
+],
+"q3615": [
+"Đại khai sát giới",
+"Hạ gục liên tiếp 3 tank địch trong một trận mà không bị hạ gục."
+],
+"q3616": [
+"Làm chủ trận đấu",
+"Hạ gục liên tiếp 4 tank địch trong một trận mà không bị hạ gục."
+],
+"q3617": [
+"Địch gục như ngả rạ",
+"Hạ gục liên tiếp 5 tank địch trong một trận mà không bị hạ gục."
+],
+"q3618": [
+"Không ai cản nổi",
+"Hạ gục liên tiếp 6 tank địch trong một trận mà không bị hạ gục."
+],
+"q3619": [
+"Cuồng sát",
+"Hạ gục liên tiếp 7 tank địch trong một trận mà không bị hạ gục."
+],
+"q3620": [
+"Ra tay như quỷ dữ",
+"Hạ gục liên tiếp 8 tank địch trong một trận mà không bị hạ gục."
+],
+"q3621": [
+"Ra tay như thần",
+"Hạ gục liên tiếp 9 tank địch trong một trận mà không bị hạ gục."
+],
+"q3622": [
+"Vượt trên cả thần",
+"Hạ gục liên tiếp 10 tank địch trong một trận mà không bị hạ gục."
+],
+"q3623": [
+"Kẻ hủy diệt tank",
+"Hạ gục 20 tank địch trong một trận."
+],
+"q3624": [
+"Chăm học khổ luyện",
+"Nâng nhân vật lên cấp 7."
+],
+"q3625": [
+"Bắt đầu có nghề",
+"Nâng nhân vật lên cấp 8."
+],
+"q3626": [
+"Tinh thông mọi bề",
+"Nâng nhân vật lên cấp 9."
+],
+"q3627": [
+"Quen tay quen việc",
+"Nâng nhân vật lên cấp 10."
+],
+"q3628": [
+"Ngày càng lên tay",
+"Nâng nhân vật lên cấp 11."
+],
+"q3629": [
+"Đã có chút danh tiếng",
+"Nâng nhân vật lên cấp 12."
+],
+"q3630": [
+"Tay nghề điêu luyện",
+"Nâng nhân vật lên cấp 13."
+],
+"q3631": [
+"Ngôi sao mới nổi",
+"Nâng nhân vật lên cấp 14."
+],
+"q3632": [
+"Cao thủ ngày mai",
+"Nâng nhân vật lên cấp 15."
+],
+"q4103": [
+"Trợ thủ trưởng thành (3)",
+"Nâng trợ thủ lên cấp 3."
+],
+"q4301": [
+"Trợ thủ tăng sao (1)",
+"Nâng trợ thủ lên 1 sao."
+],
+"q4421": [
+"Sân bay gặp nạn (Khó)",
+"Vượt phụ bản “Sân bay gặp nạn” (Chương 4) ở độ khó Khó 1 lần."
+],
+"q4422": [
+"Nhà ga phục kích (Khó)",
+"Vượt phụ bản “Nhà ga phục kích” (Chương 4) ở độ khó Khó 1 lần."
+],
+"q4423": [
+"Chiến hạm cuồng phong (Khó)",
+"Vượt phụ bản “Chiến hạm cuồng phong” (Chương 4) ở độ khó Khó 1 lần."
+],
+"q4424": [
+"Rừng dã chiến (Khó)",
+"Vượt phụ bản “Rừng dã chiến” (Chương 4) ở độ khó Khó 1 lần."
+],
+"q4425": [
+"Công xưởng tank (Khó)",
+"Vượt phụ bản “Công xưởng tank” (Chương 4) ở độ khó Khó 1 lần."
+],
+"q4426": [
+"Tank cuồng bạo (Khó)",
+"Vượt phụ bản “Tank cuồng bạo” (Chương 4) ở độ khó Khó 1 lần."
+],
+"q4427": [
+"Ngoài hành tinh xâm lược (Khó)",
+"Vượt phụ bản “Người ngoài hành tinh xâm lược” (Chương 5) ở độ khó Khó 1 lần."
+],
+"q4428": [
+"Giải cứu sinh tử (Khó)",
+"Vượt phụ bản “Giải cứu sinh tử” (Chương 5) ở độ khó Khó 1 lần."
+],
+"q4429": [
+"Thu hồi trạm không gian (Khó)",
+"Vượt phụ bản “Thu hồi trạm không gian” (Chương 5) ở độ khó Khó 1 lần."
+],
+"q4430": [
+"Phản công tuyệt địa (Khó)",
+"Vượt phụ bản “Phản công tuyệt địa” (Chương 5) ở độ khó Khó 1 lần."
+],
+"q4431": [
+"Đại chiến ngoài hành tinh (Khó)",
+"Vượt phụ bản “Đại chiến người ngoài hành tinh” (Chương 5) ở độ khó Khó 1 lần."
+],
+"q4432": [
+"Trận chiến thủ lĩnh (Khó)",
+"Vượt phụ bản “Trận chiến thủ lĩnh” (Chương 5) ở độ khó Khó 1 lần."
+],
+"q4433": [
+"Giải cứu nữ vương (Khó)",
+"Vượt phụ bản “Giải cứu nữ vương” (Chương 6) ở độ khó Khó 1 lần."
+],
+"q4434": [
+"Thu hồi động cơ (Khó)",
+"Vượt phụ bản “Thu hồi động cơ” (Chương 6) ở độ khó Khó 1 lần."
+],
+"q4435": [
+"Chiến binh Sith (Khó)",
+"Vượt phụ bản “Chiến binh Sith” (Chương 6) ở độ khó Khó 1 lần."
+],
+"q4436": [
+"Người phán quyết (Khó)",
+"Vượt phụ bản “Người phán quyết” (Chương 6) ở độ khó Khó 1 lần."
+],
+"q4437": [
+"Behemoth tinh không (Khó)",
+"Vượt phụ bản “Behemoth tinh không” (Chương 6) ở độ khó Khó 1 lần."
+],
+"q4438": [
+"Bá tước Dooku (Khó)",
+"Vượt phụ bản “Bá tước Dooku” (Chương 6) ở độ khó Khó 1 lần."
+],
+"q4439": [
+"Resident Evil (Khó)",
+"Vượt phụ bản “Resident Evil” (Chương 7) ở độ khó Khó 1 lần."
+],
+"q4440": [
+"Tìm kiếm bệnh dịch (Khó)",
+"Vượt phụ bản “Tìm kiếm bệnh dịch” (Chương 7) ở độ khó Khó 1 lần."
+],
+"q4441": [
+"Lính sinh hóa (Khó)",
+"Vượt phụ bản “Lính sinh hóa” (Chương 7) ở độ khó Khó 1 lần."
+],
+"q4442": [
+"Thành phố chết (Khó)",
+"Vượt phụ bản “Thành phố chết” (Chương 7) ở độ khó Khó 1 lần."
+],
+"q4443": [
+"Red Bee (Khó)",
+"Vượt phụ bản “Red Bee” (Chương 7) ở độ khó Khó 1 lần."
+],
+"q4444": [
+"Sống hay chết (Khó)",
+"Vượt phụ bản “Sống hay chết” (Chương 7) ở độ khó Khó 1 lần."
+],
+"q4445": [
+"Hoang mạc chết chóc (Khó)",
+"Vượt phụ bản “Hoang mạc chết chóc” (Chương 8) ở độ khó Khó 1 lần."
+],
+"q4446": [
+"Căn cứ hoang mạc (Khó)",
+"Vượt phụ bản “Căn cứ hoang mạc” (Chương 8) ở độ khó Khó 1 lần."
+],
+"q4447": [
+"Bình minh đẫm máu (Khó)",
+"Vượt phụ bản “Bình minh đẫm máu” (Chương 8) ở độ khó Khó 1 lần."
+],
+"q4448": [
+"Trở lại thành phố (Khó)",
+"Vượt phụ bản “Trở lại thành phố” (Chương 8) ở độ khó Khó 1 lần."
+],
+"q4449": [
+"Bóng ma căn cứ (Khó)",
+"Vượt phụ bản “Bóng ma căn cứ” (Chương 8) ở độ khó Khó 1 lần."
+],
+"q4450": [
+"Nguồn gốc tận thế (Khó)",
+"Vượt phụ bản “Nguồn gốc tận thế” (Chương 8) ở độ khó Khó 1 lần."
+],
+"q4451": [
+"Mê cung kinh hoàng (Khó)",
+"Vượt phụ bản “Mê cung kinh hoàng” (Chương 9) ở độ khó Khó 1 lần."
+],
+"q4502": [
+"Nâng cấp tank",
+"Nâng một tank bất kỳ lên cấp 2."
+],
+"q4603": [
+"Sưu tầm tank",
+"Sở hữu 3 tank."
+],
+"q4701": [
+"Vua chiến tranh",
+"Nâng nhân vật lên cấp 6."
+],
+"q8003": [
+"Lính đánh thuê gian ác",
+"Vượt phụ bản “Lính đánh thuê gian ác” (Chương 1)."
+],
+"q8007": [
+"Hăng hái ra trận",
+"Hoàn thành 1 trận đấu thường hoặc xếp hạng."
+],
+"q8009": [
+"Chiến đấu lần nữa",
+"Hoàn thành 1 trận đấu thường hoặc xếp hạng."
+],
+"q8021": [
+"Xem bảng xếp hạng",
+"Mở bảng xếp hạng."
+],
+"q8101": [
+"Đột kích sấm sét",
+"Vượt phụ bản “Đột kích sấm sét” (Chương 1)."
+],
+"q8102": [
+"Trận chiến quyết liệt",
+"Vượt phụ bản “Trận chiến quyết liệt” (Chương 1)."
+],
+"q8103": [
+"Mỏ vàng",
+"Vượt phụ bản “Mỏ vàng” (Chương 1)."
+],
+"q8104": [
+"Anh hùng cứu mỹ nhân",
+"Vượt phụ bản “Anh hùng cứu mỹ nhân” (Chương 1)."
+],
+"q8201": [
+"Thoát khỏi trại giam",
+"Vượt phụ bản “Thoát khỏi trại giam” (Chương 2)."
+],
+"q8202": [
+"Nhảy vực cầu sinh",
+"Vượt phụ bản “Nhảy vực cầu sinh” (Chương 2)."
+],
+"q8203": [
+"Thoát khỏi miệng hổ",
+"Vượt phụ bản “Thoát khỏi miệng hổ” (Chương 2)."
+],
+"q8211": [
+"Thoát khỏi trại giam (Khó)",
+"Vượt phụ bản “Thoát khỏi trại giam” (Chương 2) ở độ khó Khó."
+],
+"q8212": [
+"Nhảy vực cầu sinh (Khó)",
+"Vượt phụ bản “Nhảy vực cầu sinh” (Chương 2) ở độ khó Khó 1 lần."
+],
+"q8213": [
+"Thoát khỏi miệng hổ (Khó)",
+"Vượt phụ bản “Thoát khỏi miệng hổ” (Chương 2) ở độ khó Khó 1 lần."
+],
+"q8301": [
+"Tàu ngầm đáng sợ",
+"Vượt phụ bản “Tàu ngầm đáng sợ” (Chương 2)."
+],
+"q8302": [
+"Con đường dũng sĩ",
+"Vượt phụ bản “Con đường dũng sĩ” (Chương 2)."
+],
+"q8303": [
+"Nhện đấu tank siêu cấp",
+"Vượt phụ bản “Nhện đấu tank siêu cấp” (Chương 2)."
+],
+"q8311": [
+"Tàu ngầm đáng sợ (Khó)",
+"Vượt phụ bản “Tàu ngầm đáng sợ” (Chương 2) ở độ khó Khó 1 lần."
+],
+"q8312": [
+"Con đường dũng sĩ (Khó)",
+"Vượt phụ bản “Con đường dũng sĩ” (Chương 2) ở độ khó Khó 1 lần."
+],
+"q8313": [
+"Nhện đấu tank siêu cấp (Khó)",
+"Vượt phụ bản “Nhện đấu tank siêu cấp” (Chương 2) ở độ khó Khó 1 lần."
+],
+"q8401": [
+"Truy kích cường địch",
+"Vượt phụ bản “Truy kích cường địch” (Chương 3)."
+],
+"q8402": [
+"Bảo vệ cầu",
+"Vượt phụ bản “Bảo vệ cầu” (Chương 3)."
+],
+"q8403": [
+"Xe lửa cuồng bạo",
+"Vượt phụ bản “Xe lửa cuồng bạo” (Chương 3)."
+],
+"q8411": [
+"Truy kích cường địch (Khó)",
+"Vượt phụ bản “Truy kích cường địch” (Chương 3) ở độ khó Khó 1 lần."
+],
+"q8412": [
+"Bảo vệ cầu (Khó)",
+"Vượt phụ bản “Bảo vệ cầu” (Chương 3) ở độ khó Khó 1 lần."
+],
+"q8413": [
+"Xe lửa cuồng bạo (Khó)",
+"Vượt phụ bản “Xe lửa cuồng bạo” (Chương 3) ở độ khó Khó 1 lần."
+],
+"q8501": [
+"Cuộc chiến bờ biển",
+"Vượt phụ bản “Cuộc chiến bờ biển” (Chương 3)."
+],
+"q8502": [
+"Phá hủy đạn đạo",
+"Vượt phụ bản “Phá hủy đạn đạo” (Chương 3)."
+],
+"q8503": [
+"Chiến hạm trọng yếu",
+"Vượt phụ bản “Chiến hạm trọng yếu” (Chương 3)."
+],
+"q8511": [
+"Cuộc chiến bờ biển (Khó)",
+"Vượt phụ bản “Cuộc chiến bờ biển” (Chương 3) ở độ khó Khó 1 lần."
+],
+"q8512": [
+"Phá hủy đạn đạo (Khó)",
+"Vượt phụ bản “Phá hủy đạn đạo” (Chương 3) ở độ khó Khó 1 lần."
+],
+"q8513": [
+"Chiến hạm trọng yếu (Khó)",
+"Vượt phụ bản “Chiến hạm trọng yếu” (Chương 3) ở độ khó Khó 1 lần."
+],
+"q28016": [
+"Nhiệm vụ trưởng thành",
+"Nâng nhân vật lên cấp 10."
+],
+"q28017": [
+"Nhiệm vụ trưởng thành",
+"Vượt phụ bản “Nhện đấu tank siêu cấp” (Chương 2)."
+],
+"q28018": [
+"Nhiệm vụ trưởng thành",
+"Tham gia 5 trận Giải trí."
+],
+"q28019": [
+"Nhiệm vụ trưởng thành",
+"Thắng 15 trận đấu thường hoặc xếp hạng."
+],
+"q28020": [
+"Nhiệm vụ trưởng thành",
+"Nâng nhân vật lên cấp 15."
+],
+"q28021": [
+"Nhiệm vụ trưởng thành",
+"Nâng một tank bất kỳ lên cấp 4."
+],
+"q28022": [
+"Nhiệm vụ trưởng thành",
+"Thắng 20 trận xếp hạng."
+],
+"q28023": [
+"Nhiệm vụ trưởng thành",
+"Nâng một tank bất kỳ lên cấp 5."
+],
+"q9907101": [
+"Khởi động xếp hạng",
+"Tham gia 3 trận xếp hạng."
+],
+"q9907102": [
+"Chiến thắng xếp hạng",
+"Thắng 3 trận xếp hạng."
+],
+"q9907103": [
+"Đồng đội ăn ý",
+"Đạt tổng cộng 20 lần hạ gục hoặc hỗ trợ."
+],
+"a1001": [
+"Tân binh ra trận",
+"Hoàn thành 1 trận đấu."
+],
+"a1002": [
+"Thử tài một phen",
+"Hoàn thành 10 trận đấu."
+],
+"a1003": [
+"Dày dạn trận mạc",
+"Hoàn thành 100 trận đấu."
+],
+"a1004": [
+"Nếm vị chiến thắng",
+"Thắng 1 trận đấu thường hoặc xếp hạng."
+],
+"a1005": [
+"Chút thành tựu",
+"Thắng 10 trận đấu thường hoặc xếp hạng."
+],
+"a1006": [
+"Tướng quân bách thắng",
+"Thắng 100 trận đấu thường hoặc xếp hạng."
+],
+"a1014": [
+"Nhà sưu tầm tank",
+"Sở hữu 12 tank."
+],
+"a1015": [
+"Thua keo này bày keo khác",
+"Thua đủ 100 trận đấu thường hoặc xếp hạng."
+],
+"a1016": [
+"Khí thế ngút trời",
+"Giành 1 huy chương sau trận đấu."
+],
+"a1017": [
+"Vua chiến trường",
+"Giành tổng cộng 10 huy chương sau các trận đấu."
+],
+"a1018": [
+"Vua của các vua",
+"Giành tổng cộng 100 huy chương sau các trận đấu."
+],
+"a1029": [
+"Bảo tàng tank",
+"Sở hữu 18 tank."
+],
+"a1030": [
+"Tôi yêu gấu trúc",
+"Nâng tank Panda lên cấp 5."
+],
+"a1032": [
+"Tự do bay lượn",
+"Nâng tank Gundam lên cấp 5."
+],
+"a1033": [
+"Thiên la địa võng",
+"Nâng tank Spider Man lên cấp 5."
+],
+"a1034": [
+"Cứu người là trên hết",
+"Nâng tank Chopper lên cấp 5."
+],
+"a1035": [
+"Bóng ma trong đêm",
+"Nâng tank Dark Knight lên cấp 5."
+],
+"a1036": [
+"Đỡ khiên của ta này",
+"Nâng tank Captain lên cấp 5."
+],
+"a1038": [
+"Gã khổng lồ",
+"Nâng tank Hulk lên cấp 5."
+],
+"a1040": [
+"Đánh mãi không chết",
+"Nâng tank Pegasus lên cấp 5."
+],
+"a1041": [
+"Sư phụ, con đến đây",
+"Nâng tank Ngộ Không lên cấp 5."
+],
+"a1042": [
+"Cậu bé Hồ Lô thần kỳ",
+"Nâng tank Hồ Lô lên cấp 5."
+],
+"a1043": [
+"Thợ săn tà linh",
+"Nâng tank Ghost Rider lên cấp 5."
+],
+"a1044": [
+"Sấm sét từ trời cao",
+"Nâng tank Thor lên cấp 5."
+],
+"a1045": [
+"Móng vuốt xé gió",
+"Nâng tank Người Sói lên cấp 5."
+],
+"a1046": [
+"Soái ca rừng xanh",
+"Nâng tank Legolas lên cấp 5."
+],
+"a1047": [
+"Ai dám đấu tay đôi?",
+"Nâng tank Songoku lên cấp 5."
+],
+"a1048": [
+"Đuổi đến chân trời",
+"Nâng tank Thánh Gióng lên cấp 5."
+],
+"a1049": [
+"Thân bất tử",
+"Nâng tank Naruto lên cấp 5."
+],
+"a1050": [
+"Cục xà phòng trơn tuột",
+"Nâng tank Bọt Biển lên cấp 5."
+],
+"a1051": [
+"Nắm đấm là chân lý",
+"Nâng tank Luffy lên cấp 5."
+],
+"a1052": [
+"Thần Long đại hiệp",
+"Nâng tank Panda lên cấp 6."
+],
+"a1054": [
+"Bảo vệ vũ trụ",
+"Nâng tank Gundam lên cấp 6."
+],
+"a1055": [
+"Gai độc",
+"Nâng tank Spider Man lên cấp 6."
+],
+"a1056": [
+"Diệu thủ hồi xuân",
+"Nâng tank Chopper lên cấp 6."
+],
+"a1057": [
+"Hiệp sĩ bóng ma",
+"Nâng tank Dark Knight lên cấp 6."
+],
+"a1058": [
+"Bức tường kiên cố",
+"Nâng tank Captain lên cấp 6."
+],
+"a1060": [
+"Cặp giò bự",
+"Nâng tank Hulk lên cấp 6."
+],
+"a1062": [
+"Mạnh nhất vũ trụ",
+"Nâng tank Pegasus lên cấp 6."
+],
+"a1063": [
+"Đại náo thiên cung",
+"Nâng tank Ngộ Không lên cấp 6."
+],
+"a1064": [
+"Búp bê phúc lộc",
+"Nâng tank Hồ Lô lên cấp 6."
+],
+"a1065": [
+"Nhìn vào mắt ta này",
+"Nâng tank Ghost Rider lên cấp 6."
+],
+"a1066": [
+"Tia sét phán quyết",
+"Nâng tank Thor lên cấp 6."
+],
+"a1067": [
+"Cuồng lang khát máu",
+"Nâng tank Người Sói lên cấp 6."
+],
+"a1068": [
+"Mũi tên diệt rồng",
+"Nâng tank Legolas lên cấp 6."
+],
+"a1069": [
+"Siêu Saiyan",
+"Nâng tank Songoku lên cấp 6."
+],
+"a1070": [
+"Gậy tre, ngựa sắt",
+"Nâng tank Thánh Gióng lên cấp 6."
+],
+"a1071": [
+"Chín đuôi",
+"Nâng tank Naruto lên cấp 6."
+],
+"a1072": [
+"Bọt Biển",
+"Nâng tank Bọt Biển lên cấp 6."
+],
+"a1073": [
+"Vua hải tặc",
+"Nâng tank Luffy lên cấp 6."
+],
+"a1074": [
+"Giật điện không thương lượng",
+"Nâng tank Pikachu lên cấp 6."
+],
+"a1075": [
+"Mười bước một mạng",
+"Nâng tank Sát thủ lên cấp 6."
+],
+"a1112": [
+"Tinh linh của cây",
+"Nâng tank Groot lên cấp 6."
+],
+"a1113": [
+"Thần cây",
+"Nâng tank Groot lên cấp 6."
+],
+"a1150": [
+"Mưu lược thời loạn",
+"Nâng tank Gia Cát Lượng lên cấp 6."
+],
+"a1151": [
+"Quân sư phong vân",
+"Nâng tank Gia Cát Lượng lên cấp 6."
+],
+"a1158": [
+"Vàng óng ánh",
+"Nâng tank Gilgamesh lên cấp 6."
+],
+"a1159": [
+"Vị vua cổ xưa nhất",
+"Nâng tank Gilgamesh lên cấp 6."
+],
+"a1160": [
+"Đạo tặc ngân hà",
+"Nâng tank Star Lord lên cấp 6."
+],
+"a1161": [
+"Tay súng vũ trụ",
+"Nâng tank Star Lord lên cấp 6."
+],
+"a1162": [
+"Lời thì thầm của rồng",
+"Nâng tank Natsu lên cấp 6."
+],
+"a1163": [
+"Long thần giáng lâm",
+"Nâng tank Natsu lên cấp 6."
+],
+"a1164": [
+"Kiêu hùng thời loạn",
+"Nâng tank Tào Tháo lên cấp 6."
+],
+"a1165": [
+"Hào kiệt loạn thế",
+"Nâng tank Tào Tháo lên cấp 6."
+],
+"a1166": [
+"Chúa tể cái chết",
+"Nâng tank Hades lên cấp 6."
+],
+"a1167": [
+"Hoàng đế cõi âm",
+"Nâng tank Hades lên cấp 6."
+],
+"a1168": [
+"Ninja thiên tài",
+"Nâng tank Sasuke lên cấp 6."
+],
+"a1169": [
+"Mắt luân hồi",
+"Nâng tank Sasuke lên cấp 6."
+],
+"a1170": [
+"Giao long ra biển lớn",
+"Nâng tank Lạc Long Quân lên cấp 6."
+],
+"a1171": [
+"Long Vương bốn biển",
+"Nâng tank Lạc Long Quân lên cấp 6."
+],
+"a1172": [
+"Giương buồm tự do",
+"Nâng tank Apocalypse lên cấp 6."
+],
+"a1173": [
+"Đỉnh cao chinh phục",
+"Nâng tank Apocalypse lên cấp 6."
+],
+"a1174": [
+"Tinh linh thứ ba",
+"Nâng tank Kurumi lên cấp 6."
+],
+"a1175": [
+"Thần uy Kurumi",
+"Nâng tank Kurumi lên cấp 6."
+],
+"a1176": [
+"Kiếm sĩ áo đen",
+"Nâng tank Kirito lên cấp 6."
+],
+"a1177": [
+"Kiếm sĩ thần vực",
+"Nâng tank Kirito lên cấp 6."
+],
+"a1178": [
+"Chấn động từ trường",
+"Nâng tank Magneto lên cấp 6."
+],
+"a1179": [
+"Bão từ chôn vùi",
+"Nâng tank Magneto lên cấp 6."
+],
+"a1180": [
+"Vinh quang nữ tướng",
+"Nâng tank Hoa Mộc Lan lên cấp 6."
+],
+"a1181": [
+"Nữ chiến binh huyền thoại",
+"Nâng tank Hoa Mộc Lan lên cấp 6."
+],
+"a1182": [
+"Vua Wakanda",
+"Nâng tank Black Panther lên cấp 6."
+],
+"a1183": [
+"Chiến sĩ mèo",
+"Nâng tank Black Panther lên cấp 6."
+],
+"a1184": [
+"Huyền thoại bóng đêm",
+"Nâng tank Sniper lên cấp 6."
+],
+"a1185": [
+"Tử thần bóng đêm",
+"Nâng tank Sniper lên cấp 6."
+],
+"a1186": [
+"Thầy Saitama",
+"Nâng tank Saitama lên cấp 6."
+],
+"a1187": [
+"Hiệp sĩ đầu trọc",
+"Nâng tank Saitama lên cấp 6."
+],
+"a1188": [
+"Chúa tể bình nguyên đổ nát",
+"Nâng tank Ngưu Ma Vương lên cấp 6."
+],
+"a1189": [
+"Linh hồn cuồng chiến",
+"Nâng tank Ngưu Ma Vương lên cấp 6."
+],
+"a1190": [
+"Lông vũ giá băng",
+"Nâng tank Falcon lên cấp 6."
+],
+"a1191": [
+"Đôi cánh chinh phục bầu trời",
+"Nâng tank Falcon lên cấp 6."
+],
+"a1192": [
+"Lưỡi đao lửa tai ương",
+"Nâng tank Hỏa Thần lên cấp 6."
+],
+"a1193": [
+"Trùm lửa địa ngục",
+"Nâng tank Hỏa Thần lên cấp 6."
+],
+"a1194": [
+"Nữ hoàng băng tuyết",
+"Nâng tank Elsa lên cấp 6."
+],
+"a1195": [
+"Kỳ duyên băng tuyết",
+"Nâng tank Elsa lên cấp 6."
+],
+"a1196": [
+"Trái tim ngọc bích",
+"Nâng tank Hikari lên cấp 6."
+],
+"a1197": [
+"Khúc ca của gió",
+"Nâng tank Hikari lên cấp 6."
+],
+"a1198": [
+"Lưỡi dao đêm tối",
+"Nâng tank Shadowblade lên cấp 6."
+],
+"a1199": [
+"Tàn lụi",
+"Nâng tank Shadowblade lên cấp 6."
+],
+"a1202": [
+"Vua đại dương",
+"Nâng tank Aquaman lên cấp 6."
+],
+"a1203": [
+"Bá chủ bảy đại dương",
+"Nâng tank Aquaman lên cấp 6."
+],
+"a1206": [
+"Chu Lang sành nhạc",
+"Nâng tank Chu Du lên cấp 6."
+],
+"a1207": [
+"Hiền tài",
+"Nâng tank Chu Du lên cấp 6."
+],
+"a1208": [
+"Người canh giữ thời gian",
+"Nâng tank Nữ Thần Thời Gian lên cấp 6."
+],
+"a1209": [
+"Nữ Thần Thời Gian",
+"Nâng tank Nữ Thần Thời Gian lên cấp 6."
+],
+"a1210": [
+"Bóng ma đêm đen",
+"Nâng tank Night Wing lên cấp 6."
+],
+"a1211": [
+"Ánh sáng trong đêm",
+"Nâng tank Night Wing lên cấp 6."
+],
+"a1212": [
+"Ra-đa hình người",
+"Nâng tank Daredevil lên cấp 6."
+],
+"a1213": [
+"Đại sư côn thuật",
+"Nâng tank Daredevil lên cấp 6."
+],
+"a1504": [
+"Mau vào bóng đi nào",
+"Nâng tank Pikachu lên cấp 5."
+],
+"a1505": [
+"Cậu vào bóng thì có",
+"Nâng tank Pikachu lên cấp 5."
+],
+"a1506": [
+"Thích khách bóng tối",
+"Nâng tank Sát thủ lên cấp 5."
+],
+"a1507": [
+"Tín điều sát thủ",
+"Nâng tank Sát thủ lên cấp 5."
+],
+"a1508": [
+"Ngòi ong vàng",
+"Nâng tank Transformer lên cấp 6."
+],
+"a1509": [
+"Bậc thầy biến hình",
+"Nâng tank Transformer lên cấp 6."
+],
+"a1510": [
+"Nhà du hành thời gian",
+"Nâng tank Thợ Săn Thời Gian lên cấp 6."
+],
+"a1511": [
+"Kẻ nắm giữ không gian",
+"Nâng tank Thợ Săn Thời Gian lên cấp 6."
+],
+"a1512": [
+"Thần núi",
+"Nâng tank Sơn Tinh lên cấp 6."
+],
+"a1513": [
+"Tản Viên",
+"Nâng tank Sơn Tinh lên cấp 6."
+],
+"a1514": [
+"Sứ giả u linh",
+"Nâng tank Bí Ngô Vương lên cấp 6."
+],
+"a1515": [
+"Vua ma mị",
+"Nâng tank Bí Ngô Vương lên cấp 6."
+],
+"a1518": [
+"Giáng sinh vui vẻ",
+"Nâng tank Ông già Noel lên cấp 6."
+],
+"a1519": [
+"Chuông Noel",
+"Nâng tank Ông già Noel lên cấp 6."
+],
+"a1520": [
+"Thượng nhẫn",
+"Nâng tank Kakashi lên cấp 6."
+],
+"a1521": [
+"Ninja sao chép",
+"Nâng tank Kakashi lên cấp 6."
+],
+"a1522": [
+"Một ngựa vượt ngàn dặm",
+"Nâng tank Quan Công lên cấp 6."
+],
+"a1523": [
+"Võ Thánh",
+"Nâng tank Quan Công lên cấp 6."
+],
+"a1524": [
+"Kẻ đi trong đêm",
+"Nâng tank Dracula lên cấp 6."
+],
+"a1525": [
+"Ác mộng đêm khuya",
+"Nâng tank Dracula lên cấp 6."
+],
+"a1526": [
+"Ánh mắt Medusa",
+"Nâng tank Medusa lên cấp 6."
+],
+"a1527": [
+"Nữ vương tóc rắn",
+"Nâng tank Medusa lên cấp 6."
+],
+"a1528": [
+"Phượng hoàng hóa lửa",
+"Nâng tank Phượng Hoàng Lửa lên cấp 6."
+],
+"a1529": [
+"Phượng hoàng niết bàn",
+"Nâng tank Phượng Hoàng Lửa lên cấp 6."
+],
+"a1532": [
+"Vị thần nổi loạn",
+"Nâng tank Thiên Thần lên cấp 6."
+],
+"a1533": [
+"Chủ nhân thiên đường",
+"Nâng tank Thiên Thần lên cấp 6."
+],
+"a1534": [
+"Bảo vệ tự do",
+"Nâng tank Optimus Prime lên cấp 6."
+],
+"a1535": [
+"Hiệp sĩ phán quyết",
+"Nâng tank Optimus Prime lên cấp 6."
+],
+"a1536": [
+"Bách phát bách trúng",
+"Nâng tank Thạch Sanh lên cấp 6."
+],
+"a1537": [
+"Đứa con của rừng xanh",
+"Nâng tank Thạch Sanh lên cấp 6."
+],
+"a1538": [
+"Sức mạnh Bankai",
+"Nâng tank Ichigo lên cấp 6."
+],
+"a1539": [
+"Tử thần Ichigo",
+"Nâng tank Ichigo lên cấp 6."
+],
+"a1540": [
+"Công chúa đại dương",
+"Nâng tank Tiên Cá lên cấp 6."
+],
+"a1541": [
+"Nữ hoàng biển cả",
+"Nâng tank Tiên Cá lên cấp 6."
+],
+"a1542": [
+"Hiệp sĩ huyền thoại",
+"Nâng tank Edwina Knight lên cấp 6."
+],
+"a1543": [
+"Edwina Knight vĩnh hằng",
+"Nâng tank Edwina Knight lên cấp 6."
+],
+"a1544": [
+"Anh hùng đơn độc",
+"Nâng tank Triệu Vân lên cấp 6."
+],
+"a1545": [
+"Hổ uy thượng tướng",
+"Nâng tank Triệu Vân lên cấp 6."
+],
+"a1546": [
+"Đại họa kịch độc",
+"Nâng tank Bò Cạp Độc lên cấp 6."
+],
+"a1547": [
+"Nữ vương đáng sợ",
+"Nâng tank Bò Cạp Độc lên cấp 6."
+],
+"a1548": [
+"Anh hùng lập dị",
+"Nâng tank Deadpool lên cấp 6."
+],
+"a1549": [
+"Bất tử",
+"Nâng tank Deadpool lên cấp 6."
+],
+"a1550": [
+"Joker",
+"Nâng tank Joker lên cấp 6."
+],
+"a1551": [
+"Vua hề",
+"Nâng tank Joker lên cấp 6."
+],
+"a1554": [
+"Tuyệt thế giai nhân",
+"Nâng tank Điêu Thuyền lên cấp 6."
+],
+"a1555": [
+"Hồng nhan",
+"Nâng tank Điêu Thuyền lên cấp 6."
+],
+"a1556": [
+"Một mình địch vạn người",
+"Nâng tank Lữ Bố lên cấp 6."
+],
+"a1557": [
+"Vô song",
+"Nâng tank Lữ Bố lên cấp 6."
+],
+"a1558": [
+"Tử thần đen",
+"Nâng tank Kaneki - Ghoul lên cấp 6."
+],
+"a1559": [
+"Độc nhãn vương",
+"Nâng tank Kaneki - Ghoul lên cấp 6."
+],
+"a1560": [
+"Thợ săn người khổng lồ",
+"Nâng tank Mikasa lên cấp 6."
+],
+"a1561": [
+"Sen đỏ",
+"Nâng tank Mikasa lên cấp 6."
+],
+"a1562": [
+"Trái tim hải yêu",
+"Nâng tank Thủy Tinh lên cấp 6."
+],
+"a1563": [
+"Thần biển sâu",
+"Nâng tank Thủy Tinh lên cấp 6."
+],
+"a1564": [
+"Ngài đầu tảo xanh",
+"Nâng tank Zoro lên cấp 6."
+],
+"a1565": [
+"Kiếm sĩ tam đao",
+"Nâng tank Zoro lên cấp 6."
+],
+"a1566": [
+"Mèo máy meo meo",
+"Nâng tank Doraemon lên cấp 6."
+],
+"a1567": [
+"Mèo mặt mâm",
+"Nâng tank Doraemon lên cấp 6."
+],
+"a1568": [
+"Cậu bé hoa sen",
+"Nâng tank Na Tra lên cấp 6."
+],
+"a1569": [
+"Ba đầu sáu tay",
+"Nâng tank Na Tra lên cấp 6."
+],
+"a1570": [
+"Hiệp khách thời loạn",
+"Nâng tank Kiếm Thần lên cấp 6."
+],
+"a1571": [
+"Kiếm tiên",
+"Nâng tank Kiếm Thần lên cấp 6."
+],
+"a1572": [
+"Doctor Strange",
+"Nâng tank Doctor Strange lên cấp 6."
+],
+"a1573": [
+"Bảo vệ Thánh Điện",
+"Nâng tank Doctor Strange lên cấp 6."
+],
+"a1574": [
+"Ánh sáng trí tuệ",
+"Nâng tank Athena lên cấp 6."
+],
+"a1575": [
+"Nữ thần chiến tranh",
+"Nâng tank Athena lên cấp 6."
+],
+"a1576": [
+"Yêu cơ chín đuôi",
+"Nâng tank Cửu Vĩ Hồ lên cấp 6."
+],
+"a1577": [
+"Yêu hỏa",
+"Nâng tank Cửu Vĩ Hồ lên cấp 6."
+],
+"a1578": [
+"Hiển Thánh Chân Quân",
+"Nâng tank Dương Tiễn lên cấp 6."
+],
+"a1579": [
+"Thần uy thiên tướng",
+"Nâng tank Dương Tiễn lên cấp 6."
+],
+"a1580": [
+"Mãnh hổ u minh",
+"Nâng tank Tư Mã Ý lên cấp 6."
+],
+"a1581": [
+"Sói ma",
+"Nâng tank Tư Mã Ý lên cấp 6."
+],
+"a2001": [
+"Chiến công đầu",
+"Giành mạng hạ gục đầu tiên của trận đấu."
+],
+"a2002": [
+"Hạ gục đôi",
+"Hạ gục 2 tank địch trong thời gian ngắn."
+],
+"a2003": [
+"Hạ gục ba",
+"Hạ gục 3 tank địch trong thời gian ngắn."
+],
+"a2004": [
+"Đại khai sát giới",
+"Hạ gục liên tiếp 3 tank địch trong một trận mà không bị hạ gục."
+],
+"a2005": [
+"Làm chủ trận đấu",
+"Hạ gục liên tiếp 4 tank địch trong một trận mà không bị hạ gục."
+],
+"a2006": [
+"Địch gục như ngả rạ",
+"Hạ gục liên tiếp 5 tank địch trong một trận mà không bị hạ gục."
+],
+"a2007": [
+"Không ai cản nổi",
+"Hạ gục liên tiếp 6 tank địch trong một trận mà không bị hạ gục."
+],
+"a2008": [
+"Cuồng sát",
+"Hạ gục liên tiếp 7 tank địch trong một trận mà không bị hạ gục."
+],
+"a2009": [
+"Ra tay như quỷ dữ",
+"Hạ gục liên tiếp 8 tank địch trong một trận mà không bị hạ gục."
+],
+"a2010": [
+"Ra tay như thần",
+"Hạ gục liên tiếp 9 tank địch trong một trận mà không bị hạ gục."
+],
+"a2011": [
+"Vượt trên cả thần",
+"Hạ gục liên tiếp 10 tank địch trong một trận mà không bị hạ gục."
+],
+"a2012": [
+"Trưởng ban giải tỏa",
+"Phá hủy 5 tháp pháo hoặc hộp sửa chữa trong một trận."
+],
+"a2013": [
+"Kẻ hủy diệt tank",
+"Hạ gục 20 tank địch trong một trận."
+],
+"a2016": [
+"Tường đồng vách sắt",
+"Nhận khiên 5 lần trong một trận."
+],
+"a2017": [
+"Sao đỏ lấp lánh",
+"Nhận khiên 5 lần trong một trận."
+],
+"a2018": [
+"Đứa con của gió",
+"Nhận khiên 5 lần trong một trận."
+],
+"a2019": [
+"Thích khách vô hình",
+"Nhận khiên 5 lần trong một trận."
+],
+"a2020": [
+"Khống chế kẻ địch",
+"Khống chế tank địch 1 lần (choáng, trói chân, câm lặng…)."
+],
+"a2021": [
+"Chuyên gia điều khiển từ xa",
+"Khống chế tank địch 5 lần (choáng, trói chân, câm lặng…)."
+],
+"a2022": [
+"Có thù phải trả",
+"Báo thù 1 lần: hạ gục người vừa hạ gục bạn."
+],
+"a2023": [
+"Linh hồn báo thù",
+"Báo thù 5 lần: hạ gục người vừa hạ gục bạn."
+],
+"h10100": "Người Khai Phá Vực Sâu",
+"h10101": "Kẻ Chinh Phục Vực Sâu",
+"h10102": "Không Thể Dừng Lại",
+"h10103": "Bảo Tàng Tank",
+"h10104": "Cơn Thịnh Nộ Của Chư Thần",
+"h10105": "Vua Của Chư Thần",
+"h10106": "Cậu Vào Bóng Thì Có",
+"h10107": "Tín Điều Sát Thủ",
+"h10108": "Thần Long Đại Hiệp",
+"h10109": "Đấng Cứu Thế",
+"h10110": "Bảo Vệ Vũ Trụ",
+"h10111": "Gai Độc",
+"h10112": "Diệu Thủ Hồi Xuân",
+"h10113": "Hiệp Sĩ Bóng Ma",
+"h10114": "Bức Tường Kiên Cố",
+"h10115": "Hùng Bá Thiên Hạ",
+"h10116": "Cặp Giò Bự",
+"h10117": "Bùm! Bùm! Bùm!",
+"h10118": "Mạnh Nhất Vũ Trụ",
+"h10119": "Đại Náo Thiên Cung",
+"h10120": "Búp Bê Phúc Lộc",
+"h10121": "Nhìn Vào Mắt Ta Này",
+"h10122": "Tia Sét Phán Quyết",
+"h10123": "Cuồng Lang Khát Máu",
+"h10124": "Mũi Tên Diệt Rồng",
+"h10125": "Siêu Saiyan",
+"h10126": "Gậy Tre, Ngựa Sắt",
+"h10127": "Chín Đuôi",
+"h10128": "Bọt Biển",
+"h10129": "Vua Hải Tặc",
+"h10130": "Giật Điện Không Thương Lượng",
+"h10131": "Mười Bước Một Mạng",
+"h10132": "Bậc Thầy Biến Hình",
+"h10133": "Kẻ Nắm Giữ Không Gian",
+"h10134": "Tản Viên",
+"h10135": "Vua Ma Mị",
+"h10136": "Siêu Nhân",
+"h10137": "Chuông Noel",
+"h10138": "Ninja Sao Chép",
+"h10139": "Võ Thánh",
+"h10140": "Ác Mộng Đêm Khuya",
+"h10141": "Mắt Medusa",
+"h10142": "Phượng Hoàng Bất Tử",
+"h10143": "Đệ Nhất Minion Cấp 6",
+"h10144": "Cánh Tay Của Thượng Đế",
+"h10145": "Hiệp Sĩ Phán Quyết",
+"h10146": "Đứa Con Của Rừng Xanh",
+"h10147": "Tử Thần Ichigo",
+"h10148": "Nữ Hoàng Biển Cả",
+"h10149": "Hiệp Sĩ Truyền Thuyết",
+"h10150": "Thần Cây",
+"h10151": "Hổ Uy Thượng Tướng",
+"h10152": "Đại Họa Kịch Độc",
+"h10153": "Bất Tử",
+"h10154": "Vua Hề",
+"h10155": "Thiên Thần Hộ Mệnh",
+"h10156": "Hồng Nhan",
+"h10157": "Vô Song",
+"h10158": "Độc Nhãn Vương",
+"h10159": "Sen Đỏ",
+"h10160": "Thần Biển Sâu",
+"h10161": "Kiếm Sĩ Tam Đao",
+"h10162": "Mèo Mặt Mâm",
+"h10163": "Kim Cang Na Tra",
+"h10164": "Kiếm Tiên",
+"h10165": "Bậc Thầy Cổ Xưa",
+"h10167": "Chúa Tể Thánh Vực",
+"h10168": "Hồn Ngọa Long",
+"h10169": "Sói Ma",
+"h10170": "Bóng Hình Cửu Vĩ Hồ",
+"h10171": "Tam Nhãn Thần Quân",
+"h10172": "Đứa Con Của Thần",
+"h10173": "Vệ Binh Ngân Hà",
+"h10174": "Tuyệt Chiêu Của Rồng",
+"h10175": "Ngọn Giáo Biên Cương",
+"h10176": "Chúa Tể U Minh",
+"h10177": "Sagami",
+"h10178": "Long Thần Thượng Cổ",
+"h10179": "Ngọn Cờ Chinh Phục",
+"h10180": "Đại Tiểu Thư",
+"h10181": "Kiếm Sĩ Độc Hành",
+"h10182": "Thần Từ Trường",
+"h10183": "Nữ Trung Hào Kiệt",
+"h10184": "Thần Báo",
+"h10185": "Tử Thần Bóng Đêm",
+"h10186": "Hiệp Sĩ Đầu Trọc",
+"h10187": "Linh Hồn Cuồng Chiến",
+"h10188": "Mũi Tên Chinh Phục Bầu Trời",
+"h10189": "Trùm Lửa Địa Ngục",
+"h10190": "Elsa",
+"h10191": "Khúc Ca Của Gió",
+"h10192": "Tàn Lụi",
+"h10193": "Tảng Đá Khổng Lồ",
+"h10194": "Uy Chấn Bảy Đại Dương",
+"h10195": "Siêu Sao Bóng Đá",
+"h10196": "Hiền Tài",
+"h10197": "Nữ Thần Thời Gian",
+"h10198": "Night Wing",
+"h10199": "Đại Sư Côn Thuật",
+"h10200": "Tiến Hóa Cực Hạn"
+}

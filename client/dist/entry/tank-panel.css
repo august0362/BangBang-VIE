@@ -184,6 +184,7 @@
 }
 .vie-stat { color: var(--sea); font-weight: 600 }
 .vie-emphasis, .vie-skill-recharge { color: #a9d6f2; font-weight: 600 }
+.vie-skill-words { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); color: #a7cbe2; font-size: 12.5px }
 .vie-skill-phase span { color: inherit; font-weight: inherit }
 .vie-wave dl {
   display: grid;

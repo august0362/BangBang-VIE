@@ -104,7 +104,7 @@ class FoxActions(TankActions):
             if self.projectile_blocked(target,now):
                 return packets+[scene(expired_bullets=(struct.pack('<I',flight['id']),))]
             count = flight['context']['counts'].get(key,0)
-            raw = flight['raw']*D('.75')**(len(flight['hits'])+count)
+            raw = flight['raw']*D('.65')**(len(flight['hits'])+count)
             flight['hits'].add(key)
             flight['context']['counts'][key] = count+1
             packets.extend(self.damage(raw,now,target=target,school='energy')[0])
@@ -200,7 +200,7 @@ class FoxActions(TankActions):
             for angle in (-15,0,15):
                 rad = theta+math.radians(angle)
                 endpoint = start[0]+round(600*math.cos(rad)),start[1]+round(600*math.sin(rad))
-                packets.extend(self.shoot(360401,start,endpoint,now,power*D('1.65'),school='energy',through_walls=True,context=cast))
+                packets.extend(self.shoot(360401,start,endpoint,now,power*D('1.5'),school='energy',through_walls=True,context=cast))
             return packets
         self.space_count -= 1
         if not self.space_next_charge:

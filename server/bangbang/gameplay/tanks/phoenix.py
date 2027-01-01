@@ -20,8 +20,9 @@ DASH_BUFF = 334233
 DASH_BONUS_PER_STACK = D('.05')
 EGG_MS = 2500
 EGG_SHIELD_MS = 2600
-EGG_SHIELD_HP_RATIO = D('.5')
-EGG_SHIELD_MIN_RATIO = D('.15')
+# Armor plus the egg's reduction already reach the shared 80% cap, so only the shield makes it tougher.
+EGG_SHIELD_HP_RATIO = D('.6')
+EGG_SHIELD_MIN_RATIO = D('.25')
 
 
 class PhoenixDashBuff:

@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import json
 import threading
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from bangbang.application.paths import GAMEPLAY_DATA_DIR
 from bangbang.gameplay.modes.pve import pve_catalog
 from bangbang.gameplay.modifiers import skin_catalog_overrides
 from bangbang.persistence import storage, template_repo
@@ -18,6 +20,9 @@ try:
     VN_TZ = ZoneInfo('Asia/Ho_Chi_Minh')
 except ZoneInfoNotFoundError:  # pragma: no cover - Windows fallback without tzdata
     VN_TZ = timezone(timedelta(hours=7))
+
+# The original templates are Chinese. 'q<id>' and 'a<id>' give [name, goal], 'h<id>' a title.
+MISSION_TEXTS_PATH = GAMEPLAY_DATA_DIR / 'mission_texts.json'
 
 CHAPTER_HARD_MAPS: dict[int, tuple[int, ...]] = {
     5: tuple(pve_catalog.NORMAL_TO_HARD[m] for m in pve_catalog.CHAPTER5),
@@ -405,9 +410,12 @@ def load_catalog(db=None, *, force_reload: bool = False) -> QuestCatalog:
         with storage.connection() as opened:
             return load_catalog(opened, force_reload=force_reload)
 
+    texts = json.loads(MISSION_TEXTS_PATH.read_text(encoding='utf-8'))
     item_catalog = _build_item_catalog(db)
     en_map = {_num(r.get('nQuestId')): r for r in _read_rows(db, 'QuestTemplate_table_en_US.xml')}
     honors = {_num(r.get('nId')): r for r in _read_rows(db, 'HonorTemplate_table.xml') if _num(r.get('nId')) > 0}
+    for hid, row in honors.items():
+        row['szName'] = texts.get(f'h{hid}', row.get('szName'))
 
     char_level_exp: dict[int, int] = {}
     for idx, r in enumerate(_read_rows(db, 'CharLevelTemplate_table.xml')):
@@ -433,6 +441,9 @@ def load_catalog(db=None, *, force_reload: bool = False) -> QuestCatalog:
         name = str(r.get('szName') or en.get('szName') or f'Nhiệm vụ {qid}')
         desc = str(r.get('szDesc') or en.get('szDesc') or r.get('szCheckDesc') or name)
         check_desc = str(r.get('szCheckDesc') or en.get('szCheckDesc') or desc)
+        if f'q{qid}' in texts:
+            name, desc = texts[f'q{qid}']
+            check_desc = desc
         ct = _num(r.get('nCheckType'), -1) if r.get('nCheckType') not in (None, '') else None
         cid = _num(r.get('nCheckId'), 0) or None
         cnt = max(1, _num(r.get('nCheckCount'), 1))
@@ -500,11 +511,12 @@ def load_catalog(db=None, *, force_reload: bool = False) -> QuestCatalog:
         hid = _num(r.get('nHonorId'), 0) or None
         h_name = str((honors.get(hid) or {}).get('szName') or '') if hid else ''
         ok, reason = _classify_achievement(r)
+        name, goal = texts.get(f'a{aid}') or (r.get('szName'), r.get('szCheckDesc'))
         achievements[aid] = AchievementTemplate(
             achievement_id=aid, raw_type=atype,
             category=ach_cat.get(atype, 'battle'),
-            name=str(r.get('szName') or f'Thành tựu {aid}'),
-            desc=str(r.get('szCheckDesc') or ''),
+            name=str(name or f'Thành tựu {aid}'),
+            desc=str(goal or ''),
             check_type=ct, check_id=cid, check_count=cnt,
             score=max(0, _num(r.get('nScore'), 0)),
             honor_id=hid, honor_name=h_name,

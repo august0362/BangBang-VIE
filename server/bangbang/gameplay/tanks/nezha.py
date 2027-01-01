@@ -9,6 +9,7 @@ from bangbang.network.combat_codecs import props,scene
 from bangbang.gameplay.tanks._melee_common import aimed,enemies,piercing_step
 
 SLOTS={0:356100,1:356201,2:356301,10:356401}
+LANDING_RADIUS=288  # Drawn by the client: nCampRadius of 356314/485314/486314 in ui_asset_registry.
 FORM_BUFFS=(356303,356305,356306,356307,356308,356309,356310,356311,356324,356325)
 
 
@@ -212,7 +213,7 @@ class NezhaActions(TankActions):
             # Landing consumes the warning with its original impact movie.
             # interrupt/_end_form still expire cancelled warnings silently.
             packets=self.remove_object(cast['object'],destroyed=True)+self.remove_buff(356302,now)
-            targets=[t for t in enemies(self,area=True) if math.dist(cast['dest'],t.position_at(now))<=216]
+            targets=[t for t in enemies(self,area=True) if math.dist(cast['dest'],t.position_at(now))<=LANDING_RADIUS]
             cast['count']=min(3,sum(not t.info.get('npc_template') for t in targets))
             for target in targets:
                 packets.extend(self.damage(cast['power']*D('2.1'),now,target=target)[0])

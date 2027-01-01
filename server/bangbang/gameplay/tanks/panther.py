@@ -11,6 +11,7 @@ from bangbang.gameplay.tanks._melee_common import prepare_displacement
 SLOTS = {0:375100, 1:375201, 2:375301, 10:375401}
 OWN_BUFFS = (375202,375211,375220,375404,375405,375406,375407,
              375302,375305,375306,375313,375321,375330)
+SKILL_VAMP = D('.3')  # passive: share of skill damage returned as HP, half from non-tanks
 
 
 class PantherActions(TankActions):
@@ -33,6 +34,12 @@ class PantherActions(TankActions):
 
     def cc_immune(self, now, *, slow=False):
         return bool(self.combo and self.combo['kind']=='space') or super().cc_immune(now,slow=slow)
+
+    def _strike(self, raw, now, target):
+        """Skill damage with the passive drain; Kakashi's copies do not inherit passives."""
+        own = self.info['tank_id']==10000100
+        vamp = (SKILL_VAMP/2 if target.info.get('npc_template') else SKILL_VAMP) if own else 0
+        return self.damage(raw,now,target=target,lifesteal=vamp)[0]
 
     def _valid(self, cast):
         return self.combo is cast and self.alive and self.generation==cast['generation']
@@ -106,7 +113,7 @@ class PantherActions(TankActions):
                     packets.append(stop_move(self.scene_id,self.id,self.position))
                     packets.append(scene(moves=(self._move_event(self.position,0,5),),
                         skills=(self._skill_event(375210,impact,target.position_at(now),ident),)))
-                    packets.extend(self.damage(cast['power']*D('1.25'),now,target=target)[0])
+                    packets.extend(self._strike(cast['power']*D('1.25'),now,target))
                     if self.arena.pk and self.arena.pk['finished']:
                         return packets+self._finish(now)
                     if not self._valid(cast):
@@ -122,7 +129,7 @@ class PantherActions(TankActions):
                     target.forced_until = target.motion[3]
                     cast['held'][ident] = dict(generation=target.generation,motion=target.motion)
                     packets.append(scene(moves=(target._move_event(target.motion[1],792,1),)))
-                packets.extend(self.damage(cast['power']*D('1.65'),now,target=target)[0])
+                packets.extend(self._strike(cast['power']*D('1.65'),now,target))
                 if self.arena.pk and self.arena.pk['finished']:
                     return packets+self._finish(now)
                 if not self._valid(cast):
@@ -161,7 +168,7 @@ class PantherActions(TankActions):
         start = self.position_at(now)
         self.position,self.motion = self.move_destination(start,target.position_at(now)),None
         packets = [scene(moves=(self._move_event(self.position,0,5),))]
-        packets.extend(self.damage(cast['power']*D('1.45'),now,target=target)[0])
+        packets.extend(self._strike(cast['power']*D('1.45'),now,target))
         if self.arena.pk and self.arena.pk['finished']:
             return packets+self._finish(now)
         if not self._valid(cast):
@@ -246,7 +253,7 @@ class PantherActions(TankActions):
                 packets = self._object(375420,pos,100,now)
                 for target in list(self.arena.actors.values()):
                     if target.alive and target.camp!=self.camp and math.dist(pos,target.position_at(now))<=96:
-                        packets.extend(self.damage(flight['raw'],now,target=target)[0])
+                        packets.extend(self._strike(flight['raw'],now,target))
                         packets.extend(self._buff(375421,now,target.id))
                 return packets+[scene(blown_bullets=(struct.pack('<I',flight['id']),))]
             packets = []
@@ -265,7 +272,7 @@ class PantherActions(TankActions):
             if not target.alive or target.camp==self.camp or math.dist(center,target.position_at(now))>144:
                 continue
             raw = cast['power']*D('3.5')+(target.max_hp-target.hp)*D('.15')
-            packets.extend(self.damage(raw,now,target=target)[0])
+            packets.extend(self._strike(raw,now,target))
             if self.arena.pk and self.arena.pk['finished']:
                 return packets
             if target.alive and not target.cc_immune(now):
@@ -309,7 +316,7 @@ class PantherActions(TankActions):
         packets.extend(self._buff(375304 if index==0 else 375312,now,target.id))
         for victim in list(self.arena.actors.values()):
             if victim.alive and victim.camp!=self.camp and math.dist(pos,victim.position_at(now))<=72:
-                packets.extend(self.damage(cast['power']*D('2.22'),now,target=victim)[0])
+                packets.extend(self._strike(cast['power']*D('2.22'),now,victim))
                 packets.extend(self._buff(375309,now,victim.id))
         cast['resolving'] = False
         if self._valid(cast) and not self._enemies(pos,408,now):

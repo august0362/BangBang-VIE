@@ -1,0 +1,26 @@
+/* Language buttons and the word shown while the game loads. */
+.bb-lang { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 600 14px/1.2 "Segoe UI", Tahoma, sans-serif; }
+.bb-lang button { min-height: 32px; padding: 6px 12px; color: #dfe8f2; background: #1d2b3c; border: 1px solid #5b6c84; border-radius: 5px; font: inherit; cursor: pointer; }
+.bb-lang button[aria-pressed="true"] { color: #2a1c00; background: #f2cf7c; border-color: #ffe9b0; }
+.bb-lang button:disabled { opacity: .5; cursor: default; }
+.bb-lang button:focus-visible, .bb-lang input:focus-visible { outline: 2px solid #8fd6ff; outline-offset: 2px; }
+.bb-lang label { display: inline-flex; align-items: center; gap: 6px; color: #dfe8f2; font-weight: 400; cursor: pointer; }
+.bb-lang-page { position: fixed; top: 12px; right: 12px; z-index: 25; padding: 6px; background: #0c1826c9; border-radius: 8px; }
+.bb-lang-page[hidden] { display: none; }
+
+.bb-word { box-sizing: border-box; max-width: 440px; padding: 10px 14px; color: #e9f1f8; background: #0b1b2bd9; border: 1px solid #5f7e99; border-radius: 7px;
+  font: 400 14px/1.45 "Segoe UI", Tahoma, sans-serif; text-align: left; text-shadow: none; }
+.bb-word > p { margin: 0; color: inherit; font-weight: 400; }
+.bb-word > p + p { margin-top: 3px; }
+.bb-word strong { color: #ffd98a; font-size: 17px; }
+.bb-word [lang="vi"] { color: #a9c6da; }
+/* On the bright start page the card uses the colours of the page. */
+.vie-departure > .bb-word { margin: 18px auto 0; background: #fffdf7d9; border-color: #c9a867; }
+.vie-departure > .bb-word > p { color: #1c3557; }
+.vie-departure > .bb-word strong { color: #8a5a0c; }
+.vie-departure > .bb-word [lang="vi"] { color: #5b6a7d; }
+/* The loading scene is 1000 x 618; the gap between the progress bar and the chat is free until a message arrives. */
+.m86-loading > .bb-word { position: absolute; left: 500px; top: 493px; z-index: 9; transform: translateX(-50%); width: max-content; max-width: 660px;
+  padding: 5px 14px 6px; font-size: 13px; line-height: 1.4; text-align: center; }
+.m86-loading:has(.bb-match-log > *) > .bb-word { display: none; }
+[lang="en"] .m91-room-change-map { padding: 0 2px; white-space: nowrap; }

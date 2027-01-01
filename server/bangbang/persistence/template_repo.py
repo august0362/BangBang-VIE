@@ -227,6 +227,8 @@ def _matching_row(filename: str, database: str, keys: tuple) -> dict:
     if filename == 'TankUpTemplate_table.xml' and row.get('nTankId') == '10000040':
         # Preserve Wolf's level curve, before strengthening and battle bonuses.
         row['iHp'] = str(round(int(row['iHp']) * 4950 / 5985))
+    if filename == 'TankUpTemplate_table.xml' and row.get('nTankId') == '10000057':
+        row['iHp'] = str(round(int(row['iHp']) * 4200 / 3395))  # Dracula fights within 360.
     if filename == 'SkillTemplate_table.xml' and row.get('nId') in ('351301', '467301', '468301'):
         row.update(iCoolTime=str(ZORO_SPACE_RECHARGE_MS), iStackCoolTime='0')
     if filename == 'BuffTemplate_table.xml' and row.get('nBuffId') in ('334232', '627232', '628232'):

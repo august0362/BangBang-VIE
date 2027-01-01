@@ -248,7 +248,7 @@ class CopiedPart3(CopyBase):
         self.prepare(59, 2)
         self.fire()
         self.assertEqual(self.player.hp, 6000)
-        self.assertEqual(self.player.shields[0].remaining, 3000)
+        self.assertEqual(self.player.shields[0].remaining, 3600)
         self.tick(2500)
         self.damage(880, 'energy', 5)
         self.assertEqual(self.player.hp, 10000)

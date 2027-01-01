@@ -227,7 +227,8 @@ class TankParityTest(Part4Base):
         self.assertTrue(self.p.has_buff(350303, self.clock()))
         hp_before = self.p.hp
         self.t.damage(D(5000), self.clock(), target=self.p, school='true')
-        self.assertEqual(hp_before - self.p.hp, D(500))
+        # 4% cap per hit, then 2% healed for being hit.
+        self.assertEqual(hp_before - self.p.hp, D(400) - D(200))
         self.tick(600)
         self.assertGreater(self.p.hp, D(8500), 'Kaneki ulti regen tick')
 

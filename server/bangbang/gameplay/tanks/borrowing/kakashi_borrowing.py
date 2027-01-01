@@ -570,7 +570,7 @@ class BorrowedKits:
     def on_damage(self, source, hit, now, school, reflected, attacker_ap):
         packets=[]
         for view in self.borrowed_views():
-            if view._session['tank'] in (10000030,10000114) or view._session['tank']==10000003 and view._session.get('slot')==2:
+            if view._session['tank'] in (10000030,10000114) or view._session['tank'] in (10000003,10000076) and view._session.get('slot')==2:
                 packets+=view.run('on_damage',source,hit,now,school,reflected,attacker_ap)
         return packets
 

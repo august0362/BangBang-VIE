@@ -1158,6 +1158,15 @@ def _compact_list_reply(req_id: str, snap: dict) -> tuple[int, bytes]:
     raw = _json(payload).encode('utf-8')
     if len(raw) <= MAX_REPLY_BYTES:
         return REPLY, struct.pack('<H', len(raw)) + raw
+    # Long lists repeat the same few reward names: send each name once, the client puts them back.
+    names = payload['names'] = {}
+    for q in payload['quests']:
+        for reward in (*q['rw'], *q.get('ch', ())):
+            if names.setdefault(f"{reward['kind']}:{reward['id']}", reward['name']) == reward['name']:
+                del reward['name']
+    raw = _json(payload).encode('utf-8')
+    if len(raw) <= MAX_REPLY_BYTES:
+        return REPLY, struct.pack('<H', len(raw)) + raw
     # When 'all' exceeds 60KB, drop descriptions on non-claimable locked/claimed tail or keep priority rows.
     for q in payload['quests']:
         if len(q.get('desc', '')) > 64:

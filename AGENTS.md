@@ -105,6 +105,18 @@ thứ tự trong registry với tank khác, như trong `tests/duong_tien_r_ulti.
 | Skin ra sai màu | Hàm của tank khác trả lời thay, xem mục trên. Hoặc thiếu mã skin trong bảng màu của tank. |
 | Vào trận chậm | Đo trong trận thật xem file nào được tải và tải lúc nào, rồi mới kết luận. Dung lượng trên đĩa không nói lên điều đó. |
 
+## Khi thêm hoặc sửa chữ trong game (tiếng Việt và tiếng Anh)
+
+Code và dữ liệu luôn viết bằng tiếng Việt. Khi người chơi chọn English, `client/dist/entry/lang.js` thay chữ lúc hiển thị,
+lấy từ `lang/en/*.json`. Câu chưa dịch thì vẫn hiện tiếng Việt, nên thêm hay sửa câu nào thì dịch luôn câu đó:
+
+1. Thêm dòng `{"vi": "…", "en": "…"}` vào file phù hợp trong `lang/en/`. Viết câu bình thường, số được tự nhận ra.
+   Câu có phần thay đổi thì dùng `{a}`, `{b}`. Tiếng Anh viết câu ngắn, từ thông dụng, vì người chơi học qua đó.
+2. Ảnh có chữ Việt: bỏ bản tiếng Anh vào `art_src/english/`, chạy `tools/art.py`, rồi ghi cặp ảnh vào `lang/en/images.json`.
+3. Chạy `python -B -X utf8 tools/english.py`, chỉ đi tiếp khi thấy `TIẾNG ANH XONG`.
+4. Lời nhiệm vụ, thành tựu, danh hiệu sửa ở `server/bangbang/gameplay/data/mission_texts.json`.
+5. Chạy `tools/test_english.py` và `tests/english.test.mjs`. Trong trình duyệt, `bbLang.missing()` liệt kê câu đã hiện mà chưa dịch.
+
 ## Quy tắc chung
 
 - Chỉ commit, push, deploy khi người dùng yêu cầu.

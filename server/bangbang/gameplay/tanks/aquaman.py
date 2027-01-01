@@ -11,6 +11,8 @@ from bangbang.gameplay.tanks._melee_common import aimed, enemies, in_cone, pierc
 
 SLOTS = {0:385100, 1:385201, 2:385301, 10:385401}
 CHARGE = (385311,385312,385313,385314,385316)
+REGEN = 10        # energy every 3 s, as the tank table and the skill text say
+WHIRL_DELAY = 600  # ms between landing and the whirlpool's pull
 
 
 class AquamanActions(TankActions):
@@ -48,11 +50,18 @@ class AquamanActions(TankActions):
     def _basic_hit(self,flight,target,now):
         packets=self.damage(flight['raw'],now,target=target,basic=True)[0]
         current=self.alive and self.generation==flight['source_generation']
-        if flight['template']==385111:
+        current_shot=flight['template']==385111
+        if current_shot:
             packets.extend(self._buff(385112,now,target.id))
-            if current:packets.extend(self.restore_hp(self.max_hp*D('.03'),now))
-        if current:packets.extend(self._resource(5))
+            if current:packets.extend(self.restore_hp(self.max_hp*D('.03')+(self.max_hp-self.hp)*D('.05'),now))
+        if current:packets.extend(self._resource(10 if current_shot else 5))
         return packets
+
+    def _charge_shot(self,now):
+        """Any skill readies the piercing current; a copied skill must not touch Kakashi's basic."""
+        if self.info['tank_id']!=10000110 or self.shots==2 or not self.alive:return []
+        self.shots=2
+        return self._buff(385121,now,duration=-1)+[self._cooldown(0,True),self._cooldown(0)]
 
     def _flight(self,flight,now):
         return piercing_step(self,flight,now,self._basic_hit,pierce=flight['template']==385111)
@@ -100,7 +109,7 @@ class AquamanActions(TankActions):
         if kind=='aqua_energy':
             if not self.alive or self.generation!=data[0]:return []
             self._queue(now+3000,kind,*data)
-            return self._resource(5)
+            return self._resource(REGEN)
         if kind=='aqua_land':
             cast,=data
             if self.dash is not cast or not self.alive or self.generation!=cast['generation']:return []
@@ -116,7 +125,7 @@ class AquamanActions(TankActions):
                     packets.extend(self.damage(cast['power']*D('1.35'),now,target=target)[0])
             ident,packet=self.add_object(385212,pos);packets.append(packet)
             packets.extend(self._buff(385213,now))
-            self._queue(now+1000,'aqua_whirl',dict(pos=pos,id=ident,power=cast['power'],generation=cast['generation']))
+            self._queue(now+WHIRL_DELAY,'aqua_whirl',dict(pos=pos,id=ident,power=cast['power'],generation=cast['generation']))
             return packets
         if kind=='aqua_whirl':
             cast,=data;packets=self.remove_object(cast['id'],destroyed=True)
@@ -224,4 +233,4 @@ class AquamanActions(TankActions):
             self._queue(now+3000,'aqua_release',self.ready)
             packets.append(scene(skills=(self._skill_event(385301,start,start,ready=1),)))
             packets.append(self._cooldown(2,True));packets.extend(self.sync_speed(now))
-        return packets+[self._cooldown(slot)]+correction
+        return packets+[self._cooldown(slot)]+correction+self._charge_shot(now)

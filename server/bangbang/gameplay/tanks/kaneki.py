@@ -1,12 +1,18 @@
-"""Kaneki: explicit HP costs, healing stacks and one cap per logical hit."""
+"""Kaneki: HP costs below the healing, a hooking E and an ultimate that feeds on hits."""
+import math
 import struct
 
 from bangbang.engine.battle_runtime import TankActions
 from bangbang.engine.combat_math import D, quantize
 from bangbang.network.combat_codecs import props, scene
-from bangbang.gameplay.tanks._melee_common import in_cone, enemies, piercing_step
+from bangbang.gameplay.tanks._melee_common import aimed, in_cone, enemies, piercing_step, prepare_displacement
 
 SLOTS = {0:350100, 1:350201, 2:350301, 10:350401}
+# Share of current HP paid. One hit heals 10% of max HP, so a hit never costs more than it gives.
+HP_COST = {1:D('.08'), 10:D('.1')}
+HOOK_PULL, HOOK_GAP, HOOK_REST = 140, 84, 4000
+# Ultimate: cap per hit, and healing for every hit taken so that chip damage feeds him.
+HIT_CAP, FEED_HEAL, FEED_REST = D('.04'), D('.02'), 250
 
 
 class KanekiActions(TankActions):
@@ -15,6 +21,8 @@ class KanekiActions(TankActions):
         self.r_count,self.r_next_charge = 2,0
         self.passive_ready_at = 0
         self.hit_caps = {}
+        self.hooked = {}
+        self.feed_ready_at = 0
 
     def _cooldown(self,slot,changed=False):
         body = props(SLOTS[slot],slot,self.r_count if slot==10 else -1,
@@ -22,16 +30,36 @@ class KanekiActions(TankActions):
         return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
 
     def on_spawn(self,now):
-        self.hit_caps.clear();self.passive_ready_at=0
+        self.hit_caps.clear();self.hooked.clear();self.passive_ready_at=self.feed_ready_at=0
         return self._buff(350101,now)
 
     def limit_hit(self,key,amount,now):
         if not self.has_buff(350302,now):
             return amount
-        remaining = self.hit_caps.get(key,quantize(self.max_hp*D('.05')))
+        remaining = self.hit_caps.get(key,quantize(self.max_hp*HIT_CAP))
         allowed = min(amount,remaining)
         self.hit_caps[key] = remaining-allowed
         return allowed
+
+    def on_damage(self,source,hit,now,school,reflected,attacker_ap):
+        if not self.alive or hit.hp_loss<=0 or now<self.feed_ready_at or not self.has_buff(350301,now):
+            return []
+        self.feed_ready_at=now+FEED_REST
+        return self.restore_hp(self.max_hp*FEED_HEAL,now)
+
+    def _hook(self,target,now):
+        """Light control: drag the target a little closer, each one at most once per HOOK_REST."""
+        key=target.id,target.generation
+        if not target.alive or target.info.get('npc_template') or target.cc_immune(now) or self.hooked.get(key,0)>now:
+            return []
+        here=self.position_at(now)
+        origin,packets=prepare_displacement(target,now)
+        length=min(HOOK_PULL,math.dist(origin,here)-HOOK_GAP)
+        if length<24:return packets
+        self.hooked={k:v for k,v in self.hooked.items() if v>now}
+        self.hooked[key]=now+HOOK_REST
+        target.forced_until=now+target._set_motion(origin,aimed(origin,here,length),720,now,kind=1)
+        return packets+[scene(moves=(self._move_event(target.motion[1],720,1,target.id),))]
 
     def _proc(self,now,generation):
         if not self.alive or generation!=self.generation or now<self.passive_ready_at:
@@ -60,6 +88,7 @@ class KanekiActions(TankActions):
             packets.extend(self.restore_hp(self.max_hp*D('.1'),now))
             self.cooldowns[1]=now+self.skill_cooldown(1500, 1)
             packets.append(self._cooldown(1))
+            packets.extend(self._hook(target,now))
         return packets+self._buff(350215,now,target.id)
 
     def _flight(self,flight,now):
@@ -74,7 +103,7 @@ class KanekiActions(TankActions):
             generation,version,index=data
             if not self.alive or self.generation!=generation or self.buff_versions.get(350301)!=version:
                 return []
-            packets=self.restore_hp((self.max_hp-self.hp)*D('.05'),now)
+            packets=self.restore_hp((self.max_hp-self.hp)*D('.08'),now)
             if index<10:self._queue(now+500,'kaneki_regen',generation,version,index+1)
             return packets
         return super()._event(now,kind,data)
@@ -87,12 +116,12 @@ class KanekiActions(TankActions):
             return []
         if slot in (0,1,10) and start==dest:return []
         power=self.combat_stat('iAttack',now)
-        self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:6000,2:20000,10:5000}[slot], slot)
+        self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:6000,2:16000,10:5000}[slot], slot)
         if slot==0:
             return self.shoot(350100,start,dest,now,power,school='physical',basic=True)+[self._cooldown(0)]
         packets=[scene(skills=(self._skill_event(SLOTS[slot],start,dest),))]
         if slot in (1,10):
-            packets.extend(self.commit_hp(min(self.hp,max(D(1),self.hp*(D('.85') if slot==1 else D('.8')))),now))
+            packets.extend(self.commit_hp(min(self.hp,max(D(1),self.hp*(1-HP_COST[slot]))),now))
         if slot==1:
             packets.extend(self.shoot(350211,start,dest,now,D(0),school='physical',through_walls=True,power=power))
         elif slot==10:

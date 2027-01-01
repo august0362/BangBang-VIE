@@ -1,4 +1,4 @@
-"""Saitama: finite serious mode and a manually released charged punch."""
+"""Saitama: finite serious mode and a charged punch that one-hits thin tanks, fully charged and up close."""
 import math
 import struct
 
@@ -6,10 +6,31 @@ from bangbang.engine.battle_runtime import TankActions
 from bangbang.engine.collision import actor_contact, circle_contact, point_at
 from bangbang.engine.combat_math import D
 from bangbang.network.combat_codecs import props,scene,stop_move
+from bangbang.persistence.template_repo import tank_stats
 from bangbang.gameplay.tanks._melee_common import aimed,enemies,in_cone,prepare_displacement,accept_water_reclip
 
 SLOTS={0:377100,1:377201,2:377301,10:377401}
 CHARGE_BUFFS=(377321,377322,377323,377324,377325)
+FULL_CHARGE=3000
+# Base HP at tank level 6, before crystals and battle levels. Every marksman, assassin,
+# caster and support is below it (up to 4235); every fighter and frontliner is above (from 4270).
+THIN_BASE_HP=4250
+# At .8 the wall hit after the push (50% of missing HP) killed most thick tanks as well.
+THICK_HP_SHARE='.75'
+# Full power up to NEAR, then falling evenly to FAR_POWER at the longest reach.
+NEAR,FAR,FAR_POWER=240,600,D('.4')
+
+
+def punch_hp_share(target):
+    """Share of max HP a full charge takes up close: all of a thin tank, most of a thick one."""
+    if target.info.get('npc_template'):
+        return 0  # Structures, monsters and bosses only take the ordinary hit.
+    return D(1) if int(tank_stats(target.info['tank_id'],6)['iHp'])<THIN_BASE_HP else D(THICK_HP_SHARE)
+
+
+def punch_closeness(distance):
+    far=D(str(min(1,max(0,(distance-NEAR)/(FAR-NEAR)))))
+    return 1-(1-FAR_POWER)*far
 
 
 class SaitamaActions(TankActions):
@@ -141,14 +162,20 @@ class SaitamaActions(TankActions):
         if self.ready is not cast or not self.alive:
             return []
         self.ready=None
-        fraction=min(1,max(0,(now-cast['begin'])/3000))
+        fraction=min(1,max(0,(now-cast['begin'])/FULL_CHARGE))
         radius=240+360*fraction
         power=cast['power']*D('1.58')*(1+D(str(fraction)))
         start=self.position_at(now);dest=cast['dest']
         packets=self._clear_charge(now)+[(1583,struct.pack('<II',self.id,377301)),scene(skills=(self._skill_event(377301,start,dest),))]
         for target in enemies(self,area=True):
-            if in_cone(target.position_at(now),start,dest,radius,60):
-                packets.extend(self.damage(power,now,target=target)[0])
+            spot=target.position_at(now)
+            if in_cone(spot,start,dest,radius,60):
+                share=punch_hp_share(target)
+                near=punch_closeness(math.dist(start,spot)) if share else D(1)
+                # The HP share grows with the square of the charge: tapping early stays an ordinary hit.
+                packets.extend(self.damage(power*near,now,target=target,
+                                           min_damage=target.max_hp*share*near*D(str(fraction))**2,
+                                           finisher=bool(share) and fraction==1 and near==1)[0])
                 if self.arena.pk and self.arena.pk['finished']:
                     return packets
                 packets.extend(self._push(target,(dest[0]-start[0],dest[1]-start[1]),now))
@@ -268,5 +295,5 @@ class SaitamaActions(TankActions):
             for template in CHARGE_BUFFS:
                 packets.extend(self._buff(template,now))
             packets.append(self._cooldown(2,True))
-        self._queue(now+{1:100,2:3000,10:300}[slot],'saitama_release' if slot==2 else 'saitama_ready',self.ready)
+        self._queue(now+{1:100,2:FULL_CHARGE,10:300}[slot],'saitama_release' if slot==2 else 'saitama_ready',self.ready)
         return packets+[scene(skills=(self._skill_event(SLOTS[slot],start,dest,ready=1),))]+self.sync_speed(now)+handoff

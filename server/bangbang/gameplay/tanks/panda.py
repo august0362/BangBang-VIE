@@ -10,6 +10,7 @@ from bangbang.network.combat_codecs import props, scene
 from bangbang.gameplay.tanks._melee_common import prepare_displacement
 
 SLOTS = {0:301100, 1:301201, 2:301301, 10:301401}
+MISSING_HEAL = D('.03')  # R's passive: share of missing HP healed by each basic hit
 
 
 class PandaActions(TankActions):
@@ -49,7 +50,9 @@ class PandaActions(TankActions):
 
     def on_bullet_hit(self, flight, target, now):
         if flight['template']==301100 and self.alive and flight['source_generation']==self.generation:
-            return self.restore_hp(self.max_hp*D('.01'),now)  # Q09, includes bot tanks.
+            # Passive 1% max HP plus MISSING_HEAL of the missing HP; half on non-tanks.
+            amount = self.max_hp*D('.01')+(self.max_hp-self.hp)*MISSING_HEAL
+            return self.restore_hp(amount/2 if target.info.get('npc_template') else amount,now)
         return []
 
     def on_damage(self, source, hit, now, school, reflected, attacker_ap):

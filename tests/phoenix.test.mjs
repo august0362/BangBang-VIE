@@ -97,7 +97,7 @@ test("Phoenix armor, mitigation and duration agree across all skin families", ()
     }
     for (const desc of [scene.skills[id].szDesc, lobby.garage.skills[id + ":1"].description,
                         scene.buffs[prefix + "304"].szBuffDesc]) {
-      assert.match(desc, /50%.*máu hiện tại.*15%.*máu tối đa/is);
+      assert.match(desc, /60%.*máu hiện tại.*25%.*máu tối đa/is);
       assert.doesNotMatch(desc, /tiêu hao|còn ít nhất 1 máu|tối thiểu 5%|70% máu tối đa/i);
     }
     assert.match(scene.skills[id].szDesc, /hồi đầy máu/i);

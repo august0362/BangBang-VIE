@@ -9,9 +9,12 @@ from bangbang.network.combat_codecs import props,scene
 from bangbang.gameplay.tanks._melee_common import enemies,prepare_displacement
 
 SLOTS={0:332100,1:332201,2:332301,10:332401}
+RITUAL_GUARD=D('.5')  # share of incoming damage ignored while Space's ritual is running
 
 
 class DraculaActions(TankActions):
+    UNIVERSAL_INCOMING_REDUCTION=True
+
     def __init__(self,*args):
         super().__init__(*args)
         self.ready=self.bat=self.link=self.regen=None
@@ -31,6 +34,9 @@ class DraculaActions(TankActions):
 
     def _speed(self,now):return 0 if self.ready else super()._speed(now)
     def blocked(self,action,now):return bool(self.ready) or super().blocked(action,now)
+
+    def modify_incoming_damage(self,source,raw,school,basic,now):
+        return (RITUAL_GUARD,) if self.ready else ()
 
     def _dot(self,target,now):
         if self.arena.pk and self.arena.pk['finished']:return []
@@ -196,7 +202,7 @@ class DraculaActions(TankActions):
             packets=[]
             if targets:
                 target=min(targets,key=lambda t:(math.dist(start,t.position_at(now)),t.id))
-                packets.extend(self.shoot(332211,start,target.position_at(now),now,cast['power']*D('.66'),school='physical',target=target,through_walls=True))
+                packets.extend(self.shoot(332211,start,target.position_at(now),now,cast['power']*D('.85'),school='physical',target=target,through_walls=True))
             if index==6:packets.extend(self._end_bat(now))
             else:self._queue(now+500,kind,cast,index+1)
             return packets

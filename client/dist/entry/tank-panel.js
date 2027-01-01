@@ -90,13 +90,15 @@ function formatDescription(block) {
   const body = document.createDocumentFragment();
   const meta = make('div', 'vie-skill-meta');
   const first = lines[0].textContent.trim();
-  if (/^(Kỹ năng|Nội tại|Đánh thường)(?:\s*·\s*[^·]{1,20})*$/u.test(first)) {
+  if (/^(Kỹ năng|Nội tại|Đánh thường|Skill|Passive|Basic Attack)(?:\s*·\s*[^·]{1,20})*$/u.test(first)) {
     meta.append(make('span', 'vie-skill-type', first));
     lines.shift();
   }
+  // English skill texts end with the words to learn, below the cooldown.
+  const words = lines.at(-1)?.textContent.trim().startsWith('Key words:') ? lines.pop() : null;
   const last = lines.at(-1)?.textContent.trim();
-  if (last?.startsWith('Hồi chiêu:')) {
-    const cooldown = last.slice('Hồi chiêu:'.length).trim();
+  if (/^(?:Hồi chiêu|Cooldown):/.test(last)) {
+    const cooldown = last.slice(last.indexOf(':') + 1).trim();
     const timer = make('span', 'vie-skill-timer', cooldown);
     timer.setAttribute('aria-label', last);
     timer.title = last;
@@ -128,10 +130,14 @@ function formatDescription(block) {
         }
       }
       line.className = 'vie-skill-point';
-    } else if (text.startsWith('Hồi chiêu')) {
+    } else if (/^(?:Hồi chiêu|Cooldown)/.test(text)) {
       line.className = 'vie-skill-recharge';
     }
     body.append(line);
+  }
+  if (words) {
+    words.className = 'vie-skill-words';
+    body.append(words);
   }
   block.replaceChildren(body);
 }

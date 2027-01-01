@@ -21,7 +21,7 @@ class PhoenixEggTest(P5Base):
                 arena, clock, actor, enemy, slot = self.make(59, 2, copy=copy, dist=500)
                 self.assertTrue(self.cast(arena, slot, X + 200))
                 self.assertEqual(actor.hp, D(6000))
-                self.assertEqual(actor.shields[0].remaining, D(3000))
+                self.assertEqual(actor.shields[0].remaining, D(3600))
                 self.step(arena, clock, 120)
                 for school, loss in [('physical', 300), ('energy', 300), ('true', 750)]:
                     before = actor.shields[0].remaining
@@ -33,8 +33,8 @@ class PhoenixEggTest(P5Base):
 
     def test_shield_floor_can_save_one_hp_but_true_damage_still_kills(self):
         for health, shield, damage, survives in (
-                (1, 1500, 1501, True), (1, 1500, 1996, True), (1, 1500, 2004, False),
-                (5000, 2500, 2004, True), (10000, 5000, 2004, True)):
+                (1, 2500, 2501, True), (1, 2500, 3329, True), (1, 2500, 3340, False),
+                (5000, 3000, 3340, True), (10000, 6000, 3340, True)):
             with self.subTest(hp=health, damage=damage):
                 arena, clock, actor, enemy, slot = self.make(59, 2, copy=False, dist=500)
                 actor.commit_hp(D(health), clock())
@@ -77,13 +77,13 @@ class PhoenixEggTest(P5Base):
         self.step(arena, clock, 500)
         self.assertTrue(enemy.has_buff(334313, clock()))
         enemy.damage(D(400), clock(), target=actor, school='true')
-        self.assertEqual(actor.shields[0].remaining, D(1200))
+        self.assertEqual(actor.shields[0].remaining, D(2200))
 
     def test_repeated_normal_hits_can_break_the_egg_and_kill(self):
         arena, clock, actor, enemy, slot = self.make(59, 2, copy=False, dist=500)
         actor.commit_hp(D(1), clock())
         self.assertTrue(self.cast(arena, slot, X + 200))
-        for school in ('energy', 'physical'):
+        for school in ('energy', 'physical') * 2:
             enemy.damage(D(3000), clock(), target=actor, school=school)
             self.assertTrue(actor.alive)
         enemy.damage(D(3000), clock(), target=actor, school='physical')
@@ -95,7 +95,7 @@ class PhoenixEggTest(P5Base):
         before = actor.combat_stat('iArmor', clock())
         self.assertTrue(self.cast(arena, slot, X + 200))
         self.step(arena, clock, 120)
-        enemy.damage(D(4400), clock(), target=actor, school='true')
+        enemy.damage(D(5200), clock(), target=actor, school='true')
         self.assertTrue(actor.alive)
         self.assertEqual(actor.hp, D(5700))
         self.assertIsNone(actor.egg)

@@ -1947,7 +1947,7 @@ class TankActions:
                ignore_armor=False, inverse_armor=False, hp_swap_loss=0, resolved_damage=None, source_generation=None,
                credit_override=None, allow_friendly=False, critical_handled=False, crystal_vamp=True,
                critical_display=False, ignore_reductions=False, no_proc=False, penetration_bonus=0,
-               trigger_bonus_true=True):
+               trigger_bonus_true=True, min_damage=0, finisher=False):
         if self.arena.pk and self.arena.pk['finished']:return [], False
         target = target or self.enemy
         if not allow_friendly and (target.info.get('map_object') or target.info.get('totem') or target.info.get('bomb_cart')) and target.camp==self.camp:return [],False
@@ -2164,6 +2164,8 @@ class TankActions:
         amount=max(D(0),amount-D(hp_swap_loss))
         if resolved_damage is not None:
             amount=D(0) if target.damage_immune(school,now,periodic) else D(resolved_damage)
+        if min_damage and not finisher and amount>0:
+            amount=max(amount,D(min_damage))  # Beats armor only: hit caps and shields below still work.
         if resolved_damage is None and not basic and target.has_buff(416313,now):
             return target.restore_hp(amount,now),False
         if resolved_damage is None and not disable_passives:amount = target.limit_hit(key,amount,now)
@@ -2176,6 +2178,10 @@ class TankActions:
         transfer_packets=[]
         if resolved_damage is None and getattr(target,'hostage',None):
             amount,transfer_packets=target.redirect_damage(amount,school,now)
+        if finisher and amount>0:
+            # Goes through hit caps and every shield as well. Immunity, blocks,
+            # HP floors and rescues still apply.
+            amount=max(amount,D(min_damage)+sum((D(s.remaining) for s in target.shields),_ZERO))
         old_shields = target.shields
         hit = apply_damage(amount,target.hp,target.shields,school=school,now_ms=now,
                            hp_floor=min(target.hp,target.damage_hp_floor(now)))
