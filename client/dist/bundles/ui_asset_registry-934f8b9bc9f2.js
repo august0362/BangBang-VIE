@@ -485,6 +485,7 @@ const phoenixSkills = [
 ];
 const phoenixSkillIds = new Set(phoenixSkills.flatMap(skill => skill.ids));
 import {hideBarbatosBadge, installWolfBattle, installWolfUI, wolfWhiteEffect, wolfWhirlScale} from "./wolf.js?v=15";
+import {correctedSkills} from "./skill_texts.js?v=1";
 const wolfDamageType = "#COLOR_f108e3_Kỹ năng_END# · #COLOR_ffae0d_Vật lý_END# · #COLOR_fff333_Chuẩn_END##ENTER#";
 const wolfRefund = "• Mỗi lần dùng R hoặc phản đòn giảm #COLOR_00ff00_0,15 giây_END# hồi chiêu Khiêu Khích.";
 const wolfPassive = [
@@ -502,6 +503,7 @@ const wolfPassive = [
 ];
 const __opSkills = [
   ...phoenixSkills,
+  ...correctedSkills,
   {
     ids: [375101, 675101],
     description: [

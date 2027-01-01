@@ -9,6 +9,10 @@ from bangbang.network.combat_codecs import props,scene,stop_move
 from bangbang.gameplay.tanks._melee_common import aimed,enemies,in_strip,piercing_step,prepare_displacement,accept_water_reclip
 
 SLOTS={0:371100,1:371201,2:371301,10:371401}
+# Each volley of side blades rolls once per enemy it damages.
+BLADE_STUN_CHANCE=.5
+BLADE_STUN_MS=750
+STUN=371232
 
 
 class KiritoActions(TankActions):
@@ -109,8 +113,18 @@ class KiritoActions(TankActions):
     def _blade(self,flight,target,now):
         current=self.alive and flight['source_generation']==self.generation
         packets,lost=self.damage(flight['raw'],now,target=target,basic=True,lifesteal=D('.25') if flight['template']==371131 and current else 0)
-        if lost and current and flight['template']==371131:packets.extend(self._buff(371132,now))
+        if lost and current and flight['template']==371131:
+            packets.extend(self._buff(371132,now)+self._blade_stun(flight,target,now))
         return packets
+
+    def _blade_stun(self,flight,target,now):
+        rolled=flight.get('context',{}).get('rolled');key=target.id,target.generation
+        if rolled is None or key in rolled or not target.alive:return []
+        rolled.add(key)
+        # E's wall stun uses the same buff: never cut a longer one short.
+        if target.active_buffs.get((target.id,STUN),(None,0))[1]>=now+BLADE_STUN_MS:return []
+        if self.arena.rng.random()>=BLADE_STUN_CHANCE:return []
+        return self._buff(STUN,now,target.id,duration=BLADE_STUN_MS)
 
     def _flight(self,flight,now):
         return piercing_step(self,flight,now,self._blade,pierce=False)
@@ -227,10 +241,10 @@ class KiritoActions(TankActions):
             enhanced=self.has_buff(371121,now);key=(self.id,self.generation,371100,self._new_id(2))
             packets.extend(self.shoot(371100,start,dest,now,power,school='physical',basic=True,attack_key=key))
             if enhanced:
-                angle=math.atan2(dest[1]-start[1],dest[0]-start[0])
+                angle=math.atan2(dest[1]-start[1],dest[0]-start[0]);volley=dict(rolled=set())
                 for degrees in (-144,-72,72,144):
                     a=angle+math.radians(degrees);end=(round(start[0]+480*math.cos(a)),round(start[1]+480*math.sin(a)))
-                    packets.extend(self.shoot(371131,start,end,now,power*D('.75'),school='physical',basic=True,attack_key=key))
+                    packets.extend(self.shoot(371131,start,end,now,power*D('.75'),school='physical',basic=True,attack_key=key,context=volley))
                 packets.extend(self.remove_buff(371121,now))
         elif slot==1:
             dest=aimed(start,dest,336,fixed=True)

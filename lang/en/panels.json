@@ -104,6 +104,8 @@
 {"vi": "PT:", "en": "DEF:"},
 {"vi": "{a} — có {b}, cần {c} để tăng {d} cấp. Bấm để gỡ khỏi ô.", "en": "{a} — you have {b}, you need {c} to go up {d} level. Click to remove it from the slot."},
 {"vi": "Thời gian CD {a} s", "en": "Cooldown {a} s"},
+{"vi": "MP tiêu hao: {a}", "en": "Energy cost: {a}"},
+{"vi": "{a} ({b}), cấp {c}", "en": "{a} ({b}), level {c}"},
 {"vi": "Trang 1", "en": "Page 1"},
 {"vi": "Bot phe {a}", "en": "Team {a} bots"},
 {"vi": "{a} (PK) · 5v5 — Tiêu diệt đối thủ, kiếm điểm", "en": "{a} (PK) · 5v5 — Kill enemies and score points"},
