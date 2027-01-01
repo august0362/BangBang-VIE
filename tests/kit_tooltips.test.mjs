@@ -62,6 +62,10 @@ const SKILLS = [
   [[371401, 612401], 8000, /4 kiếm khí.*50% tỉ lệ làm choáng 0,75 giây.*30 giây.*127%/s],
   [[383401], 10000, /5% sát thương và 5% tốc chạy.*1,5 giây.*2 giây/s],
   [[388401], 6000, /trong 2 giây.*hồi 15 năng lượng.*50% đến 90%/s],
+  [[342101, 447101, 448101], 0, /không thể chết trong 2 giây.*45 giây/s],
+  [[342201, 447201, 448201], 3500, /216,3% công.*20% giáp vật lý/s],
+  [[342301, 447301, 448301], 20000, /255% công.*510% công.*255% công/s],
+  [[342401, 447401, 448401], 8000, /không thể chết trong 2 giây.*45 giây.*52,5% công.*1,5 giây/s],
 ];
 
 test("Reworked skills show the same Vietnamese text in the garage and in battle, for every skin", () => {

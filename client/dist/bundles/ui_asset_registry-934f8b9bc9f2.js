@@ -309,21 +309,21 @@ function Fu(e,t=e?.nId){const s=Number(t),n=Number(e?.iSType??0),a=(s===320901||
 const __zySpaceDesc = [
   "#COLOR_f108e3_Kỹ năng_END# · #COLOR_ffae0d_Vật lý_END# · 3 lần bấm#ENTER#",
   "#COLOR_ffd24a_◆ LẦN 1 · LONG ĐỊNH_END#",
-  "• Gây #COLOR_00ff00_170% công_END# và định thân địch trong vùng #COLOR_00ff00_1 giây_END#, rồi kéo về tâm chiêu, định thân thêm #COLOR_00ff00_1 giây_END#.#ENTER#",
+  "• Gây #COLOR_00ff00_255% công_END# và định thân địch trong vùng #COLOR_00ff00_1 giây_END#, rồi kéo về tâm chiêu, định thân thêm #COLOR_00ff00_1 giây_END#.#ENTER#",
   "#COLOR_ffd24a_◆ LẦN 2 · LONG SÁT_END# (trong 5 giây)",
   "• Lao #COLOR_00ff00_480_END# đơn vị theo hướng ngắm, xuyên địa hình và tường, kháng khống chế khi lao.",
-  "• Gây #COLOR_00ff00_340% công_END# và định thân #COLOR_00ff00_1 giây_END# lên địch bị lướt qua.",
+  "• Gây #COLOR_00ff00_510% công_END# và định thân #COLOR_00ff00_1 giây_END# lên địch bị lướt qua.",
   "• #COLOR_fff333_Bấm rồi thả_END#: đẩy địch về trước tối đa #COLOR_00ff00_180_END# đơn vị.",
   "• #COLOR_fff333_Giữ 0,22 giây_END#: lao ngay và kéo địch theo tới điểm đáp.#ENTER#",
   "#COLOR_ffd24a_◆ LẦN 3 · LONG KHÍ_END# (trong 3 giây sau khi đáp)",
-  "• Tung long khí theo hướng ngắm, gây #COLOR_00ff00_170% công_END# lên địch trong vùng.#ENTER#",
+  "• Tung long khí theo hướng ngắm, gây #COLOR_00ff00_255% công_END# lên địch trong vùng.#ENTER#",
   "Cả ba lần xuyên #COLOR_00ff00_20%_END# giáp vật lý.",
   "#COLOR_7fd8ff_Hồi chiêu tính từ lần 1 (Long Định)._END#",
 ].join("#ENTER#");
 const __zyLifesteal = "• Hút máu #COLOR_00ff00_50%_END# sát thương gây ra (đòn thường và kỹ năng).";
 const __zyLowHpHeal = "• Máu thấp: hồi #COLOR_00ff00_5%_END# máu tối đa khi dưới 10%, hoặc #COLOR_00ff00_3%_END# khi dưới 15% (hồi chiêu #COLOR_00ff00_20 giây_END#).";
 const __zyDefense = "• Càng mất máu càng lì: giảm tới #COLOR_00ff00_40%_END# sát thương nhận vào, giáp vật lý và giáp năng lượng tăng tới #COLOR_00ff00_+25%_END#.";
-const __zyGuard = "• #COLOR_fff333_Kim Long Hộ Thể_END#: khi máu dưới 10% hoặc dính đòn chí tử, không thể chết trong #COLOR_00ff00_3 giây_END# (hồi chiêu #COLOR_00ff00_45 giây_END#).";
+const __zyGuard = "• #COLOR_fff333_Kim Long Hộ Thể_END#: khi máu dưới 10% hoặc dính đòn chí tử, không thể chết trong #COLOR_00ff00_2 giây_END# (hồi chiêu #COLOR_00ff00_45 giây_END#).";
 const __zyESkillIds = [342201, 447201, 448201];
 const __zySpaceSkillIds = [342301, 447301, 448301];
 const __zySpaceDashFxLead = 10;
@@ -342,7 +342,7 @@ const __zySkills = [
     ids: __zyESkillIds,
     description: [
       "#COLOR_f108e3_Kỹ năng_END# · #COLOR_ffae0d_Vật lý_END##ENTER#",
-      "• Lao theo hướng chỉ định, gây #COLOR_00ff00_206% công_END# lên địch va phải, đẩy lùi tối đa #COLOR_00ff00_72_END# đơn vị, xuyên #COLOR_00ff00_20%_END# giáp vật lý.",
+      "• Lao theo hướng chỉ định, gây #COLOR_00ff00_216,3% công_END# lên địch va phải, đẩy lùi tối đa #COLOR_00ff00_72_END# đơn vị, xuyên #COLOR_00ff00_20%_END# giáp vật lý.",
       "• Địch trúng đòn: chậm #COLOR_00ff00_50%_END# và chịu thêm #COLOR_00ff00_25%_END# sát thương từ Liên Hoàn Kích trong #COLOR_00ff00_1,5 giây_END#.",
       "• Mỗi địch va phải: Triệu Vân tăng #COLOR_00ff00_5%_END# công trong #COLOR_00ff00_3 giây_END#, tối đa #COLOR_00ff00_5_END# tầng.",
       "• Khi lao: xuyên địa hình và tường, kháng khống chế.",
@@ -361,7 +361,7 @@ const __zySkills = [
       __zyDefense,
       `${__zyGuard}#ENTER#`,
       "#COLOR_ffd24a_◆ KÍCH HOẠT_END#",
-      "• Đâm #COLOR_00ff00_5_END# lần trong hình quạt, mỗi lần #COLOR_00ff00_50% công_END#, xuyên #COLOR_00ff00_20%_END# giáp vật lý.",
+      "• Đâm #COLOR_00ff00_5_END# lần trong hình quạt, mỗi lần #COLOR_00ff00_52,5% công_END#, xuyên #COLOR_00ff00_20%_END# giáp vật lý.",
       "• Khi đâm: Bá Thể, giảm #COLOR_00ff00_50%_END# sát thương kỹ năng phải chịu.",
       "• Mỗi mục tiêu trúng đòn giảm #COLOR_00ff00_0,3 giây_END# hồi chiêu Đột Kích Thần Tốc.",
       "#COLOR_7fd8ff_Tích 2 lượt, mỗi lần dùng cách nhau 1,5 giây._END#",
@@ -388,9 +388,9 @@ function __zyBattle(catalog) {
   if (catalog?.buffs) {
     const passiveIcon = catalog.buffs[342102];
     catalog.buffs[342104] = {
-      nBuffId: 342104, nEffectType: 0, iAspect: 0, iPersistTime: 3000, iStackCount: 1,
+      nBuffId: 342104, nEffectType: 0, iAspect: 0, iPersistTime: 2000, iStackCount: 1,
       isShow: 1, hudVisible: true, szBuffName: "Kim Long Hộ Thể",
-      szBuffDesc: "Máu không thể giảm xuống dưới 1 HP trong 3 giây.",
+      szBuffDesc: "Máu không thể giảm xuống dưới 1 HP trong 2 giây.",
       szBuffIcon: passiveIcon?.szBuffIcon, resources: {szBuffIcon: passiveIcon?.resources?.szBuffIcon},
     };
   }

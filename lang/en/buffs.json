@@ -534,7 +534,7 @@
 {"vi": "Chịu ảnh hưởng của Hơi Lửa, tốc độ di chuyển giảm dần", "en": "Hit by Fire Breath. Movement speed keeps falling."},
 {"vi": "Tăng 10% Thủ và hiệu quả hút máu skill trong 3s, cộng dồn tối đa 100%.", "en": "Defense and skill lifesteal +10% for 3 seconds. Stacks up to 100%."},
 {"vi": "Kim Long Hộ Thể", "en": "Golden Dragon Guard"},
-{"vi": "Máu không thể giảm xuống dưới 1 HP trong 3 giây.", "en": "Your HP cannot drop below 1 for 3 seconds."},
+{"vi": "Máu không thể giảm xuống dưới 1 HP trong 2 giây.", "en": "Your HP cannot drop below 1 for 2 seconds."},
 {"vi": "Biểu hiện hút HP", "en": "Lifesteal Effect"},
 {"vi": "ST phải nhận từ Liên Hoàn Đột Kích tăng 25% và giảm tốc 50%, trong 1.5s", "en": "Takes 25% more damage from Chain Thrust and is slowed by 50% for 1.5 seconds."},
 {"vi": "Mỗi tầng tăng 5% tấn công trong 5 giây; hiệu quả cộng dồn theo số tầng.", "en": "Each stack gives 5% attack for 5 seconds. The effect grows with each stack."},

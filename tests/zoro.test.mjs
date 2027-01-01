@@ -361,7 +361,7 @@ test("all three client bundles import the exact same zoro.js version", () => {
     .flatMap(name => [...read("client/dist/bundles/" + name).toString().matchAll(/zoro\.js\?v=(\w+)/g)].map(m => m[1]));
   assert.equal(versions.length, 3);
   assert.equal(new Set(versions).size, 1);
-  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-112/);
+  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-115/);
   assert.match(read("client/dist/index.html").toString(), /battle_view-a83da8382125\.js\?v=hud-45/);
   assert.match(read("client/dist/index.html").toString(), /visual_fixes-xa463159c3ad\.js\?v=cast-31/);
 });

@@ -477,12 +477,12 @@ class CopiedPart3(CopyBase):
         self.prepare(67, 2)
         self.fire()
         self.tick(300)
-        self.damage(1700)
+        self.damage(2550)
         self.buff(342304)
         self.player.mp = 0
         self.fire()
         self.advance(600)
-        self.assertIn((D(3366), 'physical', False), self.hits)
+        self.assertIn((D(5100)*D('.99'), 'physical', False), self.hits)
         self.assertEqual(self.view.space_recast['stage'], 3)
         self.player.mp = 0
         self.fire()
@@ -494,7 +494,7 @@ class CopiedPart3(CopyBase):
         self.prepare(67, 10)
         self.fire()
         self.tick(1000)
-        self.damage(500, count=5)
+        self.damage(525, count=5)
         self.assertFalse(self.view.channel)
         self.done()
 

@@ -76,7 +76,7 @@ class ZhaoYunTest(unittest.TestCase):
         self.arena.actors[second.id] = second
         packets = self.begin_drag()
         self.assertTrue(any(skill[7] == 2 for skill in scene_skills(packets)))
-        expected_damage = self.skill_damage('3.4', self.clock())
+        expected_damage = self.skill_damage('5.1', self.clock())
         self.assertEqual(self.target.hp, self.target.max_hp)
         self.tick(320)
         x, y = self.target.position_at(self.clock())
@@ -110,7 +110,7 @@ class ZhaoYunTest(unittest.TestCase):
         self.tick(300)
         self.cast(0, 0, option=1)
         self.tick(100)
-        expected_damage = self.skill_damage('3.4', self.clock())
+        expected_damage = self.skill_damage('5.1', self.clock())
         self.cast(980, option=2)
         self.tick(200)
         self.assertEqual(self.target.hp, self.target.max_hp)
@@ -287,14 +287,14 @@ class ZhaoYunTest(unittest.TestCase):
         self.assertGreaterEqual(now, self.player.guard_until)
         packets, _ = self.target.damage(0, now, target=self.player, resolved_damage=1)
         self.assertLess(now, self.player.guard_until)
-        self.assertEqual(self.player.guard_until, now + 3000)
-        self.assertNotIn(342104, [  # Not in the client catalog: sending it would block casts.
+        self.assertEqual(self.player.guard_until, now + 2000)
+        self.assertNotIn(342104, [  # Guard stays server-side.
             template for msg, body in packets if msg == 1558
             for _, template, _, _, _, _ in [struct.unpack('<IIIBII', body)]
         ])
-        self.target.damage(0, now + 2999, target=self.player, resolved_damage=self.player.max_hp)
+        self.target.damage(0, now + 1999, target=self.player, resolved_damage=self.player.max_hp)
         self.assertEqual(self.player.hp, 1)
-        self.target.damage(0, now + 3000, target=self.player, resolved_damage=self.player.max_hp)
+        self.target.damage(0, now + 2000, target=self.player, resolved_damage=self.player.max_hp)
         self.assertEqual(self.player.hp, 0)
 
     def test_guard_rearms_after_45_seconds_in_the_same_life(self):
@@ -363,7 +363,7 @@ class ZhaoYunTest(unittest.TestCase):
         self.tick(240)
         self.assertEqual(self.target.hp, Decimal('2200'))
         now = self.clock()
-        expected = self.skill_damage('3.4', now)
+        expected = self.skill_damage('5.1', now)
         packets = self.tick(20)
         self.assertIsNotNone(self.player.motion)
         self.assertEqual(self.target.hp, Decimal('2200') - expected)
@@ -375,6 +375,17 @@ class ZhaoYunTest(unittest.TestCase):
         self.tick(300)
         self.assertEqual(self.target.position_at(self.clock()), (920, 580))
         self.assertEqual(self.target.hp, Decimal('2200') - expected)
+
+    def test_basic_attack_still_uses_unmodified_attack(self):
+        self.target.position = (600, 540)
+        now = self.clock()
+        expected = damage_amount(self.player.combat_stat('iAttack', now),
+                                 school='physical', armor=self.target.combat_stat('iArmor', now),
+                                 penetration_flat=self.player.combat_stat('iCentesis', now))
+        before = self.target.hp
+        self.cast(860, slot=0)
+        self.tick(500)
+        self.assertEqual(before - self.target.hp, expected)
 
     def skill_damage(self, ratio, now):
         return damage_amount(self.player.combat_stat('iAttack', now) * Decimal(ratio),
@@ -422,7 +433,7 @@ class ZhaoYunTest(unittest.TestCase):
     def test_long_dinh_and_long_khi_use_half_long_sat_damage_with_penetration(self):
         self.target.position = (665, 540)
         before = self.target.hp
-        expected = self.skill_damage('1.7', self.clock())
+        expected = self.skill_damage('2.55', self.clock())
         self.cast(980)
         self.tick(100)
         self.assertEqual(before - self.target.hp, expected)
@@ -439,7 +450,7 @@ class ZhaoYunTest(unittest.TestCase):
     def test_e_uses_penetration_with_a_shorter_push(self):
         self.target.position = (600, 540)
         before = self.target.hp
-        expected = self.skill_damage('2.06', self.clock())
+        expected = self.skill_damage('2.163', self.clock())
         self.cast(860, slot=1)
         self.tick(250)
         self.assertEqual(before - self.target.hp, expected)
@@ -448,7 +459,7 @@ class ZhaoYunTest(unittest.TestCase):
     def test_r_uses_penetration_on_each_hit(self):
         self.target.position = (650, 540)
         before = self.target.hp
-        expected = self.skill_damage('.5', self.clock())
+        expected = self.skill_damage('.525', self.clock())
         self.cast(980, slot=10)
         self.tick(1000)
         self.assertEqual(before - self.target.hp, expected * 5)

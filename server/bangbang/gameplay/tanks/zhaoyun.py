@@ -16,7 +16,7 @@ R_E_REFUND_PER_TARGET_MS=300
 SKILL_ARMOR_PENETRATION=D('.2')
 E_KNOCKBACK=72
 KNOCKBACK_SPEED=600
-GUARD_MS=3000  # Server-only HP floor; template 342104 is absent from the client catalog, so no buff is sent.
+GUARD_MS=2000  # Server-only HP floor, no buff packet.
 GUARD_THRESHOLD=D('.1')
 GUARD_COOLDOWN_MS=45_000
 LIFESTEAL=D('.50')
@@ -32,7 +32,7 @@ SPACE_DASH_SPEED=960       # 480 units in 12 frames of the 24 fps dragon effect
 SPACE_DASH_WIDTH=192
 SPACE_DASH_KNOCKBACK=180
 SPACE_DASH_VISUAL=2       # HTML5 skill event phase for the dragon attached to the dash
-SPACE_DASH_DAMAGE=D('3.4')  # x attack; E dash is 2.06
+SPACE_DASH_DAMAGE=D('5.1')  # x attack
 SPACE_FINAL_MS=3000       # window for the third Space after the dash lands
 SPACE_ROOT_DAMAGE=SPACE_DASH_DAMAGE/2  # x attack; first cast = 1/2 of the dash hit
 SPACE_FINAL_DAMAGE=SPACE_DASH_DAMAGE/2  # x attack; third cast = 1/2 of the dash hit
@@ -259,7 +259,7 @@ class ZhaoYunActions(TankActions):
                 if key in cast['hits'] or actor_contact(start,end,target,cast['previous'],now) is None:
                     continue
                 cast['hits'].add(key)
-                packets.extend(self._skill_hit(target,cast['power']*D('2.06'),now)[0])
+                packets.extend(self._skill_hit(target,cast['power']*D('2.163'),now)[0])
                 for t in (342205,342206,342208):
                     packets.extend(self._buff(t,now,target.id))
                 packets.extend(self._buff(342207,now,duration=3000))
@@ -358,7 +358,7 @@ class ZhaoYunActions(TankActions):
             previous_hits=len(hits)
             for target in enemies(self,area=True):
                 if in_cone(target.position_at(now),start,cast['dest'],240,90):
-                    raw=cast['power']*D('.5')
+                    raw=cast['power']*D('.525')
                     if target.has_buff(342208,now) and target.buff_sources.get(342208)==self.id:
                         raw*=D('1.25')
                     key=target.id,target.generation
