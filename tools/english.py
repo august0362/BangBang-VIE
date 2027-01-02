@@ -14,7 +14,6 @@ import json
 import re
 import sys
 import unicodedata
-from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,8 +31,8 @@ HEADS = {**PLURAL, 'wave': 'waves', 'skill': 'skills', 'turret': 'turrets'}  # "
 
 def plain(text):
     """The same clean-up as plain() in lang.js."""
-    text = unicodedata.normalize('NFC', text).replace('#ENTER#', '\n')
-    text = re.sub(r'#COLOR_[^_#]*_|_END#|<[^>]*>', '', text)
+    text = re.sub(r'_END\.#(?=#)', '_END#.', unicodedata.normalize('NFC', text)).replace('#ENTER#', '\n')
+    text = re.sub(r'#COLOR_[^_#]*_|_END#?|<[^>]*>', '', text)
     text = re.sub(r'#(?:PH|EN)_([^#]*?)_(?:IC|ER)#', r'\1', text)
     return re.sub(r' *\n *', '\n', re.sub(r'[ \t\u00a0]+', ' ', text)).strip()
 
@@ -42,19 +41,34 @@ def digits(number):
     return re.sub(r'[.,]', '', number).lstrip('0') or '0'
 
 
+def value(number):
+    """1,5 and 1.5 are one number, 15 is another; 1.000 and 1,000 are one thousand."""
+    if re.fullmatch(r'[1-9]\d{0,2}(?:[.,]\d{3})+', number):
+        return digits(number)
+    return number.replace(',', '.')
+
+
+def unit(text, end):
+    """What a number counts, so that "5 seconds" never takes the place of "+5 HP"."""
+    found = re.match(r'(%)|( ?(?:s\b|giây|seconds?\b))|( ?(?:x\b|lần|(?:more )?times?\b))', text[end:end + 12], re.I)
+    return found.lastindex if found else 0
+
+
 def template(vi, en):
     """(key, English with ¤0¤ … where each number of the Vietnamese text goes) or a problem text."""
-    left = {}
-    for index, number in enumerate(NUMBER.findall(vi)):
-        left.setdefault(digits(number), []).append(index)
-    used = Counter()
+    left, numbers = {}, list(NUMBER.finditer(vi))
+    for index, number in enumerate(numbers):
+        left.setdefault(digits(number[0]), []).append(index)
+    used = set()
 
     def slot(match):
         places = left.get(digits(match[0]))
         if not places:
             return match[0]
-        index = places[min(used[digits(match[0])], len(places) - 1)]
-        used[digits(match[0])] += 1
+        # the same value first, then a place that is still free, then the same unit, then the order of the text
+        index = min(places, key=lambda i: (value(numbers[i][0]) != value(match[0]), i in used,
+                                           unit(vi, numbers[i].end()) != unit(en, match.end()), i))
+        used.add(index)
         return f'¤{index}¤'
 
     missing = [value for value in left if value not in {digits(n) for n in NUMBER.findall(en)}]
@@ -65,6 +79,7 @@ def template(vi, en):
                  lambda m: m[1] + HEADS[m[2]], out)
     out = re.sub(r'(¤\d+¤ )(' + '|'.join(PLURAL) + r')\b(?! (?:' + '|'.join([*HEADS, *HEADS.values()]) + r'|repair|gun|enhancement)\b)',
                  lambda m: m[1] + PLURAL[m[2]], out)
+    out = re.sub(r'\((¤\d+¤ (?:Day|Hour))\)', r'(\1s)', out)  # "(7 Days)", also when the row was written with 1
     return NUMBER.sub('¤', vi), out
 
 

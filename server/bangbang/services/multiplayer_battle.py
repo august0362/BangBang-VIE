@@ -591,13 +591,21 @@ class BattleService:
     def snapshot_state(self,profile):
         return self._call('snapshot_state',int(profile))
 
+    def _saved_progress(self,profile,state):
+        # Level and EXP belong to the saved profile: a mission may be claimed while this
+        # match still holds the values it started with.
+        row=self._db.execute('SELECT state FROM worlds WHERE profile_id=?',(profile,)).fetchone()
+        saved=json.loads(row[0]) if row else {}
+        state.update({key:saved[key] for key in ('level','exp') if key in saved})
+        return state
+
     def _snapshot_state(self,profile):
         match=self._match(profile)
         if match is None:
             return None
-        state=match.states[profile]
+        state=self._saved_progress(profile,match.states[profile])
         return {key:deepcopy(state[key]) for key in ('room','battle','multiplayer_room_id','multiplayer_object_id',
-                'elo','elo_section','pre_elo_section','season_id') if key in state}
+                'elo','elo_section','pre_elo_section','season_id','level','exp') if key in state}
 
     def bind(self,profile,session_state):
         snapshot=self._call('bind',int(profile))
@@ -864,6 +872,8 @@ class BattleService:
             for match in matches:
                 settled=merged=None
                 reward_pkts={}
+                for ident,state in match.states.items():
+                    if ident not in match.left:self._saved_progress(ident,state)
                 phase='finished' if match.arena.pk['finished'] else match.phase
                 if match.arena.pk['finished'] and not match.state['battle'].get('completed_recorded'):
                     settled,merged=ranked_matches.settle_shared(
@@ -905,6 +915,7 @@ class BattleService:
                     committed_targets.append(rec or ident)
                     match.states[ident].clear();match.states[ident].update(state)
                 match.state['battle'].update(completed_recorded=True,rank_result=merged)
+                match.arena.result_summaries={ident:state['battle'].get('result_summary') for ident,state in settled.items()}
                 match_settlement_contract.notify_committed(committed_targets)
             match.phase=phase;match.dirty=False
             if phase=='finished' and not match.finished_at:match.finished_at=time.monotonic()
@@ -1140,6 +1151,7 @@ class BattleService:
         async_checkpoint.writer.flush(('mp_match', match.room_id))
         try:
             self._db.execute('BEGIN IMMEDIATE')
+            self._saved_progress(profile,lobby)
             self._db.execute('UPDATE worlds SET state=?,arena=NULL,updated_ms=? WHERE profile_id=?',
                              (_json(lobby),time.time_ns()//1000000,profile))
             self._db.commit()
@@ -1189,7 +1201,7 @@ class BattleService:
             self._db.execute('BEGIN IMMEDIATE')
             for ident,state in match.states.items():
                 if ident in match.left:continue
-                lobby=self._lobby_state(state)
+                lobby=self._saved_progress(ident,self._lobby_state(state))
                 lobby['multiplayer_notice']=notice or 'Phòng đã đóng sau khi mọi người mất kết nối. Trận chưa xong không cộng/trừ điểm.'
                 self._db.execute('UPDATE worlds SET state=?,arena=NULL,updated_ms=? WHERE profile_id=?',
                                  (_json(lobby),time.time_ns()//1000000,ident))

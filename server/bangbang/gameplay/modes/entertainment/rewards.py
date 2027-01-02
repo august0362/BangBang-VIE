@@ -7,15 +7,8 @@ import time
 from typing import Any
 
 from bangbang.persistence import storage
-from bangbang.services import inventory_service
+from bangbang.services import inventory_service, mail_rewards, normal_shop_service
 from bangbang.services.crystal_service import bag_updates
-
-_ITEM_CONTAINERS = {
-    2004063: "2",
-    2004062: "2",
-    3000052: "2",
-    3000001: "2",
-}
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entertainment_reward_claims (
@@ -54,7 +47,9 @@ def _compute_rewards(mode_id: str, outcome: str, placement: int) -> dict[str, An
     return {"xu_khoa": xu_khoa, "exp": exp, "items": items}
 
 
-def _grant_inventory_items(db, profile_id: int, items: list[dict[str, int]]) -> list[tuple[int, bytes]]:
+def _grant_inventory_items(db, profile_id: int, items: list[dict[str, int]],
+                           lost: list[dict[str, int]]) -> list[tuple[int, bytes]]:
+    """Grant ``items``; what does not fit in the bag moves from ``items`` to ``lost``."""
     if not items:
         return []
     key = storage.setting_key(inventory_service.SETTING, int(profile_id))
@@ -63,33 +58,36 @@ def _grant_inventory_items(db, profile_id: int, items: list[dict[str, int]]) -> 
         return []
     containers = json.loads(row[0])
     before = deepcopy(containers)
-    now_sec = int(time.time())
-    changed_containers: set[int] = set()
-    for entry in items:
-        item_id = int(entry["item_id"])
-        count = int(entry["count"])
-        if count <= 0:
+    with storage.for_profile(int(profile_id)):
+        capacities = {**mail_rewards.CAPACITIES, 2: inventory_service.grocery_capacity(db)}
+    # The reviewed catalog knows the bag tab and stack limit of each item.
+    known = normal_shop_service.catalog()["rewards"]
+
+    def give(item_id: int, count: int) -> bool:
+        row = dict(known[f"item:{item_id}"], quantity=count)
+        key = str(row["container"])
+        held = deepcopy(containers.get(key, []))
+        try:
+            mail_rewards._grant_item(containers, row, capacities)
+        except mail_rewards.RewardError:
+            containers[key] = held
+            return False
+        return True
+
+    # Older matches put materials in the Vật phẩm tab; move them to their own tab.
+    for stack in list(containers.get("2", [])):
+        home = known.get(f"item:{int(stack.get('template_id', 0))}", {})
+        if (home.get("container", 2) == 2 or not str(stack.get("uuid", "")).startswith("m15-")
+                or int(stack.get("count", 0)) <= 0):
             continue
-        container_id = _ITEM_CONTAINERS.get(item_id, "2")
-        bucket = containers.setdefault(container_id, [])
-        existing = next((it for it in bucket if int(it.get("template_id", 0)) == item_id), None)
-        if existing is not None:
-            existing["count"] = int(existing.get("count", 0)) + count
-        else:
-            occupied = {int(it.get("slot_no", 0)) for it in bucket}
-            slot = 0
-            while slot in occupied:
-                slot += 1
-            rec = {k: 0 for k in inventory_service.FIELDS}
-            rec.update(
-                uuid=f"m15-{profile_id}-{item_id}",
-                template_id=item_id,
-                count=count,
-                create_time=now_sec,
-                slot_no=slot,
-            )
-            bucket.append(rec)
-        changed_containers.add(int(container_id))
+        if give(int(stack["template_id"]), int(stack["count"])):
+            containers["2"] = [it for it in containers["2"] if it is not stack]
+    for entry in list(items):
+        # A full bag must not get a slot it cannot show: every later reward would fail.
+        if int(entry["count"]) > 0 and not give(int(entry["item_id"]), int(entry["count"])):
+            items.remove(entry)
+            lost.append(entry)
+    changed_containers = {int(key) for key in containers if containers[key] != before.get(key, [])}
     if not changed_containers:
         return []
     db.execute(
@@ -144,7 +142,10 @@ def grant_match_rewards(
     from bangbang.services import match_rewards
     _, wallet_packets = match_rewards.credit_wallet(db, profile_id, xu_khoa=int(reward["xu_khoa"]))
     match_rewards.grant_exp(db, profile_id, state, int(reward["exp"]))
-    item_packets = _grant_inventory_items(db, profile_id, reward["items"])
+    lost: list[dict[str, int]] = []
+    item_packets = _grant_inventory_items(db, profile_id, reward["items"], lost)
+    if lost:
+        reward["items_bag_full"] = lost
     if packets_out is not None:
         packets_out.extend(wallet_packets)
         packets_out.extend(item_packets)

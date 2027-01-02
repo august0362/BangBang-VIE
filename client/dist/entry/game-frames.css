@@ -1,0 +1,82 @@
+/* One set of frames for everything we added to the game: all of it is the game's own art.
+   Windows are white with a metal title tab and blue blocks inside; on the battlefield, black plates with a white rim;
+   buttons are glossy pills, orange when chosen. Used here, in battle_insights.css, match-chat.css and tank-panel.css. */
+:root {
+  --bb-block: url("/rez/zh_CN/gui_summer/controls/gameplay/aa48a8ac2762841c9f3d2a4d21749d83.png") 10 fill / 10px;
+  --bb-plate: url("/html5/assets_m7/bitmaps/battleui_127_228ef9d2c9d1.png") 10 fill / 10px;
+  --bb-label: url("/html5/assets_m84/panels/ShopModuleFactory_43_13b0acda4a15.png") 8 fill / 8px;
+  --bb-blue: url("/html5/assets_m84/panels/CharModuleFactory_18_2db67176dc4d.png") 13 fill / 13px;
+  --bb-orange: url("/html5/assets_m84/panels/CharModuleFactory_6_acf213c73b4f.png") 13 fill / 13px;
+  --bb-red: url("/html5/assets_m82/shells/CharModuleFactory_50_92c13d642bf4.png") 13 fill / 13px;
+  --bb-close: url("/html5/assets_m8/public_close_6b74f72398fc.png") center / 24px 24px no-repeat;
+  --bb-tab: url("/html5/assets_m84/flow/chat_channel_item_6af1e57f39a8edce.png") 0 0 / 100% 100% no-repeat;
+  --bb-tab-on: url("/html5/assets_m84/flow/chat_channel_select_f990ecdc8397bdb1.png") 0 0 / 100% 100% no-repeat;
+  --bb-line: linear-gradient(90deg, transparent, #a6e4ff8c 8%, #a6e4ff8c 92%, transparent) 0 0 / 100% 1px no-repeat;
+  --bb-font: Tahoma, Arial, sans-serif;
+  --bb-light: #d9faff;
+  --bb-self: #fff600;
+}
+
+/* Buttons. */
+.m16-chat-dock .m16-chat-form button, .m8-shell .m16-embedded-chat-input button, .m7-chat-input button, .map-ping-controls button {
+  border: 1px solid transparent;
+  border-image: var(--bb-blue);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font: bold 12px/1 var(--bb-font);
+  text-shadow: 0 1px 2px #06375c;
+}
+.m16-chat-dock .m16-chat-form button, .m8-shell .m16-embedded-chat-input button, .m7-chat-input button, .map-ping-controls button[aria-pressed=true] {
+  border-image: var(--bb-orange);
+  text-shadow: 0 1px 2px #8d3f00;
+}
+:is(.m16-chat-form, .m16-embedded-chat-input, .m7-chat-input, .map-ping-controls) button:hover:not(:disabled) { background: none; filter: brightness(1.12); }
+:is(.m16-chat-form, .m16-embedded-chat-input, .m7-chat-input, .map-ping-controls) button:active:not(:disabled) { transform: translate(1px, 1px); }
+.map-ping-controls button { min-height: 28px; padding: 4px 11px 5px; }
+.map-ping-controls .map-ping-choices { border: 1px solid transparent; border-image: var(--bb-plate); border-radius: 0; background: none; }
+
+/* Chat: the grey box with a white rim of the hall and the room, now also in the lobby and in battle. */
+.m16-chat-dock .m16-chat-panel, .m16-chat-dock .m16-chat-collapsed, .m7-chat-input {
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: #4e4e4e;
+  box-shadow: inset 0 0 6px #1d1d1d, 0 1px 3px #0008;
+  color: #fff;
+  font-family: var(--bb-font);
+}
+.m16-chat-dock .m16-chat-collapsed { padding: 4px 11px; }
+.m16-chat-dock .m16-chat-collapsed:hover { background: #5c5c5c; }
+.m16-chat-dock :is(.m16-chat-collapsed strong, .m16-chat-sender, .m16-chat-quickmenu strong) { color: #ffdd1f; }
+.m16-chat-dock .m16-chat-line.is-self .m16-chat-sender { color: var(--bb-self); }
+.m16-chat-dock .m16-chat-preview-text { color: #fff; }
+.m16-chat-dock :is(.m16-chat-topbar, .m16-chat-whisper-bar, .m16-chat-quickmenu, .m16-chat-form, .m16-chat-status) { border: 0; background: none; }
+.m16-chat-dock .m16-chat-status { color: #ffc46b; }
+.m16-chat-dock .m16-chat-tab, .m16-chat-dock .m16-chat-collapse-btn {
+  min-width: 62px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bb-tab);
+  box-shadow: none;
+  color: #fff;
+  font-family: var(--bb-font);
+}
+.m16-chat-dock .m16-chat-tab:hover:not(:disabled), .m16-chat-dock .m16-chat-collapse-btn:hover { filter: brightness(1.12); }
+.m16-chat-dock .m16-chat-tab.is-active { background: var(--bb-tab-on); color: #fff; text-shadow: 0 1px 2px #8d3f00; }
+.m16-chat-dock .m16-chat-messages { margin: 0 8px; border-radius: 5px; background: #3c3c3c; color: #fff; scrollbar-color: #b9b9b9 #3c3c3c; }
+.m16-chat-dock .m16-chat-time { color: #b4b4b4; }
+.m16-chat-dock .m16-chat-guild-tag { color: #7fd6ff; }
+.m16-chat-dock .m16-chat-quickmenu button { border: 1px solid #cfcfcf; border-radius: 9px; background: #2e2e2e; }
+.m16-chat-dock :is(.m16-chat-form input, .m16-chat-whisper-bar select), .m8-shell .m16-embedded-chat-input input, .m7-chat-input input {
+  border: 1px solid #d8d8d8;
+  border-radius: 7px;
+  background: #2e2e2e;
+  color: #fff;
+  font-family: var(--bb-font);
+}
+/* ".m8-shell form" makes every form a block, which left a short input with an empty space behind it. */
+.m16-chat-dock .m16-chat-form, .m8-shell .m16-embedded-chat-input { display: flex; }
+.m8-shell :is(.m16-chat-dock, .m16-embedded-chat-input) input:focus-visible { outline: none; }
+:is(.m16-chat-form, .m16-embedded-chat-input, .m7-chat-input) input::placeholder { color: #b9b9b9; }
+:is(.m16-chat-form, .m16-embedded-chat-input, .m7-chat-input) input:focus { border-color: #ffdd1f; box-shadow: none; }

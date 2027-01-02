@@ -15,8 +15,9 @@ from bangbang.gameplay.modes.pve import pve_catalog
 from bangbang.persistence import storage
 from bangbang.persistence.roster_policy import is_retired_tank
 from bangbang.services import cosmetic_shop_service as cosmetic_shop
-from bangbang.services import mail_rewards, pve_stamina, quest_templates
+from bangbang.services import crystal_service, inventory_service, mail_rewards, pve_stamina, quest_templates
 from bangbang.services.mail_rewards import RewardError
+from bangbang.services.ranked_service import progress_packets
 from bangbang.services import match_settlement_contract
 from bangbang.services.quest_contract import MatchSettlementEvent
 
@@ -119,6 +120,24 @@ def ensure_schema(db) -> None:
         'unlocked_at INTEGER NOT NULL,'
         'PRIMARY KEY(profile_id, honor_id))'
     )
+    db.execute(
+        'CREATE TABLE IF NOT EXISTS quest_shown_honor_v1 ('
+        'profile_id INTEGER PRIMARY KEY, honor_id INTEGER NOT NULL)'
+    )
+
+
+def _honor_name(cat, honor_id: int) -> str:
+    return str((cat.honors.get(honor_id) or {}).get('szName') or f'Danh hiệu {honor_id}')
+
+
+def shown_honor(db, profile_id: int) -> tuple[int, str]:
+    row = db.execute(
+        'SELECT honor_id FROM quest_shown_honor_v1 JOIN quest_honors_v1 USING(profile_id, honor_id) '
+        'WHERE profile_id=?', (profile_id,),
+    ).fetchone()
+    if not row or not row[0]:
+        return 0, ''
+    return row[0], _honor_name(quest_templates.load_catalog(db), row[0])
 
 
 def subscribe(profile_id: int) -> queue.Queue:
@@ -755,6 +774,8 @@ def _grant_fizz(db, profile_id: int, day_key: str, amount: int) -> None:
 
 DAILY_QUEST_XU_KHOA = 50
 ACHIEVEMENT_XU_KHOA_PER_SCORE = 10
+# mail_rewards words its errors for a letter; the mission list needs its own.
+CLAIM_ERRORS = {'bag_full': 'Túi không đủ chỗ. Dọn túi rồi nhận lại.', 'wallet_overflow': 'Ví đã đầy nên chưa nhận được.'}
 
 
 def _wallet_gift_headroom(db, profile_id: int) -> int | None:
@@ -777,6 +798,7 @@ def claim_quest(
     profile_id: int | None = None,
     choice_index: int = 0,
     now: int | None = None,
+    sync: bool = True,
 ) -> dict:
     """Atomically claim a completed quest reward. Idempotent and race-safe."""
     pid = int(profile_id if profile_id is not None else (state or {}).get('char_id') or storage.profile_id())
@@ -794,7 +816,8 @@ def claim_quest(
         if qt.is_expired_at(now_ts):
             raise QuestError('quest_expired', 'Nhiệm vụ đã hết hạn.')
 
-        sync_account_snapshots(db, pid, state=state, now=now_ts)
+        if sync:
+            sync_account_snapshots(db, pid, state=state, now=now_ts)
         ckey = _cycle_key(qt, day_key)
         row = db.execute(
             'SELECT state, progress, target, claimed_at FROM quest_progress_v1 '
@@ -877,10 +900,14 @@ def claim_quest(
         _grant_exp(db, pid, state, exp_gain, cat)
         packets.extend(_grant_stamina(db, pid, stamina_gain))
         _grant_fizz(db, pid, day_key, fizz_gain)
-        sync_account_snapshots(db, pid, state=state, now=now_ts)
+        if sync:
+            sync_account_snapshots(db, pid, state=state, now=now_ts)
         if own_tx:
             db.commit()
-        return {'already_claimed': False, 'quest_id': int(quest_id), 'packets': packets}
+        rewards = [{'kind': i['kind'], 'id': i['id'], 'qty': i['quantity'],
+                    'name': cat.item_catalog[f"{i['kind']}:{i['id']}"]['name']} for i in merged.values()]
+        rewards += [_serialize_reward(r) for r in qt.rewards if r.kind not in ('currency', 'item')]
+        return {'already_claimed': False, 'quest_id': int(quest_id), 'packets': packets, 'rewards': rewards}
     except BaseException:
         if own_tx:
             db.rollback()
@@ -894,8 +921,13 @@ def claim_achievement(
     *,
     profile_id: int | None = None,
     now: int | None = None,
+    sync: bool = True,
+    pay: bool = True,
 ) -> dict:
-    """Atomically claim one-time achievement score and honor title."""
+    """Atomically claim one-time achievement score and honor title.
+
+    ``pay=False``: the caller pays ``xu_khoa_granted`` itself (claim_all adds them up first).
+    """
     pid = int(profile_id if profile_id is not None else (state or {}).get('char_id') or storage.profile_id())
     now_ts = int(time.time()) if now is None else int(now)
     own_tx = not db.in_transaction
@@ -908,7 +940,8 @@ def claim_achievement(
         if at is None or not at.supported:
             raise QuestError('achievement_unsupported', 'Thành tựu này không được hỗ trợ.')
 
-        sync_account_snapshots(db, pid, state=state, now=now_ts)
+        if sync:
+            sync_account_snapshots(db, pid, state=state, now=now_ts)
         row = db.execute(
             'SELECT progress, target, completed_at, claimed_at FROM achievement_progress_v1 '
             'WHERE profile_id=? AND achievement_id=?',
@@ -942,7 +975,7 @@ def claim_achievement(
             headroom = _wallet_gift_headroom(db, pid)
             if headroom is not None:
                 xu_khoa_granted = min(int(at.score) * ACHIEVEMENT_XU_KHOA_PER_SCORE, headroom)
-                if xu_khoa_granted > 0:
+                if xu_khoa_granted > 0 and pay:
                     with storage.for_profile(pid):
                         plan_val = mail_rewards.plan(
                             db,
@@ -965,6 +998,95 @@ def claim_achievement(
         if own_tx:
             db.rollback()
         raise
+
+
+def _claimable(db, profile_id: int, scope: str, cat: quest_templates.QuestCatalog, now_ts: int) -> list[int]:
+    """Finished and unclaimed entries of one screen, as the red dot counts them."""
+    if scope == 'achievements':
+        return [int(r[0]) for r in db.execute(
+            'SELECT achievement_id FROM achievement_progress_v1 WHERE profile_id=? '
+            'AND completed_at IS NOT NULL AND claimed_at IS NULL ORDER BY achievement_id', (profile_id,))
+            if int(r[0]) in cat.achievements and cat.achievements[int(r[0])].supported]
+    day_key = quest_templates.today_key(now_ts)
+    return [int(r[0]) for r in db.execute(
+        "SELECT quest_id, cycle_key FROM quest_progress_v1 WHERE profile_id=? AND state='completed' ORDER BY quest_id",
+        (profile_id,))
+        if int(r[0]) in cat.quests and cat.quests[int(r[0])].is_active_at(now_ts)
+        and r[1] == _cycle_key(cat.quests[int(r[0])], day_key)]
+
+
+def claim_all(db, state: dict, scope: str, *, profile_id: int | None = None, now: int | None = None) -> dict:
+    """Claim every finished reward of one screen in one transaction.
+
+    An entry that cannot be paid (full bag, full wallet) is undone alone and listed in ``failed``.
+    Claiming can unlock and finish the next quest, so passes repeat until nothing new is left.
+    """
+    pid = int(profile_id if profile_id is not None else state.get('char_id') or storage.profile_id())
+    now_ts = int(time.time()) if now is None else int(now)
+    held = {key: state[key] for key in ('level', 'exp') if key in state}
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        ensure_schema(db)
+        cat = quest_templates.load_catalog(db)
+        table = cat.achievements if scope == 'achievements' else cat.quests
+        sync_account_snapshots(db, pid, state=state, now=now_ts)
+        with storage.for_profile(pid):
+            before = inventory_service.load(db)
+        claimed, failed, totals, last, score, honors = [], {}, {}, {}, 0, []
+        while True:
+            todo = [ident for ident in _claimable(db, pid, scope, cat, now_ts) if ident not in failed]
+            if not todo:
+                break
+            for ident in todo:
+                db.execute('SAVEPOINT claim_one')
+                try:
+                    if scope == 'achievements':
+                        result = claim_achievement(db, state, ident, profile_id=pid, now=now_ts, sync=False, pay=False)
+                    elif table[ident].choice_rewards:
+                        raise QuestError('choice_needed', 'Nhiệm vụ này cần tự chọn quà.')
+                    else:
+                        result = claim_quest(db, state, ident, profile_id=pid, now=now_ts, sync=False)
+                except (QuestError, RewardError) as exc:
+                    db.execute('ROLLBACK TO SAVEPOINT claim_one')
+                    failed[ident] = {'id': ident, 'name': table[ident].name, 'message': CLAIM_ERRORS.get(exc.code, str(exc))}
+                else:
+                    claimed.append(ident)
+                    last.update((packet[0], packet) for packet in result['packets'])
+                    rewards = result.get('rewards', [])
+                    if scope == 'achievements':
+                        score += int(result['score_granted'])
+                        if result['honor_id']:
+                            honors.append(table[ident].honor_name or f"Danh hiệu {result['honor_id']}")
+                        if result['xu_khoa_granted']:
+                            rewards = [{'kind': 'currency', 'id': 'gift', 'qty': result['xu_khoa_granted'],
+                                        'name': 'Xu khóa'}]
+                    for reward in rewards:
+                        total = totals.setdefault((reward['kind'], str(reward['id'])), dict(reward, qty=0))
+                        total['qty'] += reward['qty']
+                db.execute('RELEASE SAVEPOINT claim_one')
+            sync_account_snapshots(db, pid, state=state, now=now_ts)
+        gift = totals.get(('currency', 'gift')) if scope == 'achievements' else None
+        if gift:
+            gift['qty'] = min(gift['qty'], _wallet_gift_headroom(db, pid) or 0)
+            if gift['qty']:
+                with storage.for_profile(pid):
+                    value = mail_rewards.plan(db, pid, [{'kind': 'currency', 'id': 'gift', 'quantity': gift['qty']}],
+                                              available=cat.item_catalog)
+                    last.update((packet[0], packet) for packet in mail_rewards.commit_plan(db, state, value))
+            else:
+                totals.clear()
+        # One wallet, stamina and garage packet (each holds the final values) and one bag change.
+        with storage.for_profile(pid):
+            after = inventory_service.load(db)
+        packets = [packet for mid, packet in last.items() if mid not in (1100, 1103)]
+        packets += crystal_service.bag_updates(before, after, {int(c) for c in set(before) | set(after)})
+        db.commit()
+    except BaseException:
+        db.rollback()
+        state.update(held)
+        raise
+    return {'claimed_count': len(claimed), 'rewards': list(totals.values()), 'score_granted': score,
+            'honors': honors, 'failed': list(failed.values()), 'packets': packets}
 
 
 def _serialize_reward(r: quest_templates.QuestReward) -> dict:
@@ -1088,7 +1210,7 @@ def get_snapshot(
             achs_out.append(a_entry)
 
     honors = [
-        {'id': int(r[0]), 'name': str((cat.honors.get(int(r[0])) or {}).get('szName') or f'Danh hiệu {r[0]}')}
+        {'id': int(r[0]), 'name': _honor_name(cat, int(r[0]))}
         for r in db.execute('SELECT honor_id FROM quest_honors_v1 WHERE profile_id=? ORDER BY unlocked_at, honor_id', (profile_id,))
     ]
 
@@ -1099,6 +1221,7 @@ def get_snapshot(
         'online_minutes': daily['online_seconds'] // 60,
         'achievement_score': ach_score,
         'honors': honors,
+        'shown_honor': shown_honor(db, profile_id)[0],
     }
     return {
         'category': category,
@@ -1123,7 +1246,7 @@ def decode_request(body: bytes) -> dict:
     if not isinstance(req_id, str) or not _ID.match(req_id):
         raise ValueError('Mã yêu cầu nhiệm vụ không hợp lệ.')
     action = value.get('action')
-    if action not in ('list', 'claim_quest', 'claim_achievement', 'ui_action', 'heartbeat'):
+    if action not in ('list', 'claim_quest', 'claim_achievement', 'claim_all', 'show_honor', 'ui_action', 'heartbeat'):
         raise ValueError('Thao tác nhiệm vụ không hợp lệ.')
     if action == 'list':
         cat = value.get('category', 'all')
@@ -1138,6 +1261,13 @@ def decode_request(body: bytes) -> dict:
         aid = value.get('achievement_id')
         if type(aid) is not int or aid <= 0:
             raise ValueError('Mã thành tựu không hợp lệ.')
+    elif action == 'show_honor':
+        hid = value.get('honor_id')
+        if type(hid) is not int or not 0 <= hid <= 0xffffffff:
+            raise ValueError('Mã danh hiệu không hợp lệ.')
+    elif action == 'claim_all':
+        if value.get('scope') not in ('quests', 'achievements'):
+            raise ValueError('Danh mục nhận tất cả không hợp lệ.')
     elif action == 'ui_action':
         act = value.get('ui_action')
         if act not in ('leaderboard_view',):
@@ -1208,6 +1338,32 @@ def handle_request(db, state: dict, body: bytes, now: int | None = None) -> tupl
             snap = get_snapshot(db, pid, state=state, category=req.get('category', 'all'), now=now_ts, sync=True)
             return [_compact_list_reply(req_id, snap)], []
 
+        if action == 'show_honor':
+            ensure_schema(db)
+            hid = req['honor_id']
+            own_tx = not db.in_transaction
+            if own_tx:
+                db.execute('BEGIN IMMEDIATE')
+            try:
+                if hid and not db.execute(
+                    'SELECT 1 FROM quest_honors_v1 WHERE profile_id=? AND honor_id=?', (pid, hid),
+                ).fetchone():
+                    raise QuestError('honor_locked', 'Bạn chưa mở khóa danh hiệu này.')
+                db.execute(
+                    'INSERT INTO quest_shown_honor_v1(profile_id, honor_id) VALUES(?,?) '
+                    'ON CONFLICT(profile_id) DO UPDATE SET honor_id=excluded.honor_id', (pid, hid),
+                )
+                snap = get_snapshot(db, pid, state=state, category='achievements', now=now_ts, sync=False)
+                reply = _reply_packet({'v': VERSION, 'ok': True, 'action': action, 'request_id': req_id,
+                                       'summary': snap['summary'], 'server_time': now_ts})
+                if own_tx:
+                    db.commit()
+            except BaseException:
+                if own_tx:
+                    db.rollback()
+                raise
+            return [reply], []
+
         if action == 'ui_action':
             ingest_account_action(db, pid, req['ui_action'], now=now_ts)
             snap = get_snapshot(db, pid, state=state, category='all', now=now_ts, sync=False)
@@ -1230,7 +1386,7 @@ def handle_request(db, state: dict, body: bytes, now: int | None = None) -> tupl
                 'already_claimed': res['already_claimed'],
                 'summary': snap['summary'],
                 'server_time': now_ts,
-            })], res['packets']
+            })], res['packets'] + progress_packets(state)
 
         if action == 'claim_achievement':
             res = claim_achievement(db, state, req['achievement_id'], profile_id=pid, now=now_ts)
@@ -1247,6 +1403,23 @@ def handle_request(db, state: dict, body: bytes, now: int | None = None) -> tupl
                 'summary': snap['summary'],
                 'server_time': now_ts,
             })], res['packets']
+
+        if action == 'claim_all':
+            res = claim_all(db, state, req['scope'], profile_id=pid, now=now_ts)
+            packets = res.pop('packets')
+            snap = get_snapshot(db, pid, state=state, category='achievements', now=now_ts, sync=False)
+            return [_reply_packet({
+                'v': VERSION,
+                'ok': True,
+                'action': 'claim_all',
+                'request_id': req_id,
+                'scope': req['scope'],
+                **res,
+                'failed': res['failed'][:20],
+                'failed_count': len(res['failed']),
+                'summary': snap['summary'],
+                'server_time': now_ts,
+            })], packets + progress_packets(state)
 
         raise QuestError('unsupported_action', 'Thao tác nhiệm vụ không hợp lệ.')
     except (QuestError, RewardError) as exc:

@@ -344,9 +344,12 @@ def plan(db, intent):
         raise RewardError('box_unsupported', 'Vật phẩm này chưa có cơ chế mở hộp được hỗ trợ.')
     item = economy_actions._lookup(before['containers'], ref)
     economy_actions._protection(item)
-    values = shop_boxes.plans(db, box, ref, available)
+    owned = shop_boxes.owned_main(box, before['containers'], [row['data'] for row in before['garage']], available)
+    values = shop_boxes.plans(db, box, ref, available, owned)
     quote = dict(kind='open_box', profile_id=storage.profile_id(), policy='all_or_nothing', item_id=box['itemId'],
                  name=box['name'], quantity=1, box=_public_box(box, available))
+    if owned and not any(value['outcome'] == 'main' for value in values):
+        quote['box']['main_owned'] = True
     return dict(revision=revision, quote=quote, values=values, available=available)
 
 

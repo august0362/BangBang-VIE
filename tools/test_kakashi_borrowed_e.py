@@ -239,7 +239,7 @@ class NarutoCopyTest(BorrowedBase):
         self.assertEqual(slows, [318212, 318213, 318214])
         self.hits.clear(); mp = self.player.mp
         self.assertEqual(self.markers(self.shoot()), [(self.target.id, 4, 1000)])
-        self.assertEqual(self.hits[1:], [(self.target.max_hp*D('.1'), 'true', False)])
+        self.assertEqual(self.hits[1:], [(self.target.max_hp*D('.08'), 'true', False)])
         self.assertTrue(self.hits[0][2])
         self.assertEqual(self.player.mp, mp, 'no chakra from basics, no Kakashi skill passive')
         self.assertTrue(self.target.has_buff(318216, self.now()))
@@ -339,7 +339,7 @@ class DonorEffectTest(BorrowedBase):
         self.assertFalse(self.player.has_buff(351204, self.now()))
         self.assertFalse(self.player.has_buff(351431, self.now()))
         self.assertEqual(self.slot(), 351201)
-        self.assertEqual(self.hits, [(self.power('iAttack')*D('2.07'), 'physical', False)])
+        self.assertEqual(self.hits, [(self.power('iAttack')*D('1.656'), 'physical', False)])
         self.assertIsNotNone(self.player.borrowed, 'Kakashi keeps the second use of copied E')
         self.hits.clear()
         session = self.player.borrow_sessions[self.player.borrowed]
@@ -350,7 +350,7 @@ class DonorEffectTest(BorrowedBase):
         self.assertTrue(self.press(PLAYER[0]+456))
         self.tick(100)
         self.assertEqual(self.player.position_at(self.now()), (PLAYER[0]+456, PLAYER[1]))
-        self.assertEqual(self.hits, [(self.power('iAttack')*D('2.07'), 'physical', False)])
+        self.assertEqual(self.hits, [(self.power('iAttack')*D('1.656'), 'physical', False)])
         self.assertFalse(self.player.has_buff(351431, self.now()))
         self.assertEqual(self.slot(), COPY)
 

@@ -83,7 +83,7 @@ class FoxActions(TankActions):
             cast['counts'][key] = count+1
             packets = self.damage(flight['power']*D('.8')**count,now,target=target,school='energy')[0]
             if self.alive and flight['source_generation']==self.generation and not target.info.get('npc_template'):
-                packets.extend(self.restore_hp(flight['power']*D('.5'),now))
+                packets.extend(self.restore_hp(flight['power']*D('.55'),now))
             return packets
         return []
 

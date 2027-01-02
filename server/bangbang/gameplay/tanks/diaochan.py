@@ -9,6 +9,7 @@ from bangbang.network.combat_codecs import props,scene
 from bangbang.gameplay.tanks._melee_common import prepare_displacement
 
 SLOTS = {0:348100,1:348201,2:348301,10:348401}
+E_MS, R_MS = 6000, 8000
 MARKS = tuple(range(348111,348115))
 
 
@@ -75,9 +76,17 @@ class DiaoChanActions(TankActions):
         if flight['template'] in (348211,348301,348311):
             packets.extend(self._buff(348313,now,target.id))
         if flight['template'] in (348301,348311) and self.alive and flight['source_generation']==self.generation:
-            for slot in (1,10):
-                self.cooldowns[slot] = now+round(max(0,self.cooldowns[slot]-now)*.7)
-                packets.append(self._cooldown(slot))
+            # All fans share refunds, but keep separate damage hits on each leg.
+            refunded = flight['context']['refunded']
+            if target.id not in refunded and len(refunded)<6:
+                refunded.add(target.id)
+                count = len(refunded)
+                for slot,base,percent,cap in ((1,E_MS,14,80),(10,R_MS,5,30)):
+                    full = self.skill_cooldown(base,slot)
+                    # Round cumulative amounts so the sixth hit reaches the exact cap.
+                    refund = round(full*min(count*percent,cap)/100)-round(full*(count-1)*percent/100)
+                    self.cooldowns[slot] = max(now,self.cooldowns[slot]-refund)
+                    packets.append(self._cooldown(slot))
         if flight['template']==348401 and target.alive:
             if self.arena.pk and self.arena.pk['finished']:
                 return packets
@@ -226,11 +235,12 @@ class DiaoChanActions(TankActions):
                                           school='energy',power=cast['power'],through_walls=True))
             else:
                 theta = math.atan2(cast['dest'][1]-start[1],cast['dest'][0]-start[0])
+                context = dict(refunded=set())
                 for offset in (-15,0,15):
                     angle = theta+math.radians(offset)
                     dest = start[0]+round(480*math.cos(angle)),start[1]+round(480*math.sin(angle))
                     packets.extend(self.shoot(348301,start,dest,now,cast['power']*D('.6'),
-                                              school='energy',power=cast['power'],through_walls=True))
+                                              school='energy',power=cast['power'],through_walls=True,context=context))
             return packets+self.sync_speed(now)
         return super()._event(now,kind,data)
 
@@ -240,7 +250,7 @@ class DiaoChanActions(TankActions):
         if not self._inside(dest) or start==dest or slot==2 and not self.space_count:
             return []
         power = self.combat_stat('iEgAtk',now)
-        self.cooldowns[slot] = now+self.skill_cooldown({0:self.fire_interval(now),1:6000,2:3000,10:8000}[slot], slot)
+        self.cooldowns[slot] = now+self.skill_cooldown({0:self.fire_interval(now),1:E_MS,2:3000,10:R_MS}[slot], slot)
         if slot==0:
             return self.shoot(348100,start,dest,now,power,school='energy',basic=True)+[self._cooldown(0)]
         if slot==1:

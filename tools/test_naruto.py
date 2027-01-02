@@ -35,7 +35,7 @@ class NarutoTest(unittest.TestCase):
         return self.arena.handle_for(self.player.id, 503, request)
 
     def test_base_skill_intervals_with_current_modifiers(self):
-        for slot, duration in ((1, 6250), (2, 30000), (10, 10000)):
+        for slot, duration in ((1, 7500), (2, 36000), (10, 12000)):
             with self.subTest(slot=slot):
                 case = type(self)()
                 case.setUp()
@@ -43,6 +43,20 @@ class NarutoTest(unittest.TestCase):
                 expected = case.clock() + case.player.skill_cooldown(duration, slot)
                 self.assertTrue(case.cast(slot))
                 self.assertEqual(case.player.cooldowns[slot], expected)
+
+    def test_interrupted_space_has_a_six_second_base_cooldown(self):
+        self.assertTrue(self.cast(2))
+        now = self.clock()
+        self.player.interrupt(now)
+        self.assertEqual(self.player.cooldowns[2], now + self.player.skill_cooldown(6000, 2))
+
+    def test_basic_hit_refunds_five_percent_of_the_new_base_times(self):
+        now = self.clock()
+        for slot in (1, 2, 10):
+            self.player.cooldowns[slot] = now + 10000
+        self.player._basic_reward(self.target, now)
+        for slot, refund in ((1, 375), (2, 1800), (10, 600)):
+            self.assertEqual(self.player.cooldowns[slot], now + 10000 - refund)
 
     def test_clone_shot_contacts_edge_without_widening_basic(self):
         self.target.position = (660, 612)
@@ -266,9 +280,9 @@ class NarutoTest(unittest.TestCase):
     def test_hits_refresh_across_casts_and_restart_after_four(self):
         self.target.hp = self.target.max_hp = D(100000)
         self.cast(1)
-        for expected, delay in [(1, 2200), (2, 4150), (3, 900), (4, 1200)]:
+        for expected, delay in [(1, 3500), (2, 4150), (3, 900), (4, 1200)]:
             if expected == 3:
-                self.cast(1)
+                self.assertTrue(self.cast(1))
             self.cast(0)
             hit, = self.markers(self.tick(300))
             self.assertEqual(hit[3], expected)

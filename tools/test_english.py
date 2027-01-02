@@ -49,6 +49,17 @@ class EnglishTest(unittest.TestCase):
         self.assertLessEqual(len(packet) - 2, quest_service.MAX_REPLY_BYTES)
         return json.loads(packet[2:])
 
+    def test_numbers_keep_their_place(self):
+        # 1.5 seconds and 15% are different numbers; "+5 HP" and "5 seconds" are the same number twice
+        for vi, en, other, shown in (
+                ('Mỗi 1.5s chịu ST bằng 15% HP', 'Takes 15% of HP as damage every 1.5 seconds.',
+                 'Mỗi 2.5s chịu ST bằng 20% HP', 'Takes 20% of HP as damage every 2.5 seconds.'),
+                ('Mỗi 5s HP+5', 'HP +5 every 5 seconds.', 'Mỗi 5s HP+8', 'HP +8 every 5 seconds.')):
+            key, out = english.template(vi, en)
+            numbers = english.NUMBER.findall(other)
+            self.assertEqual(key, english.NUMBER.sub('¤', other))
+            self.assertEqual(re.sub(r'¤(\d+)¤', lambda m: numbers[int(m[1])], out), shown)
+
     def test_dictionary_has_no_problem_and_is_up_to_date(self):
         self.assertEqual(self.problems, [])
         self.assertEqual(json.loads(english.TARGET.read_text(encoding='utf-8')), json.loads(json.dumps(self.data)),

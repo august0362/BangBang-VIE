@@ -290,7 +290,7 @@ def get_entertainment_catalog() -> dict[str, Any]:
             "originalName": maps.get(82, {}).get("szMapName", "欢乐教学"),
             "enabled": False,
             "mapId": 82,
-            "blocker": "Thiếu bản đồ gốc data82.map, ảnh nền stage82.jpg/_sky/_small (chỉ có ảnh placeholder 154x70) và kịch bản hướng dẫn.",
+            "blocker": "Sự kiện đang được chuẩn bị.",
         },
         {
             "id": "phoenix_2002",
@@ -298,7 +298,7 @@ def get_entertainment_catalog() -> dict[str, Any]:
             "originalName": maps.get(2002, {}).get("szMapName", "冰火战场"),
             "enabled": False,
             "mapId": 2002,
-            "blocker": "Thiếu bản đồ gốc data2002.map, ảnh preview và kịch bản boss Phượng Hoàng.",
+            "blocker": "Sự kiện đang được chuẩn bị.",
         },
     ]
 

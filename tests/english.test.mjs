@@ -67,7 +67,7 @@ test("Every skill of every tank has English, in the garage and in battle, with t
     ...Object.entries(skinAttributes).map(([skin, row]) => [tankOf.get(skin) ?? row.tankId, row.skills])]
     .filter(([tank]) => tanks[tank] && !closed.has(tank));
   assert.equal(new Set(owners.map(([tank]) => tank)).size, 83);
-  const numbers = text => [...new Set((text.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,]/g, "")))].sort();
+  const numbers = text => [...new Set((text.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,]/g, "").replace(/^0+(?=\d)/, "")))].sort();  // "01s" is 1 second
   const texts = new Set(), names = new Set(), stale = [];
   const amounts = text => numbers(bbLang.plain(text).replace(/Hồi chiêu.*/g, "")).join();
   for (const id of new Set(owners.flatMap(([, list]) => Object.values(list || {})).filter(Boolean))) {

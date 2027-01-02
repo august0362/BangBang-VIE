@@ -63,7 +63,7 @@ export function copyIcon(catalog, actor, skillId) {
   return own ? catalog.songokuV2?.icons?.[form]?.[own] ?? null : null;
 }
 // Match the combat timers when a donor overrides the skill catalog.
-const ultCooldownMs = {316301: 16000, 318301: 30000, 320201: 25000, 342301: 20000, 819031: 0};
+const ultCooldownMs = {316301: 16000, 318301: 36000, 320201: 25000, 342301: 20000, 819031: 0};
 export function copyTooltip(tip, copy) {
   if (!tip || !copy) return tip;
   const status = "• " + (copy.uses ? `Còn #COLOR_00ff00_${copy.uses} lượt_END#. ` : "") + "Giữ E 0,5 giây để bỏ chiêu.#ENTER#";

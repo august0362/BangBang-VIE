@@ -21,7 +21,7 @@ globalThis.fetch = async input => {
 
 const {imports} = JSON.parse(read("client/dist/index.html").toString().match(/<script type="importmap">(.+?)<\/script>/)[1]);
 const file = Object.values(imports).find(path => path.startsWith("./bundles/ui_asset_registry-"));
-const {M: Battle, be: Lobby, bY: selectionMode, lobbyBodyScale, tankSkillTooltipContent: tooltipContent} = await import(new URL("client/dist/" + file, root));
+const {M: Battle, be: Lobby, bY: selectionMode, tankSkillTooltipContent: tooltipContent} = await import(new URL("client/dist/" + file, root));
 const lobby = new Lobby();
 await lobby.load();
 const scene = await new Battle().loadCatalog();
@@ -59,8 +59,8 @@ test("Người Sói shows the passive in the R slot and keeps all skin descripti
     const passive = skillText(base + 101).split("\n").slice(1).join("\n");
     assert.match(passive, /25%.*70%.*trụ hoặc nhà chính.*50%.*70%.*5% máu hiện tại.*50% tốc chạy.*1,5 giây.*0,25 giây/s);
     assert.match(scene.buffs[base + 104].szBuffDesc, /25%.*70%.*giảm một nửa.*đồ vật, tường hay vật cản/);
-    assert.match(passive, /Mỗi lần mất máu do địch tấn công, có 25% cơ hội tự tung R mà không tốn lượt.*tối đa 65%/);
-    assert.match(scene.buffs[base + 103].szBuffDesc, /25% đến 65%.*cách nhau ít nhất 0,5 giây/);
+    assert.match(passive, /Mỗi lần mất máu do địch tấn công, có 25% cơ hội tự tung R mà không tốn lượt.*tối đa 50%/);
+    assert.match(scene.buffs[base + 103].szBuffDesc, /25% đến 50%.*cách nhau ít nhất 0,5 giây/);
     for (const suffix of [201, 401, 301]) {
       const text = skillText(base + suffix);
       assert.match(text, /^Kỹ năng · Vật lý · Chuẩn\n\n◆ [^\n]+\n• /);
@@ -154,17 +154,15 @@ test("Only the shared regular Wolf shot is enlarged and Kim Lang keeps its nativ
   assert.equal(look.cannon.source.logical, "m81335/godot/c/1040000.json");
 });
 
-test("Only the three requested SSS skins have larger bodies in the lobby and battle", () => {
+test("Only the three requested SSS skins have larger bodies in battle", () => {
   const bundle = Object.values(imports).find(path => path.startsWith("./bundles/battle_view-"));
   const view = read("client/dist/" + bundle.split("?")[0]).toString();
   const fn = view.match(/export (function battleBodyScale\(externalId\) \{[\s\S]*?\n\})/)[1];
   const battleScale = Function("return (" + fn + ")")();
-  for (const [id, lobby, battle] of [[10400,1.08,1.10],[10685,1.19,1.08],[10638,1.26,1.08]]) {
-    assert.equal(lobbyBodyScale(id), lobby);
+  for (const [id, battle] of [[10400,1.10],[10685,1.08],[10638,1.08]]) {
     assert.equal(battleScale(id), battle);
   }
   for (const id of [243,10161,10162,573,10637,10723,10673,undefined]) {
-    assert.equal(lobbyBodyScale(id), 1);
     assert.equal(battleScale(id), 1);
   }
 });
@@ -195,7 +193,7 @@ test("Khiêu Khích lasts 3s and the personal 5s boost expands only Wolf's whirl
     assert.equal(lobby.garage.skills[id + ":1"].name, "Khiêu Khích");
     assert.equal(scene.skills[id].szName, "Khiêu Khích");
     assert.match(skillText(id), /192.*3 giây.*5 giây.*75%.*185.*324.*đi theo.*0,15 giây/s);
-    assert.match(skillText(prefix + 101), /PHẢN ĐÒN.*25% cơ hội.*65%.*cách nhau ít nhất 0,5 giây.*0,15 giây/s);
+    assert.match(skillText(prefix + 101), /PHẢN ĐÒN.*25% cơ hội.*50%.*cách nhau ít nhất 0,5 giây.*0,15 giây/s);
     const fx = scene.exhibits[scene.skills[prefix + 401].iSkillEffectId];
     assert.equal(wolfWhirlScale(fx, boosted), 1.925);
     assert.equal(wolfWhirlScale(fx, {buffs: {}}), 1.1);

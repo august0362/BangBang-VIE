@@ -6536,6 +6536,93 @@
       "container": 2,
       "stack_max": 9999,
       "autoUse": false
+    },
+    "2004062": {
+      "itemId": 2004062,
+      "name": "Trứng Vui Vẻ (Nhỏ)",
+      "mode": "random",
+      "main_percent": 10,
+      "material_percent": 90,
+      "main_rewards": [
+        {
+          "kind": "currency",
+          "id": "gift",
+          "quantity": 188
+        }
+      ],
+      "material_rewards": [
+        {
+          "kind": "item",
+          "id": 3000148,
+          "quantity": 1
+        },
+        {
+          "kind": "item",
+          "id": 3000147,
+          "quantity": 1
+        },
+        {
+          "kind": "item",
+          "id": 3000052,
+          "quantity": 5
+        },
+        {
+          "kind": "item",
+          "id": 3000001,
+          "quantity": 10
+        }
+      ],
+      "duplicate_policy": "reject_owned_unique_main",
+      "nativeType": 27,
+      "container": 2,
+      "stack_max": 9999,
+      "autoUse": false
+    },
+    "2004063": {
+      "itemId": 2004063,
+      "name": "Trứng Vui Vẻ (Lớn)",
+      "mode": "random",
+      "main_percent": 10,
+      "material_percent": 90,
+      "main_rewards": [
+        {
+          "kind": "currency",
+          "id": "gift",
+          "quantity": 1888
+        }
+      ],
+      "material_rewards": [
+        {
+          "kind": "currency",
+          "id": "gift",
+          "quantity": 188
+        },
+        {
+          "kind": "item",
+          "id": 3000148,
+          "quantity": 2
+        },
+        {
+          "kind": "item",
+          "id": 3000147,
+          "quantity": 2
+        },
+        {
+          "kind": "item",
+          "id": 3000052,
+          "quantity": 10
+        },
+        {
+          "kind": "item",
+          "id": 3000001,
+          "quantity": 20
+        }
+      ],
+      "duplicate_policy": "reject_owned_unique_main",
+      "nativeType": 27,
+      "container": 2,
+      "stack_max": 9999,
+      "autoUse": false
     }
   },
   "rewards": {
@@ -9363,7 +9450,42 @@
       "container": 2,
       "stack_max": 9999,
       "nativeType": 27
+    },
+    "item:2004062": {
+      "key": "item:2004062",
+      "kind": "item",
+      "id": 2004062,
+      "category": "box",
+      "name": "Trứng Vui Vẻ (Nhỏ)",
+      "max_quantity": 1000000,
+      "unique": false,
+      "level": 0,
+      "container": 2,
+      "stack_max": 9999,
+      "nativeType": 27
+    },
+    "item:2004063": {
+      "key": "item:2004063",
+      "kind": "item",
+      "id": 2004063,
+      "category": "box",
+      "name": "Trứng Vui Vẻ (Lớn)",
+      "max_quantity": 1000000,
+      "unique": false,
+      "level": 0,
+      "container": 2,
+      "stack_max": 9999,
+      "nativeType": 27
+    },
+    "currency:gift": {
+      "key": "currency:gift",
+      "kind": "currency",
+      "id": "gift",
+      "category": "currency",
+      "name": "Xu khóa",
+      "max_quantity": 2000000000,
+      "unique": false
     }
   },
-  "revision": "d79ea615f345cb962903270e6990c3bc256a1e5b4ea2867327e465b5267f1d5a"
+  "revision": "6d76c29d2abd098bd78dae95efc4be86172dab5fe0c2da00c82a735477e39e0d"
 }

@@ -33,15 +33,25 @@ MAX_PEER_EVENTS = 128
 INVITE_SECONDS = 60
 RECONNECT_SECONDS = 120
 MAX_RANK_GAP = 50
+# Few people are online: after this many seconds the allowed gap grows every second.
+RANK_GAP_HOLD_SECONDS = 10
+RANK_GAP_PER_SECOND = 20
+# Everyone must accept a found match. The grace covers an answer still on its way.
+READY_CHECK_SECONDS = 10
+READY_CHECK_GRACE = 1.5
 # Once every human has locked, the countdown is cut to this many seconds
 # (if more remain) so players can still pick a skin before the match.
 ALL_LOCKED_SECONDS = 10
-DEFAULT_RANK_TEAM_SIZE = 5
+RANK_TEAM_SIZE = 5
+PARTY_SIZE = 5
+# Nobody waits longer than this: bots take the free seats of an ordinary match.
+BOT_WAIT_SECONDS = 240
+BOT_RETRY_SECONDS = 30
 POLICIES = ('legacy', 'elite_v1')
 _IDENTIFIER = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
 _CODE = re.compile(r'^[0-9]{6}$')
 _FIELDS = {
-    'status': set(), 'subscribe': set(), 'online': set(),
+    'status': {'ready_check'}, 'subscribe': set(), 'online': set(),
     'create': {'mode', 'team_size', 'entertainment_mode', 'name'},
     'join': {'code', 'camp'}, 'leave': set(), 'ready': {'ready'},
     'team': {'camp', 'account_id', 'revision', 'slot'},
@@ -54,7 +64,8 @@ _FIELDS = {
     'set_map': {'mode', 'revision', 'team_size', 'entertainment_mode'},
     'invite': {'account_id', 'camp', 'revision'},
     'accept': {'invite_id'}, 'decline': {'invite_id'},
-    'rank_queue': set(), 'rank_cancel': set(),
+    'rank_queue': {'team_size', 'ranked', 'mode'}, 'rank_cancel': set(), 'rank_party': set(), 'rank_bots': set(),
+    'rank_accept': {'check_id'}, 'rank_decline': {'check_id'},
     'asset_hello': {'protocol'},
     'battle_ready': {'manifest', 'config', 'ready'},
 }
@@ -115,6 +126,13 @@ def validate_request(value):
         raise ValueError('Room code must contain six digits')
     if action == 'ready' and type(value.get('ready')) is not bool:
         raise ValueError('Readiness must be boolean')
+    if 'ranked' in value and type(value['ranked']) is not bool:
+        raise ValueError('Ranked must be boolean')
+    if 'ready_check' in value and type(value['ready_check']) is not bool:
+        raise ValueError('Ready check support must be boolean')
+    if action in ('rank_accept', 'rank_decline') and (not isinstance(value.get('check_id'), str)
+                                                     or not _IDENTIFIER.fullmatch(value['check_id'])):
+        raise ValueError('Ready check ID is required')
     if action in ('team', 'add_bot', 'bot_policy') and 'camp' not in value:
         raise ValueError('Camp is required')
     if action in ('team', 'kick', 'remove_bot', 'add_bot', 'bot_policy', 'set_map') and 'revision' not in value:
@@ -193,7 +211,9 @@ def _public(profile, value):
     return dict(account_id=profile, name=str(value.get('name', 'Người chơi'))[:80],
                 level=int(value.get('level', 1)), avatar_id=int(value.get('avatar_id', value.get('avatar', 0))),
                 tank_id=int(value.get('tank_id', 0)), tank_level=int(value.get('tank_level', 1)),
-                external_id=int(value.get('external_id', value.get('tank_ext', 0))))
+                external_id=int(value.get('external_id', value.get('tank_ext', 0))),
+                decorate_id=int(value.get('decorate_id', 0)), military_star=int(value.get('military_star', 0)),
+                honor_id=int(value.get('honor_id', 0)), honor_name=str(value.get('honor_name', ''))[:80])
 
 
 def _merge_public(profile, old, update):
@@ -205,38 +225,122 @@ def _merge_public(profile, old, update):
     return _public(profile, {**old, **update})
 
 
-def _rank_pairs(pending, season):
-    # With a fixed gap cap and ordered divisions, crossing or nested pairs can
-    # be replaced by adjacent pairs without losing a match or making it worse.
-    size = pending[0]['team_size']
-    ordered = [(sum(member['elo'] if member['season_id'] == season else ranked.INITIAL_RATING
-                    for member in item['members']), item) for item in pending]
-    ordered.sort(key=lambda row: (row[0], row[1]['queued'], row[1]['profile_id']))
-    divisions = [ranked.section(total // size)['id'] for total, _ in ordered]
-    count = len(ordered)
-    scores = [(0, 0, 0, 0)] * (count + 1)
-    take_pair = [False] * count
-    for i in range(count - 2, -1, -1):
-        scores[i] = scores[i + 1]
-        elo, first = ordered[i]
-        other_elo, second = ordered[i + 1]
-        gap = other_elo - elo
-        if gap > MAX_RANK_GAP * size:
-            continue
-        pairs, same_division, total_gap, wait_priority = scores[i + 2]
-        score = (pairs + 1, same_division + (divisions[i] == divisions[i + 1]),
-                 total_gap - gap, wait_priority - first['queued'] - second['queued'])
-        if score >= scores[i]:
-            scores[i] = score
-            take_pair[i] = True
-    i = 0
-    while i < count:
-        if take_pair[i]:
-            yield sorted((ordered[i][1], ordered[i + 1][1]),
-                         key=lambda item: (item['queued'], item['profile_id']))
-            i += 2
+ANY_MAP = 'random_pk'
+
+
+def _party_maps(party):
+    """Every map this party agreed to play: the one it picked, or all of a random choice."""
+    size = party['team_size']
+    return frozenset(key for key in bot_setup.RANDOM_POOLS.get(party['mode'], (party['mode'],))
+                     if size in bot_setup.MAP_REGISTRY[key]['team_sizes'])
+
+
+def _shared_map(parties):
+    """The random choice they all made, or one map that every party agreed to."""
+    if len({party['mode'] for party in parties}) == 1:
+        return parties[0]['mode']
+    return secrets.choice(sorted(frozenset.intersection(*map(_party_maps, parties))))
+
+
+def _rank_gap(waited):
+    return MAX_RANK_GAP + max(0, waited - RANK_GAP_HOLD_SECONDS) * RANK_GAP_PER_SECOND
+
+
+def _party_rating(party, season):
+    """Average rating; a rating from an older season counts as a fresh start."""
+    ratings = [member['elo'] if member['season_id'] == season else ranked.INITIAL_RATING
+               for member in party['members']]
+    return sum(ratings) / len(ratings)
+
+
+def _rank_sides(anchor, pool, size, season):
+    """Split the longest-waiting parties of pool into two full teams, anchor in the first.
+
+    Takes the shortest run of pool that works, then the most even split of it. A party stays
+    on one side; only an anchor with more people than one team holds is spread over both.
+    Returns the parties used and the members of each side.
+    """
+    members = anchor['members']
+    seats = [len(party['members']) for party in pool]
+    weight = [_party_rating(party, season) * count for party, count in zip(pool, seats)]
+    memo = {}
+
+    def fits(index, left, right):
+        """Can pool[:index] fill exactly these free seats?"""
+        if not left and not right:
+            return True
+        if not index:
+            return False
+        key = index, left, right
+        if key not in memo:
+            count = seats[index - 1]
+            memo[key] = (fits(index - 1, left, right)
+                         or count <= left and fits(index - 1, left - count, right)
+                         or count <= right and fits(index - 1, left, right - count))
+        return memo[key]
+
+    count = len(members)
+    options = [count] if count <= size else sorted(range(count - size, size + 1), key=lambda own: abs(2 * own - count))
+    found = ((used, own) for used in range(len(pool) + 1) for own in options
+             if fits(used, size - own, size - (count - own)))
+    used, own = next(found, (None, None))
+    if used is None:
+        return None
+    best = None
+
+    def search(index, left, right, difference, chosen):
+        nonlocal best
+        if not fits(index, left, right):
+            return
+        if not left and not right:
+            if best is None or abs(difference) < best[0]:
+                best = abs(difference), chosen
+            return
+        taken, points = seats[index - 1], weight[index - 1]
+        if taken <= left:
+            search(index - 1, left - taken, right, difference + points, chosen + ((index - 1, 0),))
+        if taken <= right:
+            search(index - 1, left, right - taken, difference - points, chosen + ((index - 1, 1),))
+        search(index - 1, left, right, difference, chosen)
+
+    search(used, size - own, size - (count - own), _party_rating(anchor, season) * (2 * own - count), ())
+    parties, sides = [anchor], [members[:own], members[own:]]
+    for index, side in sorted(best[1]):
+        parties.append(pool[index])
+        sides[side] += pool[index]['members']
+    return parties, sides
+
+
+def _rank_teams(pending, season, now):
+    """Full matches of one size, the longest wait first. Only ranked looks at the rating.
+
+    People meet only when one map suits all of them.
+    """
+    size, by_rating = pending[0]['team_size'], pending[0]['ranked']
+    waiting = sorted(pending, key=lambda party: (party['queued'], party['profile_id']))
+    while sum(len(party['members']) for party in waiting) >= size * 2:
+        for anchor in waiting:
+            rating = _party_rating(anchor, season)
+            pool = [party for party in waiting if party is not anchor and (
+                not by_rating or abs(_party_rating(party, season) - rating)
+                <= _rank_gap(now - min(party['queued'], anchor['queued'])))]
+            shared = {}  # Many maps give the same company; try each company once, the largest first.
+            for key in _party_maps(anchor):
+                company = [party for party in pool if key in _party_maps(party)]
+                shared[tuple(party['profile_id'] for party in company)] = company
+            match = next(filter(None, (_rank_sides(anchor, company, size, season)
+                                       for _, company in sorted(shared.items(), key=lambda item: -len(item[0])))), None)
+            if match:
+                break
         else:
-            i += 1
+            return
+        yield match
+        used = {party['profile_id'] for party in match[0]}
+        waiting = [party for party in waiting if party['profile_id'] not in used]
+
+
+def _rank_members(reservation):
+    return [member['profile_id'] for side in reservation['sides'] for member in side]
 
 
 class RoomHub:
@@ -270,7 +374,7 @@ class RoomHub:
         profile = peer['profile_id']
         if profile in self._reserved:
             return 'rank_reserved'
-        if self._rank_captain(profile) in self._queue:
+        if self._rank_key(profile) in self._queue:
             return 'rank_queue'
         room = self._rooms.get(self._membership.get(profile))
         return room['phase'] if room else peer['status']
@@ -356,7 +460,7 @@ class RoomHub:
 
     def _join_slot(self, room, camp=None):
         if room['rank_party']:
-            _need(camp in (None, 1), 'rank_party_camp', 'Hãy vào phe đồng đội trong phòng xếp hạng.')
+            _need(camp in (None, 1), 'rank_party_camp', 'Phòng đội chỉ có một phe.')
             camps = [1]
         elif camp is None:
             def weight(side):
@@ -393,7 +497,7 @@ class RoomHub:
             account = self._bot_id
             self._bot_id += 1
         record.update(acct_id=account, camp=1 if slot < 5 else 2, in_room=True, ready=1,
-                      level=1, tank_level=1, room_bot=True)
+                      level=1, tank_level=1, room_bot=True, honor_id=0, honor_name='')
         record.setdefault('char_uuid', 'room-bot-' + str(account))
         public = _public(account, record)
         return dict(kind='bot', slot=slot, camp=record['camp'], account_id=account,
@@ -440,7 +544,7 @@ class RoomHub:
                       mode_key=mode_key, team_size=team_size,
                       bot_ai_camps=policies, max_num=team_size * 2, min_num=2, ob_num=0)
         return dict(room_id=code, code=str(code), owner_id=0, revision=1, phase='waiting',
-                    ranked=bool(ranked), rank_party=False, config=copied, seats=[None] * 10, locked=set(),
+                    ranked=bool(ranked), rank_party=False, matched=False, config=copied, seats=[None] * 10, locked=set(),
                     selection_deadline=None, selection_id=None, start_claim=None, runtime_ids=None,
                     asset_state=self._new_asset_state())
 
@@ -628,7 +732,7 @@ class RoomHub:
             peer = dict(profile_id=profile_id, generation=generation, public=_public(profile_id, public),
                         private=deepcopy(private or {}), status=str(status), connected=True,
                         events=deque(), requests=OrderedDict(), sequence=self._sequence,
-                        needs_resync=False, asset_protocol=0)
+                        needs_resync=False, asset_protocol=0, ready_check=False, rank_notice=None)
             self._peers[profile_id] = peer
             room = self._rooms.get(self._membership.get(profile_id))
             if room:
@@ -692,7 +796,7 @@ class RoomHub:
             if peer is None or peer['generation'] != generation or not peer['connected']:
                 return False
             peer['connected'] = False
-            self._cancel_rank(profile_id)
+            self._cancel_rank(profile_id, 'left')
             room = self._rooms.get(self._membership.get(profile_id))
             if room and room['phase'] == 'waiting':
                 self._leave_waiting(profile_id, room, 'disconnected')
@@ -736,6 +840,7 @@ class RoomHub:
             room = self._rooms.get(int(code))
             _need(room is not None and not room['ranked'], 'room_missing', 'Không tìm thấy phòng chơi thường này.')
             self._waiting(room, casual=True)
+            self._party_idle(room)
             slot = self._join_slot(room, camp)
             room['seats'][slot] = self._human(peer, slot)
             self._membership[profile_id] = room['room_id']
@@ -758,7 +863,7 @@ class RoomHub:
         slot = next((s['slot'] for s in self._human_seats(room) if s['account_id'] == profile_id), None)
         _need(slot is not None, 'not_in_room', 'Bạn không thuộc phòng này.')
         if room['rank_party']:
-            self._cancel_rank(profile_id)
+            self._cancel_rank(profile_id, 'left')
         room['seats'][slot] = None
         room['locked'].discard(profile_id)
         self._membership.pop(profile_id, None)
@@ -781,7 +886,7 @@ class RoomHub:
             self._leave_waiting(profile_id, room)
 
     def _leave_waiting(self, profile_id, room, reason='left'):
-        if room['ranked']:
+        if room['matched']:
             self.close_room(room['room_id'], reason='rank_waiting_cancelled')
         else:
             self._leave(profile_id, room, reason)
@@ -790,7 +895,7 @@ class RoomHub:
         """Trusted adapter exit after the shared runtime's leave barrier.
 
         Ordinary JSON leave remains waiting-only. A deliberate exit during
-        selection cancels that selection; ranked groups are dissolved before
+        selection cancels that selection; groups made by the queue are dissolved before
         battle without pretending that a match was played. During battle the
         surviving actors keep their frozen runtime IDs until end_battle.
         """
@@ -800,7 +905,7 @@ class RoomHub:
             if room is None:
                 return None
             room_id = room['room_id']
-            if room['ranked'] and room['phase'] in ('waiting', 'selecting'):
+            if room['matched'] and room['phase'] in ('waiting', 'selecting'):
                 self.close_room(room_id, reason='rank_' + room['phase'] + '_cancelled')
                 return None
             if room['phase'] == 'selecting':
@@ -834,11 +939,10 @@ class RoomHub:
             self._leave_waiting(profile, room)
             return
         if room['rank_party']:
-            _need(action not in ('team', 'add_bot', 'remove_bot', 'bot_policy'), 'rank_party_humans',
-                  'Phòng xếp hạng chỉ có người chơi cùng đội.')
+            _need(action not in ('team', 'add_bot', 'remove_bot', 'bot_policy', 'set_map'), 'rank_party_humans',
+                  'Phòng đội chỉ có người chơi cùng đội. Đội trưởng chọn bản đồ khi tìm trận.')
             if action != 'ready':
-                _need(room['owner_id'] not in self._queue and profile not in self._reserved,
-                      'rank_party_queued', 'Hãy hủy tìm trận trước khi sửa đội hình.')
+                self._party_idle(room)
         if 'revision' in request:
             self._revision(room, request['revision'])
         if action == 'ready':
@@ -898,10 +1002,6 @@ class RoomHub:
                     exclude_map_id=room['config']['map_id'],
                     team_size=target_size,
                 )
-                if room['rank_party']:
-                    _need(bot_setup.MAP_REGISTRY[mapped['mode_key']]['category'] not in ('entertainment', 'practice')
-                          and not request.get('entertainment_mode'),
-                          'invalid_map', 'Chọn bản đồ Đấu trường cho đội xếp hạng.')
                 bot_setup.validate_map_compatibility(
                     mapped['mode_key'],
                     bot_ai_allies=room['config']['bot_ai_camps'].get('1'),
@@ -951,6 +1051,7 @@ class RoomHub:
         self._owner(profile, room)
         if 'revision' in request:
             self._revision(room, request['revision'])
+        self._party_idle(room)
         target = self._peer(request['account_id'])
         _need(target['profile_id'] != profile and self._available(target), 'player_busy',
               'Người chơi đang bận hoặc không thể nhận lời mời.')
@@ -979,20 +1080,30 @@ class RoomHub:
         del self._invites[invite['invite_id']]
         self._emit(profile, 'invitation_changed', invite_id=invite['invite_id'])
 
-    def open_rank_party(self, profile_id, generation, *, team_size=DEFAULT_RANK_TEAM_SIZE):
-        config = bot_setup.room_map_config('pk_robo', multiplayer=True, team_size=team_size)
+    def open_rank_party(self, profile_id, generation):
+        """One kind of party room for every mode; the captain picks the mode when searching."""
+        config = bot_setup.room_map_config('pk_robo', multiplayer=True, team_size=PARTY_SIZE)
         return self.create(profile_id, generation, config, rank_party=True)
 
-    def request_rank(self, profile_id, generation):
+    def request_rank(self, profile_id, generation, team_size=None, ranked_match=False, mode=None):
+        """team_size queues alone from the lobby; a room queues as the party it already is."""
         with self._guard:
-            if profile_id not in self._membership:
+            if profile_id in self._membership:
+                self.enqueue_rank(profile_id, generation, team_size, ranked_match, mode)
+            elif team_size is None and not ranked_match:  # The game's own rank button only opens a party room.
                 self.open_rank_party(profile_id, generation)
             else:
-                self.enqueue_rank(profile_id, generation)
+                self.enqueue_solo(profile_id, generation, team_size, ranked_match, mode)
 
-    def _rank_captain(self, profile_id):
+    def _rank_key(self, profile_id):
+        """Who the queue lists this player under: the captain of their party, or themselves."""
         room = self._rooms.get(self._membership.get(profile_id))
-        return room['owner_id'] if room and room['rank_party'] else None
+        return room['owner_id'] if room and room['rank_party'] else profile_id
+
+    def _party_idle(self, room):
+        _need(not room['rank_party'] or (room['owner_id'] not in self._queue
+                                         and room['owner_id'] not in self._reserved),
+              'rank_party_queued', 'Đội đang tìm trận. Hãy hủy tìm trận trước.')
 
     def _rank_member(self, profile, now_season):
         peer = self._peer(profile)
@@ -1004,138 +1115,272 @@ class RoomHub:
             season = now_season
         return dict(profile_id=profile, generation=peer['generation'], elo=elo, season_id=season)
 
-    def enqueue_rank(self, profile_id, generation):
+    def _enqueue(self, profiles, *, room_id, team_size, ranked_match, mode):
+        size = RANK_TEAM_SIZE if ranked_match else team_size or PARTY_SIZE
+        mode = mode or ANY_MAP
+        _need(mode == ANY_MAP or not ranked_match, 'rank_map', 'Đấu xếp hạng luôn chọn bản đồ ngẫu nhiên.')
+        _need(mode in bot_setup.RANDOM_POOLS or mode in bot_setup.PVP_MULTIPLAYER_MODES, 'invalid_map',
+              'Bản đồ này không dùng để tìm trận.')
+        try:
+            bot_setup.resolve_mode(mode, multiplayer=True, team_size=size)
+        except ValueError as exc:
+            raise RoomError('invalid_map', str(exc))
+        season = ranked.season_number(self._wall())
+        now = self._clock()
+        self._queue[profiles[0]] = dict(profile_id=profiles[0], room_id=room_id, ranked=ranked_match,
+                                        team_size=size, mode=mode,
+                                        queued=now, bots_at=now + BOT_WAIT_SECONDS,
+                                        members=[self._rank_member(profile, season) for profile in profiles])
+        for profile in profiles:
+            self._peers[profile]['rank_notice'] = None
+            self._emit(profile, 'queue_changed')
+        self._presence()
+
+    def enqueue_solo(self, profile_id, generation, team_size, ranked_match=False, mode=None):
+        with self._guard:
+            peer = self._peer(profile_id, generation)
+            if profile_id in self._queue or profile_id in self._reserved:
+                return
+            _need(self._available(peer), 'player_busy', 'Hãy rời phòng hoặc trận hiện tại trước khi tìm trận.')
+            self._enqueue([profile_id], room_id=None, team_size=team_size, ranked_match=ranked_match, mode=mode)
+
+    def enqueue_rank(self, profile_id, generation, team_size=None, ranked_match=False, mode=None):
         with self._guard:
             self._peer(profile_id, generation)
             room = self._room_for(profile_id)
             self._waiting(room)
             self._owner(profile_id, room)
-            _need(room['rank_party'], 'rank_party_required', 'Hãy lập đội xếp hạng từ Đấu trường.')
+            _need(room['rank_party'], 'rank_party_required', 'Hãy lập đội tìm trận từ Đấu trường.')
             if profile_id in self._queue or profile_id in self._reserved:
                 return
-            size = self._team_size(room)
             seats = self._human_seats(room)
-            _need(len(seats) == size and all(seat['camp'] == 1 and seat['connected'] for seat in seats),
-                  'rank_team_incomplete', f'Đội cần đủ {size} người đang kết nối để tìm trận.')
+            _need(all(seat['connected'] for seat in seats), 'rank_team_incomplete',
+                  'Mọi người trong đội phải đang kết nối.')
+            _need(ranked_match or len(seats) <= 2 * (team_size or PARTY_SIZE), 'rank_team_incomplete',
+                  'Đấu 1v1 chỉ dành cho đội 1 hoặc 2 người.')
             seats.sort(key=lambda seat: (seat['account_id'] != profile_id, seat['slot']))
-            season = ranked.season_number(self._wall())
-            members = [self._rank_member(seat['account_id'], season) for seat in seats]
-            self._queue[profile_id] = dict(profile_id=profile_id, room_id=room['room_id'],
-                                           team_size=size, mode=room['config']['mode'],
-                                           queued=self._clock(), members=members)
-            self._broadcast(room, 'queue_changed')
-            self._presence()
+            self._enqueue([seat['account_id'] for seat in seats], room_id=room['room_id'],
+                          team_size=team_size, ranked_match=ranked_match, mode=mode)
 
-    def _rank_team_valid(self, team):
-        room = self._rooms.get(team['room_id'])
-        if (not room or not room['rank_party'] or room['phase'] != 'waiting'
-                or room['owner_id'] != team['profile_id'] or self._team_size(room) != team['team_size']
-                or room['config']['mode'] != team['mode']):
-            return False
-        return all(self._membership.get(member['profile_id']) == team['room_id']
+    def _rank_party_valid(self, party):
+        if party['room_id'] is None:
+            if self._peers.get(party['profile_id'], {}).get('status') != 'lobby':
+                return False
+        else:
+            room = self._rooms.get(party['room_id'])
+            if (not room or not room['rank_party'] or room['phase'] != 'waiting'
+                    or room['owner_id'] != party['profile_id']):
+                return False
+        return all(self._membership.get(member['profile_id']) == party['room_id']
                    and (peer := self._peers.get(member['profile_id'])) is not None and peer['connected']
-                   and peer['generation'] == member['generation'] for member in team['members'])
+                   and peer['generation'] == member['generation'] for member in party['members'])
 
-    def _return_rank_teams(self, reservation, *, cancelled=None):
-        for team in reservation['teams']:
-            for member in team['members']:
-                self._reserved.pop(member['profile_id'], None)
-                self._emit(member['profile_id'], 'queue_changed')
-            if team['profile_id'] != cancelled and self._rank_team_valid(team):
-                self._queue[team['profile_id']] = team
+    def _rank_notice(self, profile_id, code, who, requeued=False):
+        self._sequence += 1
+        self._peers[profile_id]['rank_notice'] = dict(id=self._sequence, code=code, who=who, requeued=requeued)
 
-    def _cancel_rank(self, profile_id):
-        captain = self._rank_captain(profile_id)
-        queued = self._queue.pop(captain, None)
-        reservation = self._reservations.pop(self._reserved.get(profile_id), None)
-        changed = bool(queued or reservation)
+    def _end_check(self, ident, blamed):
+        """Undo a found match. blamed maps players to why; their party leaves the queue.
+
+        Everyone else goes back with the waiting time they had and is told the reason.
+        """
+        reservation = self._reservations.pop(ident)
+        code = next(iter(blamed.values()), None)
+        for party in reservation['parties']:
+            members = [member['profile_id'] for member in party['members']]
+            guilty = [profile for profile in members if profile in blamed]
+            requeued = not guilty and self._rank_party_valid(party)
+            if requeued:
+                self._queue[party['profile_id']] = party
+            for profile in members:
+                self._reserved.pop(profile, None)
+                if code:
+                    self._rank_notice(profile, blamed.get(profile) or (blamed[guilty[0]] if guilty else code),
+                                      'you' if profile in blamed else 'party' if guilty else 'other', requeued)
+                self._emit(profile, 'queue_changed')
+
+    def _cancel_rank(self, profile_id, reason='cancelled'):
+        queued = self._queue.pop(self._rank_key(profile_id), None)
+        ident = self._reserved.get(profile_id)
         if queued:
-            self._broadcast(self._rooms[queued['room_id']], 'queue_changed')
-        if reservation:
-            self._return_rank_teams(reservation, cancelled=captain)
-        if changed:
-            self._presence()
-        return changed
+            for member in queued['members']:
+                if member['profile_id'] != profile_id:
+                    self._rank_notice(member['profile_id'], reason, 'party')
+                self._emit(member['profile_id'], 'queue_changed')
+        if ident in self._reservations:
+            self._end_check(ident, {profile_id: 'declined' if reason == 'cancelled' else reason})
+        elif not queued:
+            return False
+        self._presence()
+        return True
 
     def cancel_rank(self, profile_id, generation):
         with self._guard:
             self._peer(profile_id, generation)
-            captain = self._rank_captain(profile_id)
-            _need(captain in (None, profile_id), 'owner_required', 'Chỉ chủ phòng được hủy tìm trận.')
+            _need(self._rank_key(profile_id) == profile_id, 'owner_required', 'Chỉ chủ phòng được hủy tìm trận.')
             return self._cancel_rank(profile_id)
 
+    def _match_queue(self):
+        """Reserve both teams of every possible match and ask their players to accept."""
+        pools = defaultdict(list)
+        now, season = self._clock(), ranked.season_number(self._wall())
+        for party in self._queue.values():
+            pools[(party['team_size'], party['ranked'])].append(party)
+            season = max(season, *(member['season_id'] for member in party['members']))
+        found = [match for pending in pools.values() for match in _rank_teams(pending, season, now)]
+        for parties, sides in found:
+            ident = 'rank-' + secrets.token_hex(12)
+            reservation = dict(parties=parties, sides=sides, season_id=season, team_size=parties[0]['team_size'],
+                               ranked=parties[0]['ranked'], claimed=None,
+                               deadline=now + READY_CHECK_SECONDS, accepted=set())
+            self._reservations[ident] = reservation
+            for party in parties:
+                self._queue.pop(party['profile_id'])
+            for profile in _rank_members(reservation):
+                self._reserved[profile] = ident
+                self._peers[profile]['rank_notice'] = None
+                # A page from before the ready check cannot answer; it joins at once, as it always did.
+                if not self._peers[profile]['ready_check']:
+                    reservation['accepted'].add(profile)
+                self._emit(profile, 'queue_changed')
+        if found:
+            self._presence()
+
     def claim_rank_groups(self, profile_id=None, generation=None):
-        """Reserve whole opposing teams together under the membership lock."""
+        """Matches everyone accepted, each handed out once for create_match."""
         with self._guard:
             self._sweep()
             if profile_id is not None:
                 self._peer(profile_id, generation)
-                if profile_id not in self._queue:
-                    return []
-            if len(self._queue) < 2:
-                return []
-            pools = defaultdict(list)
-            season = ranked.season_number(self._wall())
-            for team in self._queue.values():
-                pools[(team['team_size'], team['mode'])].append(team)
-                season = max(season, *(member['season_id'] for member in team['members']))
+            if profile_id is None or self._rank_key(profile_id) in self._queue:
+                self._match_queue()
             result = []
-            for pending in pools.values():
-                for teams in _rank_pairs(pending, season):
-                    coordinator = teams[0]['profile_id']
-                    if profile_id is not None and coordinator != profile_id:
-                        continue
-                    ident = 'rank-' + secrets.token_hex(12)
-                    self._reservations[ident] = dict(teams=teams, created=self._clock(), season_id=season)
-                    accounts = []
-                    for team in teams:
-                        self._queue.pop(team['profile_id'])
-                        for member in team['members']:
-                            account = member['profile_id']
-                            accounts.append(account)
-                            self._reserved[account] = ident
-                            self._emit(account, 'queue_changed')
-                    result.append(dict(reservation_id=ident, account_ids=accounts, coordinator_id=coordinator))
-            if result:
-                self._presence()
+            for ident, reservation in self._reservations.items():
+                accounts = _rank_members(reservation)
+                if (reservation['claimed'] is not None or len(reservation['accepted']) < len(accounts)
+                        or profile_id is not None and profile_id not in accounts):
+                    continue
+                reservation['claimed'] = self._clock()
+                result.append(dict(reservation_id=ident, account_ids=accounts, coordinator_id=accounts[0]))
             return result
 
-    def create_ranked(self, reservation_id):
+    def answer_rank(self, profile_id, generation, check_id, accept):
+        with self._guard:
+            self._peer(profile_id, generation)
+            reservation = self._reservations.get(check_id)
+            _need(reservation is not None and self._reserved.get(profile_id) == check_id,
+                  'check_expired', 'Lượt ghép trận này đã kết thúc.')
+            if not accept:
+                self._end_check(check_id, {profile_id: 'declined'})
+                self._presence()
+            elif profile_id not in reservation['accepted']:
+                reservation['accepted'].add(profile_id)
+                for member in _rank_members(reservation):
+                    self._emit(member, 'queue_changed')
+
+    def _seat_match(self, room, sides, parties):
+        """Move the queued people into the room of their match and open the tank selection."""
+        room['owner_id'] = parties[0]['profile_id']
+        for base, side in zip((0, 5), sides):
+            for slot, member in enumerate(side, base):
+                room['seats'][slot] = self._human(self._peer(member['profile_id'], member['generation']), slot)
+
+    def _open_match(self, room, parties):
+        for party in parties:
+            if party['room_id']:
+                self._delete_room(self._rooms[party['room_id']])
+        self._rooms[room['room_id']] = room
+        for seat in self._human_seats(room):
+            self._membership[seat['account_id']] = room['room_id']
+            self._emit(seat['account_id'], 'queue_changed')
+        self._enter_selection(room, 60)
+        return self._public_room(room)
+
+    def create_match(self, reservation_id):
         with self._guard:
             reservation = self._reservations.get(reservation_id)
             _need(reservation is not None, 'reservation_expired', 'Lượt ghép rank đã thay đổi.')
-            teams = reservation['teams']
-            _need(all(self._rank_team_valid(team) for team in teams), 'reservation_expired',
+            parties = reservation['parties']
+            _need(all(self._rank_party_valid(party) for party in parties), 'reservation_expired',
                   'Đội hình đã thay đổi trong lúc ghép rank.')
-            first = teams[0]
-            config = dict(self._rooms[first['room_id']]['config'], name='Đấu rank',
-                          rank_season_id=reservation['season_id'])
-            room = self._new_room(config, ranked=True)
-            room['owner_id'] = first['profile_id']
-            for base, team in zip((0, 5), teams):
-                for slot, member in enumerate(team['members'], base):
-                    peer = self._peer(member['profile_id'], member['generation'])
-                    room['seats'][slot] = self._human(peer, slot)
+            _need(len(reservation['accepted']) == len(_rank_members(reservation)), 'check_pending',
+                  'Chưa đủ người chấp nhận trận.')
+            config = bot_setup.room_map_config(_shared_map(parties), multiplayer=True, team_size=reservation['team_size'])
+            if reservation['ranked']:
+                config.update(name='Đấu rank', rank_season_id=reservation['season_id'])
+            room = self._new_room(config, ranked=reservation['ranked'])
+            room['matched'] = True
+            self._seat_match(room, reservation['sides'], parties)
             del self._reservations[reservation_id]
-            for team in teams:
-                for member in team['members']:
-                    self._reserved.pop(member['profile_id'])
-                self._delete_room(self._rooms[team['room_id']])
-            self._rooms[room['room_id']] = room
-            for seat in self._human_seats(room):
-                self._membership[seat['account_id']] = room['room_id']
-                self._emit(seat['account_id'], 'queue_changed')
-            self._enter_selection(room, 60)
-            return self._public_room(room)
+            for profile in _rank_members(reservation):
+                self._reserved.pop(profile)
+            return self._open_match(room, parties)
 
     def release_rank_group(self, reservation_id):
         with self._guard:
-            reservation = self._reservations.pop(reservation_id, None)
-            if reservation is None:
+            if reservation_id not in self._reservations:
                 return False
-            self._return_rank_teams(reservation)
+            self._end_check(reservation_id, {})
             self._presence()
             return True
+
+    def waiting_party(self, profile_id):
+        """What the captain is queueing for, so the caller can prepare bots for rank_bots."""
+        with self._guard:
+            party = self._queue.get(profile_id)
+            _need(party is not None, 'not_queued', 'Bạn không còn trong hàng chờ tìm trận.')
+            return dict(team_size=party['team_size'], mode=_shared_map(self._bot_company(party)))
+
+    def _bot_company(self, own):
+        """own, then everyone waiting for the same kind of match who agrees on a map with those before."""
+        company, maps = [own], _party_maps(own)
+        for party in sorted(self._queue.values(), key=lambda party: party['queued']):
+            if (party is not own and (party['team_size'], party['ranked']) == (own['team_size'], own['ranked'])
+                    and maps & _party_maps(party)):
+                company.append(party)
+                maps &= _party_maps(party)
+        return company
+
+    def bots_due(self, profile_id, generation):
+        """Has this captain waited long enough for bots? Says so once, then again after a pause."""
+        with self._guard:
+            self._peer(profile_id, generation)
+            party, now = self._queue.get(profile_id), self._clock()
+            if party is None or now < party['bots_at']:
+                return False
+            party['bots_at'] = now + BOT_RETRY_SECONDS
+            return True
+
+    def rank_bots(self, profile_id, generation, config, bots, *, others=False):
+        """Stop waiting: an ordinary match in which bots take every free seat.
+
+        others also brings the rest of the same queue along, as teammates while there is room.
+        """
+        with self._guard:
+            self._peer(profile_id, generation)
+            self.waiting_party(profile_id)
+            own = self._queue[profile_id]
+            size = own['team_size']
+            waiting = [party for party in self._bot_company(own)[1:] if others
+                       and (config.get('mode_key') is None or config['mode_key'] in _party_maps(party))]
+            sides, parties = [own['members'][:size], own['members'][size:]], [own]
+            for party in waiting:
+                side = next((side for side in sides if len(side) + len(party['members']) <= size), None)
+                if side is not None and self._rank_party_valid(party):
+                    side += party['members']
+                    parties.append(party)
+            _need(self._rank_party_valid(own), 'reservation_expired', 'Đội hình vừa thay đổi. Hãy thử lại.')
+            room = self._new_room(dict(config, team_size=size))
+            room['matched'] = len(parties) > 1
+            self._seat_match(room, sides, parties)
+            camps = [dict(bot, camp=1 if bot.get('side') == 'allies' else 2) for bot in bots or ()]
+            self._fill_bots(room, [bot for camp, side in enumerate(sides, 1)
+                                   for bot in [bot for bot in camps if bot['camp'] == camp][:size - len(side)]])
+            _need(all(room['seats'][base + slot] for base in (0, 5) for slot in range(size)), 'bot_not_prepared',
+                  'Server chưa chuẩn bị đủ bot.')
+            for party in parties:
+                del self._queue[party['profile_id']]
+            return self._open_match(room, parties)
 
     def set_rank_policies(self, room_id, policies):
         """Trusted coordinator publishes both human camps' ranked AI policy.
@@ -1162,7 +1407,7 @@ class RoomHub:
             room = self._room_for(profile_id)
             self._owner(profile_id, room)
             self._waiting(room)
-            _need(not room['rank_party'], 'rank_party_waiting', 'Hãy tìm trận để ghép với một đội xếp hạng khác.')
+            _need(not room['rank_party'], 'rank_party_waiting', 'Hãy bấm Tìm trận để ghép với đội khác.')
             humans = self._human_seats(room)
             limit = self._team_size(room)
             camp1 = [s for s in room['seats'][:5] if s]
@@ -1428,11 +1673,17 @@ class RoomHub:
             if invitation['expires'] <= now or invitation['room_id'] not in self._rooms:
                 del self._invites[key]
                 self._emit(invitation['to_id'], 'invitation_changed', invite_id=key)
-        for captain, team in list(self._queue.items()):
-            if not self._rank_team_valid(team):
-                self._cancel_rank(captain)
+        for key, party in list(self._queue.items()):
+            if not self._rank_party_valid(party):
+                del self._queue[key]
+                for member in party['members']:
+                    self._emit(member['profile_id'], 'queue_changed')
         for ident, reservation in list(self._reservations.items()):
-            if now - reservation['created'] > 30:
+            silent = set(_rank_members(reservation)) - reservation['accepted']
+            if silent and now >= reservation['deadline'] + READY_CHECK_GRACE:
+                self._end_check(ident, dict.fromkeys(silent, 'timeout'))
+                self._presence()
+            elif reservation['claimed'] is not None and now - reservation['claimed'] > 30:
                 self.release_rank_group(ident)
         for room in self._rooms.values():
             if room['phase'] not in ('selecting', 'battle'):
@@ -1489,6 +1740,38 @@ class RoomHub:
         except (OSError, ValueError, KeyError, TypeError, RuntimeError):
             pass
 
+    def _queue_snapshot(self, peer):
+        profile, now = peer['profile_id'], self._clock()
+        party = self._queue.get(self._rank_key(profile))
+        check = self._reservations.get(self._reserved.get(profile))
+        searching = dict.fromkeys(bot_setup.TEAM_SIZES, 0)
+        searching_ranked = 0
+        for other in self._queue.values():
+            if other['ranked']:
+                searching_ranked += len(other['members'])
+            else:
+                searching[other['team_size']] += len(other['members'])
+        result = dict(active=bool(party or check), status='reserved' if check else 'waiting' if party else 'idle',
+                      wait_remaining_ms=0, searching=searching, searching_ranked=searching_ranked,
+                      captain=self._rank_key(profile) == profile)
+        if check:
+            party = next(party for party in check['parties']
+                         if any(member['profile_id'] == profile for member in party['members']))
+            # Own team first. Only how many accepted is shown, never who the opponents are.
+            sides = sorted(check['sides'], key=lambda side: all(member['profile_id'] != profile for member in side))
+            result['check'] = dict(
+                id=self._reserved[profile], accepted=profile in check['accepted'],
+                seconds=READY_CHECK_SECONDS, remaining_ms=max(0, int((check['deadline'] - now) * 1000)),
+                teams=[sorted((member['profile_id'] in check['accepted'] for member in side), reverse=True)
+                       for side in sides])
+        if party:
+            result.update(team_size=party['team_size'], ranked=party['ranked'], mode=party['mode'], party=len(party['members']),
+                          bots_ms=max(0, int((party['queued'] + BOT_WAIT_SECONDS - now) * 1000)),
+                          waited_ms=max(0, int((now - party['queued']) * 1000)))
+        if peer['rank_notice']:
+            result['notice'] = dict(peer['rank_notice'])
+        return result
+
     def _snapshot(self, peer, request_id='', action='status', ok=True, error=None):
         started = time.perf_counter()
         profile = peer['profile_id']
@@ -1503,10 +1786,7 @@ class RoomHub:
         invites = [{k: deepcopy(v) for k, v in inv.items() if k in
                     ('invite_id', 'room_id', 'code', 'from_id', 'from_name', 'camp', 'expires_at_ms')}
                    for inv in self._invites.values() if inv['to_id'] == profile and inv['to_generation'] == peer['generation']]
-        queued = self._queue.get(self._rank_captain(profile))
-        reserved = profile in self._reserved
-        queue = dict(active=bool(queued or reserved), status='reserved' if reserved else 'waiting' if queued else 'idle',
-                     wait_remaining_ms=0)
+        queue = self._queue_snapshot(peer)
         result = dict(v=VERSION, request_id=request_id, action=action, ok=bool(ok), room=self._public_room(room),
                       online=online, invites=invites, queue=queue, server_time_ms=int(self._wall() * 1000))
         if room is not None:
@@ -1572,7 +1852,7 @@ class RoomHub:
             error = None
             try:
                 if action in ('status', 'subscribe', 'online'):
-                    pass
+                    peer['ready_check'] = request.get('ready_check', peer['ready_check'])
                 elif action == 'match_chat':
                     self._match_chat(profile_id, request)
                 elif action == 'asset_progress':
@@ -1600,9 +1880,16 @@ class RoomHub:
                 elif action in ('accept', 'decline'):
                     self._invitation_action(profile_id, generation, request)
                 elif action == 'rank_queue':
-                    self.request_rank(profile_id, generation)
+                    self.request_rank(profile_id, generation, request.get('team_size'), request.get('ranked', False),
+                                      request.get('mode'))
+                elif action == 'rank_party':
+                    self.open_rank_party(profile_id, generation)
                 elif action == 'rank_cancel':
                     self.cancel_rank(profile_id, generation)
+                elif action == 'rank_bots':
+                    self.rank_bots(profile_id, generation, config, bots)
+                elif action in ('rank_accept', 'rank_decline'):
+                    self.answer_rank(profile_id, generation, request['check_id'], action == 'rank_accept')
             except RoomError as exc:
                 error = exc
             result = self._snapshot(peer, ident, action, error is None, error)

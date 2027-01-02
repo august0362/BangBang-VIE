@@ -857,6 +857,7 @@ class TankActions:
     BORROWABLE_E: bool = True
     last_skill = 1  # Slot of the last E or R used: Kakashi's tap copies that one.
     UNIVERSAL_INCOMING_REDUCTION: bool = False
+    CONTROL_DODGE_CHANCE = 0
     _has_custom_projectile_block: bool = False
     _has_incoming_damage_hook: bool = False
     _has_damage_dealt_hook: bool = False
@@ -977,6 +978,8 @@ class TankActions:
             return template in self.MULTI_SHOT_BASIC_TEMPLATES
         base = table_row('TankBaseTemplate_table.xml', nTankId=self.info['tank_id'])
         return template == int(base['nBullet'])
+
+    OPTION_SLOT = 2  # The only skill slot where this tank may receive an option byte, see _cast_input.
 
     def _cast_input(self, slot, start, dest, target, now, options):
         return [] if options else self.cast(slot,start,dest,target,now)
@@ -1467,6 +1470,16 @@ class TankActions:
             return True
         return action=='move' and (now < self.forced_until or 36 in types)
 
+    def break_cast_stealth(self, now, stealth_version):
+        from bangbang.gameplay.modifiers.guild_combat import break_stealth
+        packets = []
+        if self.has_buff(510501,now) and self.buff_versions.get(510501)==stealth_version:
+            packets.extend(break_stealth(self,now))
+        for template in (358902,30105):
+            if self.has_buff(template,now):
+                packets.extend(self.remove_buff(template,now))
+        return packets
+
     def skill_sealed(self, slot, now):
         if slot in getattr(self.arena, 'disabled_slots', ()):
             return True
@@ -1515,6 +1528,8 @@ class TankActions:
         silence_chu_channel = (effect in (35,66) and (not int(row.get('fEffectValB',0)) or int(row.get('fEffectValB',0)) & 8)
                                and target.info['tank_id']==10000112 and target.channel)
         if harmful and is_cc and not silence_chu_channel and target.cc_immune(now,slow=effect==201):
+            return []
+        if harmful and is_cc and target.CONTROL_DODGE_CHANCE and self.arena.rng.random() < target.CONTROL_DODGE_CHANCE:
             return []
         if self.defense_buff(template) and (target.has_buff(416315,now) or target.has_buff(416323,now)):
             return []
@@ -2013,7 +2028,7 @@ class TankActions:
             reductions.append(D('.5'))
         if any(target.has_buff(t,now) for t in (374126,374207,374315,374412)):
             reductions.append(D('.75'))
-        if target.has_buff(377122,now) or target.has_buff(377325,now):
+        if target.has_buff(377122,now) and not target.has_buff(377325,now):
             reductions.append(D('.5'))
         if target.has_buff(339204,now):
             reductions.append(D('.25'))
@@ -2103,6 +2118,8 @@ class TankActions:
             # V1 Bullet Protection: 80% DR on next 3 basic attacks instead of 100% block.
             reductions.append(D('.8'))
         universal_reductions = target.indomitable_universal_dr(now)
+        if target.has_buff(377325,now):  # Serious Punch replaces the weaker Serious Mode reduction.
+            universal_reductions += (D('.8'),)
         if target.has_buff(334303, now):  # Phoenix's egg, including Kakashi's copy.
             egg_reduction = D('.25') if school == 'true' else D('.70')
             universal_reductions += (egg_reduction,)
@@ -2231,7 +2248,7 @@ class TankActions:
             target.map_shield_hits -= 1
             if target.map_shield_hits <= 0:
                 packets.extend(target.remove_buff(30101, now))
-        if hit.hp_loss>0 and target.has_buff(358902,now):
+        if hit.hp_loss>0 and target.has_buff(358902,now) and not target.has_buff(377325,now):
             packets.extend(target.remove_buff(358902,now))
         if (hit.potential_damage>0 and target.has_buff(389202,now)
                 and now-target.buff_started.get(389202,now)>=1000):
@@ -2753,7 +2770,7 @@ class TankActions:
             # keep a click-only empowered basic (Ichigo) for a real click.
             auto_basic = slot==0 and options==b'\x01'
             if auto_basic:options = b''
-            if options and (slot!=2 or getattr(self.arena,'entertainment_mode',None)=='fireball'):
+            if options and (slot!=self.OPTION_SLOT or slot==2 and getattr(self.arena,'entertainment_mode',None)=='fireball'):
                 return packets
         elif message==510 and len(payload)>=12:
             scene_id,sx,sy,x,y = struct.unpack_from('<Ihhhh',payload)
@@ -2790,7 +2807,7 @@ class TankActions:
             self.arena.recap_action = battle_recap.action(self, slot)
             self.auto_basic = auto_basic
             try:
-                from bangbang.gameplay.modifiers.guild_combat import cast as guild_cast, break_stealth
+                from bangbang.gameplay.modifiers.guild_combat import cast as guild_cast
                 stealth_version=self.buff_versions.get(510501)
                 if self.arena.geometry.id == 40002 and slot==1 and self.arena.pk['world_boss']['energy']>=8:
                     from bangbang.gameplay.modes.world_boss.mode import cast_energy
@@ -2806,12 +2823,8 @@ class TankActions:
                 if cast_packets:
                     self.pk_safe_until=0
                     if slot in (1,10):self.last_skill=slot
-                if cast_packets and self.has_buff(510501,now) and self.buff_versions.get(510501)==stealth_version:
-                    packets.extend(break_stealth(self,now))
-                if cast_packets and self.has_buff(358902,now):
-                    packets.extend(self.remove_buff(358902,now))
-                if cast_packets and self.has_buff(30105,now):
-                    packets.extend(self.remove_buff(30105,now))
+                if cast_packets and not self.has_buff(377325,now):
+                    packets.extend(self.break_cast_stealth(now,stealth_version))
                 packets.extend(cast_packets)
             finally:
                 self.auto_basic = False

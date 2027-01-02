@@ -68,12 +68,15 @@ test('scene reuses files the waiting room downloaded, effects never hold the ack
   assert.equal(window.__bbAssetReady('https://game.test/vie/html5/assets/custom/zoro/x.webp?v='+fx),object(fx))
 })
 test('measured loading cannot show 100 until scene acknowledgement',()=>{
-  const src=main.slice(main.indexOf('function bbLoadPercent('),main.indexOf('function yh('))
+  const src=main.slice(main.indexOf('function bbMatchPercent('),main.indexOf('function yh('))
   const percent=vm.runInNewContext(src+';bbLoadPercent')
   assert.equal(percent({stage:'assets',completed:1,total:2}),60)
   assert.equal(percent({stage:'graphics',completed:1,total:2}),94)
   assert.equal(percent({stage:'waiting-server'}),99)
   assert.equal(percent({stage:'ready'}),100)
+  const match=vm.runInNewContext(src+';bbMatchPercent')
+  assert.equal(match([100,30,50]),60)
+  assert.equal(match([]),0)
 })
 
 test('selection lists inactive and unowned skins without granting them',()=>{

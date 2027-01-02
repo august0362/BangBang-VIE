@@ -46,7 +46,7 @@ class WolfTest(P5Base):
 
     def test_missing_hp_scaling(self):
         _, clock, w, enemy = self.battle()
-        for hp, chance, reduction in [(10000,'.25','0'), (5000,'.45','.35'), (1000,'.61','.63'), (1,'.64996','.69993'), (0,'.65','.70')]:
+        for hp, chance, reduction in [(10000,'.25','0'), (5000,'.45','.35'), (1000,'.50','.63'), (1,'.50','.69993'), (0,'.50','.70')]:
             w.hp = D(hp)
             self.assertEqual(w.counter_chance(), D(chance))
             self.assertEqual(w.modify_incoming_damage(enemy, 100, 'true', False, clock()), (D(reduction),))

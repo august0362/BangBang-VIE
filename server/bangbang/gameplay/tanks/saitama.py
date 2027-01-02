@@ -3,6 +3,7 @@ import math
 import struct
 
 from bangbang.engine.battle_runtime import TankActions
+from bangbang.engine.viewers import friendly
 from bangbang.engine.collision import actor_contact, circle_contact, point_at
 from bangbang.engine.combat_math import D
 from bangbang.network.combat_codecs import props,scene,stop_move
@@ -166,7 +167,7 @@ class SaitamaActions(TankActions):
         radius=240+360*fraction
         power=cast['power']*D('1.58')*(1+D(str(fraction)))
         start=self.position_at(now);dest=cast['dest']
-        packets=self._clear_charge(now)+[(1583,struct.pack('<II',self.id,377301)),scene(skills=(self._skill_event(377301,start,dest),))]
+        packets=self.break_cast_stealth(now,self.buff_versions.get(510501))+self._clear_charge(now)+[(1583,struct.pack('<II',self.id,377301)),scene(skills=(self._skill_event(377301,start,dest),))]
         for target in enemies(self,area=True):
             spot=target.position_at(now)
             if in_cone(spot,start,dest,radius,60):
@@ -238,7 +239,7 @@ class SaitamaActions(TankActions):
             for target in enemies(self,area=True):
                 if not in_cone(target.position_at(now),start,dest,360,60):
                     continue
-                more,lost=self.damage(cast['power']*D('1.75'),now,target=target);packets.extend(more);count+=bool(lost)
+                more,lost=self.damage(cast['power']*D('1.925'),now,target=target);packets.extend(more);count+=bool(lost)
                 if self.arena.pk and self.arena.pk['finished']:
                     return packets
                 packets.extend(self._buff(377403,now,target.id))
@@ -267,7 +268,7 @@ class SaitamaActions(TankActions):
                 packets.append(scene(moves=(self._move_event(self.position,0,5),),skills=(self._skill_event(377211,impact,impact),)))
                 for target in enemies(self,area=True):
                     if math.dist(impact,target.position_at(now))<=144:
-                        packets.extend(self.damage(cast['power']*D('2.25'),now,target=target)[0])
+                        packets.extend(self.damage(cast['power']*D('2.475'),now,target=target)[0])
                         packets.extend(self._buff(377212,now,target.id))
             if done:
                 self.dash=None;packets.extend(self.remove_buff(377202,now))
@@ -296,4 +297,6 @@ class SaitamaActions(TankActions):
                 packets.extend(self._buff(template,now))
             packets.append(self._cooldown(2,True))
         self._queue(now+{1:100,2:FULL_CHARGE,10:300}[slot],'saitama_release' if slot==2 else 'saitama_ready',self.ready)
-        return packets+[scene(skills=(self._skill_event(SLOTS[slot],start,dest,ready=1),))]+self.sync_speed(now)+handoff
+        ready=scene(skills=(self._skill_event(SLOTS[slot],start,dest,ready=1),))
+        hidden=slot==2 and 26 in self.buff_types(now) and 32 not in self.buff_types(now)
+        return packets+(friendly(self,ready) if hidden else [ready])+self.sync_speed(now)+handoff

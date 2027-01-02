@@ -20,7 +20,7 @@ from bangbang.services import crystal_service as crystals
 from bangbang.services import cosmetic_shop_service as cosmetic_shop
 from bangbang.services import guild_service as guilds
 from bangbang.gameplay.modifiers import guild_combat
-from bangbang.services import military_rank
+from bangbang.services import military_rank, quest_service
 from bangbang.services import prebattle_selection
 from bangbang.services import ranked_service as ranked_matches
 from bangbang.engine.battle_runtime import SUPPORTED_TANKS
@@ -96,6 +96,8 @@ class MultiplayerGate:
     def _public(self, state=None):
         s = self.state if state is None else state
         return dict(name=s['name'], level=s['level'], avatar_id=s.get('avatar', 0),
+                    decorate_id=s.get('decorate_id', 0), military_star=s.get('military_star', 0),
+                    honor_id=s.get('honor_id', 0), honor_name=s.get('honor_name', ''),
                     tank_id=s['tank_id'], tank_level=s['tank_level'], external_id=s.get('tank_ext', 0))
 
     def _private(self, state=None):
@@ -108,7 +110,7 @@ class MultiplayerGate:
             booster_attack=s.get('booster_attack', 0))
         ob = w.serialize_other_brief(tank_id=s['tank_id'], tank_level=s['tank_level'],
             tank_external=s.get('tank_ext', 0), halo_id=s.get('halo_id', 0),
-            skin_frame_type=s.get('skin_frame_type', 0),
+            skin_frame_type=s.get('skin_frame_type', 0), honor_id=s.get('honor_id', 0),
             command_skill=guild_combat.command(s.get('guild_build', {})),
             **boosters.other_brief(s, self.db))
         return dict(state=clean_state(s), player_brief=pb, other_brief=ob)
@@ -121,6 +123,7 @@ class MultiplayerGate:
             return
         started = time.perf_counter()
         self._freeze_build()
+        self.state['honor_id'], self.state['honor_name'] = quest_service.shown_honor(self.db, self.profile)
         build_done = time.perf_counter()
         self.generation = self.hub.register(self.profile, self._public(), self._private(), self._presence())
         self.conn.settimeout(.1)
@@ -135,6 +138,7 @@ class MultiplayerGate:
             freeze_done = time.perf_counter()
         else:
             freeze_done = started
+        self.state['honor_id'], self.state['honor_name'] = quest_service.shown_honor(self.db, self.profile)
         private = self._private()
         private_done = time.perf_counter()
         self.hub.update_peer(self.profile, self.generation, public=self._public(),
@@ -198,7 +202,7 @@ class MultiplayerGate:
                 pre_elo_section=bot.get('pre_elo_section', 1))
             ob = w.serialize_other_brief(tank_id=bot['tank_id'], tank_level=bot['tank_level'],
                 tank_external=bot.get('tank_ext', 0), halo_id=bot.get('halo_id', 0),
-                skin_frame_type=1, command_skill=guild_combat.command(bot.get('guild', {})))
+                skin_frame_type=1, honor_id=0, command_skill=guild_combat.command(bot.get('guild', {})))
             cb = w.serialize_char_brief(pb, ob, camp=bot['camp'],
                 buff_vec=[v['skill'] for k, v in bot.get('guild', {}).items() if k != '1'])
             rows.append((bot['object_id'], cb, w.serialize_room_char_brief(cb, ready=1)))
@@ -441,9 +445,18 @@ class MultiplayerGate:
         changed.sort(key=lambda r: bool(r['ext_flag'] & 2))
         self._send([(1151, self.wire.tank_instance_payload(r)+b'\x08') for r in changed])
 
+    def _bot_match(self):
+        """Room and bots for a captain who stops waiting: same size and map, their own bot settings."""
+        party = self.hub.waiting_party(self.profile)
+        config, _ = self._create_from_request(party)
+        size = party['team_size']
+        setup = dict(bot_setup.load_setup(self.db), mode=config['mode_key'], team_size=size,
+                     allies=[1] * (size - 1), enemies=[1] * size)
+        return config, bot_setup.make_roster(setup, player_tank=self.state['tank_id'])
+
     def _rank_group(self, group):
         try:
-            return self.hub.create_ranked(group['reservation_id'])
+            return self.hub.create_match(group['reservation_id'])
         except Exception:
             self.hub.release_rank_group(group['reservation_id'])
             raise
@@ -545,6 +558,14 @@ class MultiplayerGate:
             except Exception as exc:
                 log.exception('Cannot match ranked profiles for %s', self.profile)
                 self._tip(REQUEST, exc)
+        if self.hub.bots_due(self.profile, self.generation):
+            try:
+                self.hub.rank_bots(self.profile, self.generation, *self._bot_match(), others=True)
+            except RoomError:
+                pass  # Another player of the same queue took this one along a moment ago.
+            except Exception as exc:
+                log.exception('Cannot fill the match of %s with bots', self.profile)
+                self._tip(REQUEST, exc)
         events = self.hub.drain(self.profile, self.generation)
         if self.started_room and not events and not force:
             return  # Combat packets do not require a room/private-state copy.
@@ -596,13 +617,14 @@ class MultiplayerGate:
                 request = decode_request(payload)
                 action = request['action']
                 self._register()
-                if action == 'rank_queue' and self.state.get('room') is None:
+                if action in ('rank_queue', 'rank_party') and self.state.get('room') is None:
                     with storage.connection(write=True) as opened:
                         self.state.update(ranked_matches.brief(opened, self.profile))
                 if action not in ('asset_progress', 'match_chat'):
                     self._refresh_profile(freeze=action == 'rank_queue')
                 bot = self._add_bot(request) if action == 'add_bot' else None
-                cfg, bots = self._create_from_request(request) if action == 'create' else (None, None)
+                cfg, bots = (self._create_from_request(request) if action == 'create'
+                             else self._bot_match() if action == 'rank_bots' else (None, None))
                 reply = self.hub.command(self.profile, self.generation, request, config=cfg, bots=bots, bot=bot)
                 # Readiness is a fire-and-forget side channel: the existing
                 # client parser only accepts the legacy rooms-v1 action set, so

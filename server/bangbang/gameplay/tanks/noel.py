@@ -10,6 +10,7 @@ from bangbang.network.combat_codecs import props, scene
 from bangbang.gameplay.tanks.hulu import HuluTurret
 from bangbang.gameplay.tanks._melee_common import aimed, piercing_step, prepare_displacement
 
+BOX_MS = 4000
 SLOTS = {0:329100,1:329201,2:329301,10:329401}
 
 
@@ -187,9 +188,9 @@ class NoelActions(TankActions):
             info['summon_stats'].update(iHp='6000',iArmor='0',iEgArmor='0',iSpeed='0')
             box=NoelBox(self.arena,self._new_id(5),info,self.camp,target.position)
             box.saved=saved;self.arena.actors[box.id]=box
-            box.end=now+8000;box._queue(box.end,'noel_release')
-            packets.extend([box.snapshot(now)]+box._buff(329303,now))
-            for template in (329305,329306,329304):packets.extend(self._buff(template,now,target.id,duration=8000))
+            box.end=now+BOX_MS;box._queue(box.end,'noel_release')
+            packets.extend([box.snapshot(now)]+box._buff(329303,now,duration=BOX_MS))
+            for template in (329305,329306,329304):packets.extend(self._buff(template,now,target.id,duration=BOX_MS))
             target.noel_box=box.id
             return packets+[scene(moves=(target._move_event(target.position,0,5),))]+target.sync_speed(now)
         return super()._event(now,kind,data)

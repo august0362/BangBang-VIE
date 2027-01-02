@@ -50,7 +50,7 @@ class WolfActions(TankActions):
         return (D('.70') * self._missing_ratio(),)
 
     def counter_chance(self):
-        return D('.25') + D('.40') * self._missing_ratio()
+        return min(D('.50'), D('.25') + D('.40') * self._missing_ratio())
 
     def whirl_radius(self, now):
         return BOOSTED_RADIUS if self.has_buff(WHIRL_BOOST, now) else WHIRL_RADIUS

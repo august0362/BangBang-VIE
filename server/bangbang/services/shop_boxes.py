@@ -16,14 +16,11 @@ from bangbang.persistence import storage
 from bangbang.services.mail_rewards import RewardError
 
 
-def require_usable_main(box, containers, garage, available):
-    """Do not sell an egg whose permanent main prize is already owned.
-
-    Purchase needs space for the egg only. Reward space is checked separately
-    when opening; this guard concerns an irreversible ownership conflict.
-    """
+def owned_main(box, containers, garage, available):
+    """Keys of the permanent main prizes this account already owns."""
+    found = set()
     if box['mode'] != 'random':
-        return
+        return found
     for reward in mail_rewards.normalize(box['main_rewards'], available):
         if not reward['unique']:
             continue
@@ -35,9 +32,20 @@ def require_usable_main(box, containers, garage, available):
         else:
             owned = False
         if owned:
-            raise RewardError('already_owned',
-                              'Bạn đã sở hữu phần thưởng vĩnh viễn trong hộp. Không thể mua thêm hộp này; '
-                              'chưa trừ tiền. Không quay lại hoặc đổi phần thưởng trùng.', {'key': reward['key']})
+            found.add(reward['key'])
+    return found
+
+
+def require_usable_main(box, containers, garage, available):
+    """Do not sell an egg whose permanent main prize is already owned.
+
+    Purchase needs space for the egg only. Reward space is checked separately
+    when opening; this guard concerns an irreversible ownership conflict.
+    """
+    for key in owned_main(box, containers, garage, available):
+        raise RewardError('already_owned',
+                          'Bạn đã sở hữu phần thưởng vĩnh viễn trong hộp. Không thể mua thêm hộp này; '
+                          'chưa trừ tiền. Không quay lại hoặc đổi phần thưởng trùng.', {'key': key})
 
 
 def outcomes(box):
@@ -50,8 +58,11 @@ def outcomes(box):
             + [('material', [deepcopy(row)]) for row in box['material_rewards']])
 
 
-def plans(db, box, ref, available):
+def plans(db, box, ref, available, owned=()):
     """Read-only plans for every allowed branch; preserve the box on any error.
+
+    An egg already in the bag must stay usable: a permanent main prize that is
+    owned (see owned_main) leaves the draw, so such an egg gives materials only.
 
     Current reviewed eggs award tanks/helpers/materials and the sole fixed
     present awards Bạc. None awards a grocery item, so planning the grant before
@@ -60,6 +71,8 @@ def plans(db, box, ref, available):
     """
     values = []
     for outcome, rewards in outcomes(box):
+        if outcome == 'main' and any(row['kind'] + ':' + str(row['id']) in owned for row in rewards):
+            continue
         for row in rewards:
             descriptor = available.get(row['kind'] + ':' + str(row['id']), {})
             if row['kind'] == 'item' and descriptor.get('container') == ref['container']:
@@ -93,7 +106,8 @@ def select(values):
     """Only call after proof and all branch preflights, immediately before save."""
     if len(values) == 1 and values[0]['outcome'] == 'fixed':
         return values[0]
-    outcome = 'main' if secrets.randbelow(100) < 10 else 'material'
+    has_main = any(value['outcome'] == 'main' for value in values)
+    outcome = 'main' if has_main and secrets.randbelow(100) < 10 else 'material'
     pool = [value for value in values if value['outcome'] == outcome]
     if not pool:
         raise RewardError('box_config', 'Nhánh phần thưởng chưa có cấu hình hợp lệ.')

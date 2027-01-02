@@ -8,6 +8,8 @@ import unittest
 
 from tools.test_kakashi_copied_p5 import D, P5Base, PLAYER
 from bangbang.gameplay.tanks.registry import REGISTRY
+from bangbang.engine.viewers import for_viewer
+from bangbang.network.combat_codecs import scene
 from bangbang.gameplay.tanks.saitama import punch_closeness, punch_hp_share
 
 HP = 10**6  # Far beyond what 316% attack could ever remove.
@@ -45,6 +47,75 @@ class SaitamaPunchTest(P5Base):
     def punch(self):
         self.charge()
         self.hold(3040)
+
+    def test_charge_preserves_stealth_and_reduces_damage_until_release(self):
+        for stealth in (510501, 30105, 358902):
+            with self.subTest(stealth=stealth):
+                self.battle()
+                actor, now = self.actor, self.clock()
+                def damage(school):
+                    before = actor.hp
+                    self.enemy.damage(D(100), self.clock(), target=actor, school=school,
+                                      critical_handled=True, ignore_armor=True)
+                    return before - actor.hp
+                normal = {s: damage(s) for s in ('true', 'physical', 'energy')}
+                actor._buff(stealth, now, duration=10000)
+                self.charge()
+                self.assertTrue(actor.has_buff(stealth, now))
+                self.hold(500)
+                for school, base in normal.items():
+                    self.assertGreater(base, 0)
+                    self.assertEqual(damage(school), base * D('.2'))
+                self.assertTrue(actor.has_buff(stealth, self.clock()))
+                self.charge()
+                self.assertFalse(actor.has_buff(stealth, self.clock()))
+                self.assertFalse(actor.has_buff(377325, self.clock()))
+
+    def test_e_and_r_hit_for_boosted_attack_ratios(self):
+        for slot, ratio in [(1, '2.475'), (10, '1.925')]:
+            with self.subTest(slot=slot):
+                self.battle()
+                hits = []
+                attack = self.actor.combat_stat('iAttack', self.clock())
+                self.actor.damage = lambda raw, now, **kw: (hits.append(raw / attack) or [], D(0))
+                self.assertTrue(self.cast(self.arena, slot, *self.spot, target=self.enemy.id))
+                self.hold(600)
+                self.assertEqual(hits, [D(ratio)])
+
+    def test_invisible_charge_does_not_send_aim_to_opponents(self):
+        for stealth in (None, 30105, 510501, 358902):
+            with self.subTest(stealth=stealth):
+                self.battle()
+                self.arena.state['multiplayer_players'] = [1, 2]
+                self.enemy.info['human'] = True
+                actor, now = self.actor, self.clock()
+                if stealth:
+                    actor._buff(stealth, now, duration=10000)
+                ready = scene(skills=(actor._skill_event(377301, actor.position_at(now), self.spot, ready=1),))
+                packets = self.cast(self.arena, self.slot, *self.spot, target=self.enemy.id)
+                self.assertIn(ready, for_viewer(packets, actor))
+                self.assertEqual(ready in for_viewer(packets, self.enemy), not stealth)
+
+    def test_charge_neither_grants_nor_extends_external_stealth(self):
+        for stealth in (None, 30105, 510501, 358902):
+            with self.subTest(stealth=stealth):
+                self.battle()
+                if stealth:
+                    self.actor._buff(stealth, self.clock(), duration=800)
+                self.charge()
+                self.assertEqual(26 in self.actor.buff_types(self.clock()), bool(stealth))
+                self.hold(1000)
+                self.assertTrue(self.actor.has_buff(377325, self.clock()))
+                self.assertNotIn(26, self.actor.buff_types(self.clock()))
+
+    def test_auto_release_breaks_stealth(self):
+        self.battle()
+        self.actor._buff(30105, self.clock(), duration=10000)
+        self.charge()
+        self.hold(2980)
+        self.assertTrue(self.actor.has_buff(30105, self.clock()))
+        self.hold(40)
+        self.assertFalse(self.actor.has_buff(30105, self.clock()))
 
     def test_full_charge_kills_through_hp_armor_and_shield(self):
         enemy = self.battle()

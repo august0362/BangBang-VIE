@@ -28,15 +28,24 @@ const scene = await new Battle().loadCatalog();
 
 // Every id of a skill (base and skins), its cooldown and the numbers it must show.
 const SKILLS = [
+  [[318201], 7500, /8% máu tối đa/],
+  [[318301], 36000, /280%.*40%/s],
+  [[318401], 12000, /156,8%/],
+  [[322201], 10000, /Bấm lại.*không lộ diện/],
+  [[322401], 0, /Tích tối đa 2 lượt.*hồi đầy cả 2 lượt/],
+  [[377201, 677201], 6000, /247,5%/],
+  [[377401, 677401], 8000, /192,5%/],
+  [[377301, 677301], 15000, /80%.*không tự cấp tàng hình.*vật phẩm hoặc hiệu ứng khác.*thời gian còn lại/],
+  [[360201, 493201, 494201], 8000, /55% công năng lượng/],
   [[385101], 0, /hồi 10 mỗi 3 giây.*150%.*3% máu tối đa \+ 5% máu đã mất/s],
   [[385201], 8000, /135%.*0,6 giây.*187%/s],
   [[385401, 385411, 385421], 8000, /101% \/ 126% \/ 158%/],
   [[301101, 301111, 404101, 404111], 0, /1% máu tối đa \+ 3% máu đã mất/],
   [[301401, 404401], 6000, /1% máu tối đa \+ 3% máu đã mất.*171%/s],
-  [[375101, 675101], 0, /30% tốc độ.*30% sát thương/s],
-  [[375201, 675201], 8000, /125%.*165%/s],
-  [[375301, 675301], 25000, /222%.*350%.*15%.*30% sát thương/s],
-  [[375401, 675401], 6000, /30% sát thương.*145%.*194%/s],
+  [[375101, 675101], 0, /30% tốc độ.*20% sát thương vật lý và năng lượng.*15% sát thương chuẩn.*20%.*20%.*1,5% máu tối đa.*1 tầng, tối đa 20 tầng.*từ 10 tầng: E đổi thành Bộc Phát/s],
+  [[375201, 675201], 8000, /125%.*165%.*BỘC PHÁT.*320.*10 đến 20 tầng.*10% đến 20% máu tối đa.*150 đến 220.*80 đến 180.*5 giây/s],
+  [[375301, 675301], 25000, /^(?!.*Hồi máu bằng).*288.*245%.*408.*Space.*200.*350%.*15%.*180/s],
+  [[375401, 675401], 6000, /20% sát thương.*15% sát thương chuẩn.*1,5%.*20 tầng.*Bộc Phát.*145%.*194%/s],
   [[332101, 469101], 0, /25% sát thương/],
   [[332201, 469201], 8000, /68%.*95%.*0,5 giây.*85%/s],
   [[332301, 469301], 30000, /1,5 giây.*50% mọi sát thương.*358%/s],
@@ -62,6 +71,9 @@ const SKILLS = [
   [[371401, 612401], 8000, /4 kiếm khí.*50% tỉ lệ làm choáng 0,75 giây.*30 giây.*127%/s],
   [[383401], 10000, /5% sát thương và 5% tốc chạy.*1,5 giây.*2 giây/s],
   [[388401], 6000, /trong 2 giây.*hồi 15 năng lượng.*50% đến 90%/s],
+  // Quan Vũ: only an execution heals him.
+  [[331221, 412221, 415221], 6000, /^(?!.*5% máu tối đa).*25% máu đã mất.*1,5 giây.*150%/s],
+  [[351101, 467101, 468101], 0, /^(?!.*hồi phục)(?!.*hồi 25% công).*làm mới dấu/s],
   [[342101, 447101, 448101], 0, /không thể chết trong 2 giây.*45 giây/s],
   [[342201, 447201, 448201], 3500, /216,3% công.*20% giáp vật lý/s],
   [[342301, 447301, 448301], 20000, /255% công.*510% công.*255% công/s],
@@ -79,6 +91,17 @@ test("Reworked skills show the same Vietnamese text in the garage and in battle,
       assert.doesNotMatch(text, /#COLOR|#ENTER|_END#|[\u4e00-\u9fff]/, id);
     }
   }
+});
+
+test("The message shown when Quan Vu kills you gives the real execute threshold", () => {
+  const tip = scene.localizedText[scene.tanks["10000056"].base.szKillerTips];
+  assert.match(tip, /^Khi HP bản thân <25%, \[Space-Thanh Long Trảm\]/);
+});
+
+test("Luffy's Haki ring is a circle, like the server's hit area", () => {
+  const registry = read("client/dist/" + file).toString();
+  assert.match(registry, /_a=e=>\(\{radiusX:e,radiusY:e\}\)/);
+  assert.match(registry, /\.\.\._a\(t\.shockwaveRadius\*T\)/);
 });
 
 test("The garage shows Dracula's HP from the battle server", () => {

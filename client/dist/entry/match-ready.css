@@ -1,0 +1,206 @@
+/* Searching bar, ready check and match-found effect. Sits in the lobby stage, so it scales with it. */
+.vie-match-bar,
+.vie-match-note {
+  position: absolute;
+  left: 50%;
+  z-index: 90;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  border: 2px solid #a0e6ff;
+  border-radius: 8px;
+  background: linear-gradient(#0b87b5, #035a87);
+  box-shadow: 0 4px 15px #003752b0;
+  color: #fff;
+  font: 13px/1.3 Tahoma, Arial, sans-serif;
+}
+
+.vie-match-note { pointer-events: none; }
+
+.vie-match-bar {
+  top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+
+.vie-match-bar-words { min-width: 158px; }
+.vie-match-bar-text { display: block; color: #fff386; font-size: 14px; }
+.vie-match-bar-people { color: #dcf5ff; font-size: 12px; }
+
+.vie-match-radar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #9fe7ff;
+  border-radius: 50%;
+  background: conic-gradient(#8ff0ff, #0c6ea000 70%), #06395a;
+  animation: vie-match-turn 1.4s linear infinite;
+}
+
+.vie-match-note {
+  top: 60px;
+  max-width: 480px;
+  margin: 0;
+  padding: 8px 14px;
+  border-color: #ffd27a;
+  background: linear-gradient(#274c69, #122f49);
+  text-align: center;
+}
+
+/* The round glossy buttons of the game's own dialogs, stretched to the length of the word. */
+.vie-match-button {
+  appearance: none;
+  box-sizing: border-box;
+  height: 35px;
+  padding: 0 4px 3px;
+  border: 14px solid transparent;
+  border-width: 0 18px;
+  border-image: url("../assets_m8/public_gray120_50c7975d8ab9.png") 0 18 fill / 0 18px stretch;
+  background: none;
+  color: #fff;
+  font: 700 14px Tahoma, Arial, sans-serif;
+  text-shadow: 0 1px 2px #10384f;
+  cursor: pointer;
+}
+.vie-match-button.is-green { border-image-source: url("../assets_m8/public_green120_326de4a0706d.png"); text-shadow: 0 1px 2px #2f5c00; }
+.vie-match-button.is-red { border-image-source: url("../assets_m8/public_red120_a03025f09e08.png"); text-shadow: 0 1px 2px #7b1c00; }
+.vie-match-button.is-blue { border-image-source: url("../assets_m8/public_blue100_ff0beeb3136a.png"); }
+.vie-match-bar .vie-match-button { height: 29px; padding: 0 0 2px; border-width: 0 14px; font-size: 12px; }
+.vie-match-button:hover:not(:disabled) { filter: brightness(1.1); }
+.vie-match-button:focus-visible { outline: 2px solid #ffe37a; outline-offset: 2px; border-radius: 18px; }
+.vie-match-button:disabled { opacity: .6; cursor: default; }
+
+.vie-match {
+  position: absolute;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  overflow: hidden;
+  background: #03132bb8;
+  animation: vie-match-fade .18s ease-out;
+}
+:is(.vie-match, .vie-match-bar, .vie-match-note, .vie-match-button)[hidden] { display: none; }
+.vie-match > * { grid-area: 1 / 1; }
+
+.vie-match-rays {
+  width: 900px;
+  height: 900px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#8fe9ff4d 0 7deg, #8fe9ff00 7deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 25%, #0000);
+  mask: radial-gradient(closest-side, #000 25%, #0000);
+  animation: vie-match-turn 16s linear infinite;
+}
+.vie-match-ring {
+  width: 300px;
+  height: 300px;
+  border: 10px solid #d9fbff;
+  border-radius: 50%;
+  box-shadow: 0 0 40px #63dcff, inset 0 0 40px #63dcff;
+  opacity: 0;
+  animation: vie-match-ring .7s ease-out;
+}
+.vie-match-panel { animation: vie-match-pop .38s cubic-bezier(.2, 1.5, .4, 1); }
+
+.vie-match-panel :is(h2, p) { position: absolute; left: 0; right: 0; margin: 0; text-align: center; color: #fff; }
+.vie-match-title { top: 20px; font: 700 16px/24px Tahoma, Arial, sans-serif; text-shadow: 0 1px 2px #222; }
+.vie-match-size { top: 65px; font: 700 23px/30px Tahoma, Arial, sans-serif; text-shadow: 0 2px 3px #0a4a72; }
+.vie-match-panel .vie-match-size { color: #fff386; }
+
+.vie-match-teams {
+  position: absolute;
+  top: 100px;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 1fr 64px 1fr;
+  align-items: center;
+}
+.vie-match-slots { display: flex; gap: 4px; justify-content: flex-end; }
+.vie-match-slots.is-foes { justify-content: flex-start; }
+.vie-match-slot {
+  box-sizing: border-box;
+  width: 31px;
+  height: 31px;
+  border: 2px solid #2f9fd6;
+  border-radius: 7px;
+  background: #0a466d;
+  box-shadow: inset 0 2px 5px #03253e;
+}
+.vie-match-slots.is-foes .vie-match-slot { border-color: #e0685a; background: #5a2b3c; }
+.vie-match-slot.is-on,
+.vie-match-slots.is-foes .vie-match-slot.is-on {
+  border-color: #eaffb0;
+  background: url("../assets_m8/public_checkboxChecked_4b4389fc927c.png") center / 23px 22px no-repeat, linear-gradient(#a8e33a, #4f9a06);
+  box-shadow: 0 0 10px #c8ff57;
+  animation: vie-match-lit .35s cubic-bezier(.2, 1.7, .4, 1);
+}
+.vie-match-versus {
+  justify-self: center;
+  width: 54px;
+  height: 46px;
+  background: url("../assets_m8/loading_versus_cdbad53b1300.png") center / contain no-repeat;
+}
+
+.vie-match-count { top: 152px; font: 700 15px/20px Tahoma, Arial, sans-serif; text-shadow: 0 1px 2px #0a4a72; }
+.vie-match-time {
+  position: absolute;
+  top: 181px;
+  left: 60px;
+  width: 318px;
+  height: 14px;
+  border: 1px solid #0f4e76;
+  border-radius: 7px;
+  background: #123a63;
+  overflow: hidden;
+}
+.vie-match-time > i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(#a8f26b, #43c02f);
+  transform-origin: 0 50%;
+  transition: transform .2s linear;
+}
+.vie-match-time > i.is-late { background: linear-gradient(#ffb36b, #e94f1c); }
+.vie-match-seconds {
+  position: absolute;
+  top: 174px;
+  left: 388px;
+  color: #fff386;
+  font: 700 22px/28px Tahoma, Arial, sans-serif;
+  text-shadow: 0 2px 2px #0a4a72;
+}
+.vie-match-hint { top: 207px; font: 13px/19px Tahoma, Arial, sans-serif; text-shadow: 0 1px 2px #0a4a72; }
+.vie-match-actions { position: absolute; top: 276px; left: 0; right: 0; display: flex; justify-content: center; gap: 26px; }
+.vie-match-actions .vie-match-button { min-width: 140px; }
+
+.vie-match.is-go { background: none; pointer-events: none; animation: vie-match-out 1.5s ease-in forwards; }
+.vie-match.is-go .vie-match-rays { background: repeating-conic-gradient(#ffd75e80 0 7deg, #ffd75e00 7deg 20deg); }
+.vie-match.is-go .vie-match-ring { border-color: #fff6c4; box-shadow: 0 0 40px #ffc53d, inset 0 0 40px #ffc53d; }
+.vie-match-go {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 0 18px;
+  background: linear-gradient(90deg, #0000, #0b2c4ae6 25% 75%, #0000);
+  color: #fff;
+  text-align: center;
+  animation: vie-match-pop .3s cubic-bezier(.2, 1.5, .4, 1);
+}
+.vie-match-go strong { display: block; color: #ffe46b; font: 700 46px/1.15 Tahoma, Arial, sans-serif; text-shadow: 0 3px 0 #a14300, 0 0 22px #ff9d2e; }
+.vie-match-go span { font: 700 15px/1.5 Tahoma, Arial, sans-serif; text-shadow: 0 1px 3px #000; }
+
+@keyframes vie-match-turn { to { transform: rotate(1turn); } }
+@keyframes vie-match-fade { from { opacity: 0; } }
+@keyframes vie-match-ring { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(3); } }
+@keyframes vie-match-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes vie-match-lit { from { transform: scale(1.7); } }
+@keyframes vie-match-out { 0%, 65% { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vie-match, .vie-match *, .vie-match-radar, .vie-match.is-go { animation: none; }
+  .vie-match-ring { display: none; }
+}

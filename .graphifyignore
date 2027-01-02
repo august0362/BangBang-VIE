@@ -1,0 +1,17 @@
+# Only readable source goes into the code map. Built one-line bundles, pictures and data stay out.
+graphify-out/
+assets/
+art_src/
+docs/
+runtime/
+data/
+lang/
+client/dist/bundles/*-x*.js
+client/dist/bundles/*-[0-9a-f]*[0-9][0-9a-f]*.js
+!client/dist/bundles/battle-motion-*.js
+!client/dist/bundles/scene-updates-*.js
+client/dist/bundles/zhaoyun-guard-fx.js
+client/dist/bundles/art_data.js
+server/bangbang/gameplay/data/
+*.css
+*.html

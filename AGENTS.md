@@ -2,6 +2,25 @@
 
 Trả lời người dùng bằng tiếng Việt.
 
+## Tìm code: hỏi bản đồ trước, đọc file sau
+
+`graphify-out/` là bản đồ code của project (chỉ có trên máy, không lên GitHub). Hỏi nó trước khi quét cả thư mục, đỡ tốn token:
+
+| Cần gì | Lệnh |
+|---|---|
+| Phần nào lo việc này | `graphify query "ready check room queue" --budget 800` (từ khoá tiếng Anh như trong code) |
+| Một hàm hay lớp nối với gì | `graphify explain "PantherActions"` |
+| Sửa chỗ này thì ảnh hưởng đâu | `graphify affected "RoomHub"` |
+| Hai phần nối với nhau thế nào | `graphify path "RoomHub" "PantherActions" --undirected` |
+
+- Kết quả chỉ để biết mở file nào, dòng nào. Vẫn phải đọc code thật trước khi sửa.
+- Thêm, xoá hay đổi tên file, hàm xong thì chạy `python -B -X utf8 tools/code_map.py` (khoảng 35 giây, không tốn token).
+- Bản đồ không có các bundle một dòng (`main-*.js`, `ui_asset_registry-*.js`, `battle_view-*.js`…), ảnh và dữ liệu.
+  Với bundle, tìm một đoạn ngắn quanh từ khoá, không in cả dòng.
+- Người đọc thì mở `graphify-out/system_map.html`: module, dòng dữ liệu từng bước, mô tả tiếng Việt và tiếng Anh.
+  Thêm module hay đổi cách dữ liệu đi thì sửa `tools/system_map/content.json`, rồi chạy
+  `python -B -X utf8 tools/system_map/build.py` (1 giây). `graph.html` là bản vẽ từng hàm của Graphify.
+
 ## Khi người dùng bảo "deploy" (hoặc "đẩy lên server", "đưa lên", "cập nhật server")
 
 Một lệnh lo cả asset (CDN R2 và server) lẫn code game. Không tự ghép các bước bằng tay.

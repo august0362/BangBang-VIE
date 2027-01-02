@@ -32,12 +32,14 @@ class KitBattle(P5Base):
             self.p.mp = 100
 
     def tick(self, ms):
-        """Advance while the enemy bot is kept from attacking or walking."""
+        """Advance while the enemy bot is kept from attacking or walking; return what was sent."""
+        packets = []
         for _ in range(ms // 20):
             self.t.cooldowns = {s: 2**60 for s in self.t.cooldowns}
             if self.t.motion and self.t.motion_kind != 1:
                 self.t.position, self.t.motion = self.t.position_at(self.clock()), None
-            self.arena.tick(self.clock.advance(20))
+            packets += self.arena.tick(self.clock.advance(20))
+        return packets
 
     def press(self, slot=None):
         slot = self.slot if slot is None else slot

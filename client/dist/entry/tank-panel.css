@@ -2,17 +2,18 @@
    the centered stage is wider, without covering the roster or skin picker. */
 .m8-content > .m81-selection-info {
   --side: clamp(10px, calc(3vw - 20px), 16px);
-  --gold: #ffdb91;
-  --sea: #75ebd5;
-  --line: #8cc9e430;
+  --gold: #ffea3d;
+  --sea: #9dffb0;
+  --line: #a6e4ff70;
   width: clamp(220px, calc(50vw - 292px), 360px);
   padding: 0;
-  border: 1px solid #5586a4;
-  border-radius: 10px;
-  background: linear-gradient(155deg, #132f48, #0b2036 60%, #091a2e);
-  box-shadow: 0 7px 24px #010c1b70, inset 0 0 0 2px #061726;
-  font: 400 14px/1.46 "Segoe UI", Arial, sans-serif;
-  color: #deebf6;
+  /* The blue card with a light rim that held the skills in the original tank choice. */
+  border: 1px solid #c4e9f8;
+  border-radius: 7px;
+  background: #016aab;
+  box-shadow: 0 2px 6px #00132a80;
+  font: 400 13px/1.46 var(--bb-font);
+  color: #fff;
   text-align: left;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
@@ -23,49 +24,47 @@
   flex-direction: column;
   overflow: hidden;
 }
-.m8-content > .m81-selection-info.is-pinned { border-color: #d7ad63 }
+.m8-content > .m81-selection-info.is-pinned { border-color: #fff }
 .m81-selection-info > .m81-selection-info-name {
   padding: 10px var(--side) 1px;
-  background: linear-gradient(115deg, #214664, #163752 75%, #12314b);
-  color: var(--gold);
-  font: 700 20px/1.25 "Segoe UI", Arial, sans-serif;
+  background: #0079c4;
+  color: #fff;
+  font: bold 18px/1.3 var(--bb-font);
   text-align: left;
-  text-shadow: 0 2px 2px #061524;
+  text-shadow: 0 1px 2px #06375c;
 }
 .m81-selection-info.is-pinned > .m81-selection-info-name { padding-right: 45px }
 .m81-selection-info > .m81-selection-info-intro {
   padding: 1px var(--side) 10px;
-  background: linear-gradient(115deg, #214664, #163752 75%, #12314b);
-  color: #b5d5ea;
-  font: 500 12px/1.4 "Segoe UI", Arial, sans-serif;
+  background: #0079c4;
+  color: #d9faff;
+  font: normal 12px/1.4 var(--bb-font);
   text-align: left;
-  border-bottom: 1px solid #6ca6c344;
+  border-bottom: 1px solid #a6e4ff70;
 }
 .m81-selection-info.is-pinned > .m81-selection-info-close {
   position: absolute;
   z-index: 2;
   top: 7px;
   right: 7px;
-  width: 29px;
-  height: 29px;
+  width: 24px;
+  height: 24px;
   margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  border-color: transparent;
-  background: #061f3580;
-  color: #cee3ef;
+  background: var(--bb-close);
+  font-size: 0;
 }
-.m81-selection-info.is-pinned > .m81-selection-info-close:hover {
-  background: #843640;
-  color: white;
-}
-.m81-selection-info :focus-visible { outline: 2px solid #97f4ff; outline-offset: -3px }
+.m81-selection-info.is-pinned > .m81-selection-info-close:hover { background: var(--bb-close); filter: brightness(1.15) }
+.m81-selection-info :focus-visible { outline: 2px solid #fff49c; outline-offset: -3px }
 
 /* Keep the three abilities visible while only the chosen description scrolls. */
 .vie-skill-tabs {
   display: flex;
   flex: none;
-  border-bottom: 1px solid #38617a;
-  background: #081b30;
+  border-bottom: 1px solid #a6e4ff70;
+  background: #015a93;
 }
 .vie-skill-tabs > .vie-skill-tab {
   flex: 1 1 0;
@@ -74,7 +73,7 @@
   border: 0;
   border-radius: 0;
   background: none;
-  color: #b6cde0;
+  color: #d9faff;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -82,10 +81,10 @@
   position: relative;
 }
 .vie-skill-tab + .vie-skill-tab { border-left: 1px solid var(--line) }
-.vie-skill-tab:hover { color: white; background: #193e56 }
+.vie-skill-tab:hover { color: white; background: #0079c4 }
 .vie-skill-tab[aria-selected="true"] {
   color: var(--gold);
-  background: linear-gradient(#b586350d, #f6af4330);
+  background: linear-gradient(#0092dc, #0079c4);
   box-shadow: inset 0 -2px var(--gold);
 }
 .vie-skill-tab[aria-selected="true"]::after {
@@ -100,14 +99,14 @@
 .m81-selection-info .m81-selection-info-icon {
   width: 35px;
   height: 35px;
-  border-radius: 7px;
-  box-shadow: 0 0 0 1px #6490aa, 0 2px 5px #010a15;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #0a3d63, 0 0 0 2px #f4f8fa;
 }
 .vie-skill-tab[aria-selected="true"] .m81-selection-info-icon {
-  box-shadow: 0 0 0 1.5px var(--gold), 0 0 12px #ffc45b50;
+  box-shadow: 0 0 0 1px #0a3d63, 0 0 0 3px var(--gold);
 }
 .m81-selection-info .m81-selection-info-skill-name {
-  font: 600 13px/1.22 "Segoe UI", Arial, sans-serif;
+  font: bold 12px/1.25 var(--bb-font);
   color: inherit;
   text-align: center;
   text-wrap: balance;
@@ -122,7 +121,7 @@
   border: 0;
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: #547a92 transparent;
+  scrollbar-color: #d9f3ff transparent;
   overscroll-behavior: contain;
 }
 .m81-selection-info > .m81-selection-info-skill[hidden] { display: none }
@@ -139,7 +138,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 3px 10px;
-  color: #a0c8e5;
+  color: #c5edfa;
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -168,7 +167,7 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, #c99c5890, transparent);
+  background: linear-gradient(90deg, #ffea3d90, transparent);
 }
 .vie-skill-point + .vie-skill-phase { margin-top: 15px }
 .vie-skill-point { padding-left: 12px; position: relative }
@@ -179,12 +178,12 @@
   top: .6em;
   width: 4px;
   height: 4px;
-  background: #78b9db;
+  background: #c4e9f8;
   transform: rotate(45deg);
 }
 .vie-stat { color: var(--sea); font-weight: 600 }
-.vie-emphasis, .vie-skill-recharge { color: #a9d6f2; font-weight: 600 }
-.vie-skill-words { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); color: #a7cbe2; font-size: 12.5px }
+.vie-emphasis, .vie-skill-recharge { color: #bff0ff; font-weight: bold }
+.vie-skill-words { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); color: #c5edfa; font-size: 12.5px }
 .vie-skill-phase span { color: inherit; font-weight: inherit }
 .vie-wave dl {
   display: grid;
@@ -192,14 +191,14 @@
   gap: 3px 15px;
   margin: 9px 0 11px;
 }
-.vie-wave dt { color: #a7cbe2 }
+.vie-wave dt { color: #c5edfa }
 .vie-wave dd { margin: 0 }
 .vie-falloff {
   display: inline-block;
   width: clamp(15px, 10cqw, 38px);
   height: 7px;
   margin: 0 7px 1px;
-  background: linear-gradient(90deg, var(--sea), #77afcf);
+  background: linear-gradient(90deg, var(--sea), #c4e9f8);
   clip-path: polygon(0 21%, 80% 40%, 80% 0, 100% 50%, 80% 100%, 80% 60%, 0 79%);
 }
 .vie-tier-table {
@@ -207,8 +206,8 @@
   border-spacing: 0;
   font-size: 13.5px;
   text-align: right;
-  background: #071a2c88;
-  border: 1px solid #33546d;
+  background: #01528a;
+  border: 1px solid #63b9e4;
   border-radius: 5px;
   overflow: hidden;
 }
@@ -218,8 +217,8 @@
   font-weight: 500;
 }
 .vie-tier-table thead th {
-  color: #badbf0;
-  background: #1c405a;
+  color: #fff;
+  background: #0079c4;
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -230,7 +229,7 @@
   margin-top: 14px;
   border-top: 1px solid var(--line);
   padding-top: 9px;
-  color: #96b5cb;
+  color: #c5edfa;
   font-size: 12px;
 }
 @container (max-width: 305px) {

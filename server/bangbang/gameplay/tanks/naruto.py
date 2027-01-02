@@ -9,6 +9,7 @@ from bangbang.engine.combat_math import D
 from bangbang.network.combat_codecs import props,scene,stop_move
 from bangbang.gameplay.tanks._melee_common import aimed,enemies,piercing_step,prepare_displacement
 
+SKILL_CD = {1:7500, 2:36000, 10:12000}
 SLOTS={0:318100,1:318201,2:318301,10:318401}
 CLONE_MARK_MS = 4500
 CLONE_HALF_WIDTH = 36  # Skill 318211 has iWidth=72.
@@ -83,7 +84,7 @@ class NarutoActions(TankActions):
     def interrupt(self,now):
         packets=[]
         if self.ready:
-            self.ready=None;self.cooldowns[2]=now+self.skill_cooldown(5000, 2)
+            self.ready=None;self.cooldowns[2]=now+self.skill_cooldown(6000, 2)
             packets.extend(((1583,struct.pack('<II',self.id,318301)),self._cooldown(2)))
         if self.dash:
             self.dash=None
@@ -121,7 +122,7 @@ class NarutoActions(TankActions):
         # Passive of every basic attack, not of E: never lent to Kakashi.
         from bangbang.gameplay.tanks.medusa import MedusaActions
         packets=MedusaActions._drain_mp(target,5,now)+self._resource(5)
-        for slot,base in ((1,5000),(2,25000),(10,8000)):
+        for slot,base in SKILL_CD.items():
             self.cooldowns[slot]=max(now,self.cooldowns[slot]-base//20)
             packets.append(self._cooldown(slot))
         return packets
@@ -148,7 +149,7 @@ class NarutoActions(TankActions):
                     packets.extend(target.remove_buff(t,now))
             if count==3:
                 self.e_hits.pop(key,None)
-                packets.extend(self._deal(target,target.max_hp*D('.1'),now,generation=flight['source_generation'],school='true'))
+                packets.extend(self._deal(target,target.max_hp*D('.08'),now,generation=flight['source_generation'],school='true'))
                 packets.extend(self._buff(318216,now,target.id))
             else:
                 self.e_hits[key] = dict(count=count+1, end=now+CLONE_MARK_MS)
@@ -308,8 +309,8 @@ class NarutoActions(TankActions):
         if slot in (0,2,10) and start==dest:return []
         cost={0:0,1:25,2:50,10:self.R_COST}[slot]
         if self.mp<cost:return []
-        power=self.combat_stat('iAttack',now);packets=self._resource(-cost);handoff=[]
-        self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:6250,2:30000,10:10000}[slot], slot)
+        power=self.combat_stat('iAttack',now)*D('.8');packets=self._resource(-cost);handoff=[]
+        self.cooldowns[slot]=now+self.skill_cooldown(self.fire_interval(now) if slot==0 else SKILL_CD[slot], slot)
         if slot==0:
             enhanced=self.shots>0 and self.has_buff(318201,now);nine=self.has_buff(318111,now)
             packets.extend(self.shoot(318211 if enhanced else 318100,start,dest,now,power*(D('1.5') if nine else 1),

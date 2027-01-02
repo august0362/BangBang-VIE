@@ -79,6 +79,9 @@ def _load_overlay_json(name: str) -> dict:
 
 def _merge_m10a_overlays(filename: str, rows: tuple[dict[str, str], ...]) -> tuple[dict[str, str], ...]:
     """Apply read-only in-memory M10A Balance V1 and custom overlays without mutating SQLite."""
+    if filename == 'ItemTemplate_table.xml':
+        from bangbang.gameplay.modifiers.skin_catalog_reviewed import KILLMONGER_ITEM
+        rows = tuple(dict(row, **KILLMONGER_ITEM) if row.get('nItemId')=='2910012' else row for row in rows)
     key_fields = _OVERLAY_KEYS.get(filename)
     if key_fields is None:
         return rows
@@ -185,6 +188,9 @@ EXTRA_BUFF_ROWS = {
     351432: {'nBuffId': '351432', 'nEffectType': '201', 'nTypeParam': '11', 'iValType': '2', 'fEffectValA': '0.05', 'iStackAdd': '0.05', 'iPersistTime': '15000', 'iStackCount': '5', 'iAspect': '1'},
     351433: {'nBuffId': '351433', 'nEffectType': '0', 'iPersistTime': '15000', 'iStackCount': '1', 'iAspect': '1'},
     351312: {'nBuffId': '351312', 'nEffectType': '30', 'nLogicType': '18', 'nBuffShowType': '1', 'iPersistTime': '1000', 'iStackCount': '1', 'iAspect': '-1', 'isShow': '1'},
+    # Black Panther's Vibranium armour: one stack per 5% stored energy, and the rest after a burst (client rows in panther.js).
+    375431: {'nBuffId': '375431', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '20', 'iAspect': '1'},
+    375435: {'nBuffId': '375435', 'nEffectType': '0', 'iPersistTime': '5000', 'iStackCount': '1', 'iAspect': '1'},
 }
 
 
@@ -227,6 +233,8 @@ def _matching_row(filename: str, database: str, keys: tuple) -> dict:
     if filename == 'TankUpTemplate_table.xml' and row.get('nTankId') == '10000040':
         # Preserve Wolf's level curve, before strengthening and battle bonuses.
         row['iHp'] = str(round(int(row['iHp']) * 4950 / 5985))
+    if filename == 'TankUpTemplate_table.xml' and row.get('nTankId') == '10000100':
+        row['iHp'] = str(round(int(row['iHp']) * 105 / 100))
     if filename == 'TankUpTemplate_table.xml' and row.get('nTankId') == '10000057':
         row['iHp'] = str(round(int(row['iHp']) * 4200 / 3395))  # Dracula fights within 360.
     if filename == 'SkillTemplate_table.xml' and row.get('nId') in ('351301', '467301', '468301'):

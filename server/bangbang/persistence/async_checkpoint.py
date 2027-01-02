@@ -205,8 +205,10 @@ class AsyncCheckpointWriter:
                     ),
                 )
                 for ident, world_state_json in payload["world_updates"]:
+                    # Level and EXP stay as saved: a mission claimed meanwhile is newer than the match copy.
                     db.execute(
-                        "UPDATE worlds SET state=?,arena=NULL,updated_ms=? WHERE profile_id=?",
+                        "UPDATE worlds SET state=json_patch(?,json_object('level',json_extract(state,'$.level'),"
+                        "'exp',json_extract(state,'$.exp'))),arena=NULL,updated_ms=? WHERE profile_id=?",
                         (world_state_json, updated_ms, ident),
                     )
         perf.observe('sqlite.async_write_ms', (time.perf_counter() - started) * 1000)

@@ -112,6 +112,15 @@ class KitTest(P5Base):
         text = (ROOT / 'client/dist/bundles/ui_asset_registry-934f8b9bc9f2.js').read_text('utf-8')
         self.assertIn(f'[356314, 485314, 486314], "", {{nCampRadius: {LANDING_RADIUS},', text)
 
+    def test_fox_fire_heals_each_hit_even_when_damage_decays(self):
+        self.battle(86, 10)
+        flight = dict(template=360601, context=dict(counts={}), power=D(100),
+                      source_generation=self.p.generation)
+        for _ in range(2):
+            before = self.p.hp
+            self.p.on_bullet_hit(flight, self.t, self.clock())
+            self.assertEqual(self.p.hp - before, D(55))
+
     def test_fox_e_waves(self):
         self.battle(86, 1, dist=60)
         self.t.stats = dict(self.t.stats, iEgArmor='0')

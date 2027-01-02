@@ -42,8 +42,8 @@ class WaitTest(CopyBase):
 
     def test_the_second_use_waits_75_percent_of_the_donors_cooldown(self):
         # Table value, own number in code, charges (Ichigo's E is 8 s), R, ultimate, Naruto's fixed ultimate.
-        for tank, slot, full in ((10000050, 1, None), (10000044, 1, 6250), (10000064, 1, 8000),
-                                 (10000064, 10, None), (10000050, 2, None), (10000044, 2, 30000)):
+        for tank, slot, full in ((10000050, 1, None), (10000044, 1, 7500), (10000064, 1, 8000),
+                                 (10000064, 10, None), (10000050, 2, None), (10000044, 2, 36000)):
             with self.subTest(tank=tank, slot=slot):
                 self.donor = tank; self.setUp(); self.target.last_skill = slot
                 self.copy_ult() if slot == 2 else self.copy()
@@ -54,7 +54,9 @@ class WaitTest(CopyBase):
                 left = self.wait()
                 self.assertAlmostEqual(left, full*3//4, delta=20)
                 self.stand(150); self.player.mp = 200
-                self.advance(left-60, 100); self.stand(150); self.player.mp = 200
+                self.advance(left-60, 100)
+                self.tick((left-60) % 100)  # advance() only steps through whole intervals.
+                self.stand(150); self.player.mp = 200
                 self.assertFalse(self.press(PLAYER[0]+150, self.target.id), 'too early')
                 self.advance(120); self.player.mp = 200; self.stand(150)
                 self.assertTrue(self.press(PLAYER[0]+150, self.target.id), 'on time')

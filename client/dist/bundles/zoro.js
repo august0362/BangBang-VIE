@@ -14,8 +14,8 @@ export const SAT_KIEM_BUFF = 351432;
 export const TAM_KIEM_BUFF = 351433;
 export const KNOCKUP_BUFF = 351312;
 
-export const SAT_KIEM_DESC = "Mỗi tầng giúp đòn đánh trực tiếp gây thêm sát thương chuẩn bằng 3% máu tối đa của địch, tối đa 15% ở 5 tầng. Mỗi tầng còn tăng 2% hút máu, 10% chí mạng đòn thường và 5% tốc chạy. Giữ 15 giây, chết mất hết.";
-export const DAI_TRAM_READY_DESC = "Đủ 5 tầng Sát Kiếm. Space hóa thành Đại Trảm Thiên, gây sát thương vật lý gốc bằng 800% công, gấp đôi nhát Space tối đa. Hất tung 1 giây, sau đó làm chậm 75% trong 1 giây.";
+export const SAT_KIEM_DESC = "Mỗi tầng giúp đòn đánh trực tiếp gây thêm sát thương chuẩn bằng 2,4% máu tối đa của địch, tối đa 12% ở 5 tầng. Mỗi tầng còn tăng 10% chí mạng đòn thường và 5% tốc chạy. Giữ 15 giây, chết mất hết.";
+export const DAI_TRAM_READY_DESC = "Đủ 5 tầng Sát Kiếm. Space hóa thành Đại Trảm Thiên, gây sát thương vật lý gốc bằng 640% công, gấp đôi nhát Space tối đa. Hất tung 1 giây, sau đó làm chậm 75% trong 1 giây.";
 
 export const SPACE_BASE_RANGE = 480;
 export const SPACE_RECHARGE_MS = 6500;
@@ -328,7 +328,7 @@ export function installZoroBattle(catalog) {
       iStackCount: 20, iPersistTime: 12000, hudVisible: true, hudHideExistTime: false, hudStackCountVisible: true,
       canonicalNativeBuffIds: [KIEM_Y_BUFF],
       szBuffName: "Kiếm Ý",
-      szBuffDesc: "Mỗi tầng +0,5% tốc chạy và +0,5% hồi phục (hồi máu và hút máu). Giữ 12 giây, hết giờ rụng 1 tầng mỗi giây.",
+      szBuffDesc: "Mỗi tầng +0,5% tốc chạy. Giữ 12 giây, hết giờ rụng 1 tầng mỗi giây.",
       szBuffIcon: "icon_kiemy_base.png",
       szBuffSwf: null,
       bbSkinIcons: {10641: ghostIcons.kiemy, 10642: hawkIcons.kiemy},

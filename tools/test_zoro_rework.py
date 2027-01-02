@@ -105,7 +105,7 @@ class KiemYAndSpaceTest(ZoroReworkBase):
         self.assertTrue(self.cast(2))
         self.run_ms(660)
         self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
-                         [(self.foe.id, D('1.0'))])
+                         [(self.foe.id, D('0.8'))])
         self.assertTrue(self.foe.has_buff(zoro.SPACE_SLOW_BUFF, self.clock()))
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 1)
 
@@ -116,7 +116,7 @@ class KiemYAndSpaceTest(ZoroReworkBase):
         self.assertTrue(self.cast(2, -100))
         self.run_ms(1000)
         self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
-                         [(self.foe2.id, D('3.4'))])
+                         [(self.foe2.id, D('2.72'))])
 
     def test_space_mid_size_scales_width_but_not_length(self):
         self.p._add_kiem_y(10, self.clock())  # size 1.5, reach 630, half-width 96
@@ -125,7 +125,7 @@ class KiemYAndSpaceTest(ZoroReworkBase):
         self.assertTrue(self.cast(2, 0, 100))
         self.run_ms(860)
         self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
-                         [(self.foe.id, D('1.5'))])
+                         [(self.foe.id, D('1.2'))])
 
     def test_space_per_target_uses_scaled_width_and_keeps_missing_hp_separate(self):
         self.p._add_kiem_y(20, self.clock())
@@ -136,21 +136,21 @@ class KiemYAndSpaceTest(ZoroReworkBase):
         self.assertTrue(self.cast(2))
         self.run_ms(600)
         self.assertEqual([(r[0], r[1], r[2]) for r in self.log if not r[4]], [
-            (self.foe.id, D('2'), 'physical'), (self.foe.id, D('.05'), 'true'),
-            (self.foe2.id, D('4.8'), 'physical'), (self.foe2.id, D('.05'), 'true')])
+            (self.foe.id, D('1.6'), 'physical'), (self.foe.id, D('.04'), 'true'),
+            (self.foe2.id, D('3.84'), 'physical'), (self.foe2.id, D('.04'), 'true')])
 
 
     def test_interpolation_at_0_3_6_20(self):
-        self.assertEqual(self.p.space_stats(0, 0), (D('1.0'), D('2.00'), D('480')))
-        self.assertEqual(self.p.space_stats(1, 0), (D('1.3'), D('2.60'), D('570')))
-        self.assertEqual(self.p.space_stats(2, 0), (D('1.6'), D('3.22'), D('660')))
-        self.assertEqual(self.p.space_stats(0, 20), (D('2.0'), D('4.00'), D('780')))
-        self.assertEqual(self.p.space_stats(1, 20), (D('2.0'), D('4.00'), D('780')))
-        self.assertEqual(self.p.space_stats(2, 20), (D('2.0'), D('4.00'), D('780')))
+        self.assertEqual(self.p.space_stats(0, 0), (D('1.0'), D('1.60'), D('480')))
+        self.assertEqual(self.p.space_stats(1, 0), (D('1.3'), D('2.08'), D('570')))
+        self.assertEqual(self.p.space_stats(2, 0), (D('1.6'), D('2.576'), D('660')))
+        self.assertEqual(self.p.space_stats(0, 20), (D('2.0'), D('3.20'), D('780')))
+        self.assertEqual(self.p.space_stats(1, 20), (D('2.0'), D('3.20'), D('780')))
+        self.assertEqual(self.p.space_stats(2, 20), (D('2.0'), D('3.20'), D('780')))
         # Midpoint check (10 stacks)
         size, ratio, reach = self.p.space_stats(0, 10)
         self.assertEqual(size, D('1.5'))
-        self.assertEqual(ratio, D('3.00'))
+        self.assertEqual(ratio, D('2.40'))
         self.assertEqual(reach, D('630'))
 
     def test_crossing_3_and_6_grants_charge_immediately_and_decay_keeps_held_charge(self):
@@ -236,16 +236,16 @@ class KiemYAndSpaceTest(ZoroReworkBase):
         self.assertEqual(self.p.space_count, 0)
         self.assertEqual(self.p.space_next_charge, deadline)
 
-    def test_kiem_y_hold_12s_refresh_decay_1_per_sec_speed_and_healing(self):
+    def test_kiem_y_hold_12s_refresh_decay_1_per_sec_speed_without_healing(self):
         base_speed = self.p._speed(self.clock())
         self.p._add_kiem_y(20, self.clock())
         self.assertEqual(self.p.kiem_y_stacks(self.clock()), 20)
         # +10% movement speed at 20 stacks
         self.assertAlmostEqual(self.p._speed(self.clock()), round(base_speed * 1.10), delta=1)
-        # +10% healing received (applies to both heals and lifesteal via restore_hp)
+        # Kiem Y no longer raises healing received
         self.p.hp = D(500000)
         self.p.restore_hp(D(1000), self.clock())
-        self.assertEqual(self.p.hp, D(501100))
+        self.assertEqual(self.p.hp, D(501000))
         # Casting Space does not consume Kiem Y
         self.assertTrue(self.cast(2, 200))
         self.assertEqual(self.p.kiem_y_stacks(self.clock()), 20)
@@ -305,7 +305,7 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
 
     def test_sat_kiem_uses_target_max_hp_and_caps_at_five_stacks(self):
         self.foe.max_hp = D(20000)
-        for stacks, bonus in enumerate((0, 600, 1200, 1800, 2400, 3000, 3000)):
+        for stacks, bonus in enumerate((0, 480, 960, 1440, 1920, 2400, 2400)):
             with self.subTest(stacks=stacks):
                 if stacks:
                     self.p._gain_sat_kiem(self.clock())
@@ -322,7 +322,7 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.run_ms(300)
         attack = self.p.combat_stat('iAttack', self.clock())
         true_hits = [(ratio, extra) for _, ratio, school, _, extra in self.log if school == 'true']
-        self.assertCountEqual(true_hits, [(D(1200) / attack, True), (D(200) / attack, False)])
+        self.assertCountEqual(true_hits, [(D(960) / attack, True), (D(160) / attack, False)])
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 5)
 
     def test_sat_kiem_bonuses_duration_and_death_clear(self):
@@ -333,7 +333,7 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.assertFalse(self.p.has_buff(zoro.TAM_KIEM_BUFF, self.clock()))
         # +20% speed at 4 stacks
         self.assertAlmostEqual(self.p._speed(self.clock()), round(base_speed * 1.20), delta=1)
-        # Four stacks add 12% of the target's max HP once, but steal only 8% of the primary hit.
+        # Four stacks add 12% of the target's max HP once and steal no HP.
         self.p.hp = D(500000)
         self.log.clear()
         self.p.damage(D(1000), self.clock(), target=self.foe, school='true')
@@ -341,8 +341,8 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.assertEqual(self.log[1][2], 'true')
         self.assertTrue(self.log[1][4])  # no_proc=True
         self.assertEqual(len(self.log), 2)
-        self.assertEqual(self.p.hp, D(500080))
-        # Periodic damage (burn/poison) gets NO bonus true damage and NO bonus lifesteal
+        self.assertEqual(self.p.hp, D(500000))
+        # Periodic damage (burn/poison) gets NO bonus true damage
         self.p.hp = D(500000)
         self.log.clear()
         self.p.damage(D(1000), self.clock(), target=self.foe, school='true', periodic=True)
@@ -386,10 +386,10 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.assertEqual(self.p.space_charges, [True, False, True])
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 0)
         self.assertFalse(self.p.has_buff(zoro.TAM_KIEM_BUFF, self.clock()))
-        # One hit at 400% * 2 * 1.2 on centre, knockup 1000 ms, Oni mark.
+        # One hit at 320% * 2 * 1.2 on centre, knockup 1000 ms, Oni mark.
         self.log.clear()
         self.run_ms(400)
-        self.assertEqual(self.log, [(self.foe.id, D('9.6'), 'physical', False, False)])
+        self.assertEqual(self.log, [(self.foe.id, D('7.68'), 'physical', False, False)])
         self.assertTrue(self.foe.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
         self.assertTrue(self.foe.has_buff(zoro.MARK_MAIN, self.clock()))
         self.assertEqual(self.p.sat_kiem_stacks(self.clock()), 0)
@@ -438,7 +438,7 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.run_ms(1050)
         self.assertEqual([r[0] for r in self.log], [self.foe.id, self.foe2.id])
         for row, angle in zip(self.log, (math.atan2(89, 155), math.atan2(450, 780))):
-            self.assertAlmostEqual(float(row[1]), 8 * (1.2 - .7 * math.degrees(angle) / 30))
+            self.assertAlmostEqual(float(row[1]), 6.4 * (1.2 - .7 * math.degrees(angle) / 30))
         self.assertTrue(self.foe2.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
 
     def test_dai_tram_doubles_max_space_even_with_no_kiem_y_or_charges(self):
@@ -450,7 +450,7 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
                 self.log.clear()
                 self.assertTrue(self.cast(2, 100))
                 self.run_ms(500)
-                self.assertEqual(self.log[0][1], D('9.6'))
+                self.assertEqual(self.log[0][1], D('7.68'))
                 self.assertEqual(self.p.space_charges, available)
 
     def test_dai_tram_thien_grazes_both_hulls_without_hitting_twice(self):
@@ -461,7 +461,7 @@ class SatKiemAndTamKiemTest(ZoroReworkBase):
         self.assertTrue(self.cast(2, 100))
         self.run_ms(680)
         self.assertEqual([(r[0], r[1]) for r in self.log if r[2] == 'physical'],
-                         [(self.foe.id, D('4')), (self.foe2.id, D('4'))])
+                         [(self.foe.id, D('3.2')), (self.foe2.id, D('3.2'))])
         for foe in (self.foe, self.foe2):
             self.assertTrue(foe.has_buff(zoro.TAM_KIEM_KNOCKUP, self.clock()))
 
@@ -570,7 +570,7 @@ class ESkillTest(ZoroReworkBase):
         self.assertTrue(self.p.has_buff(351206, self.clock()))
         self.assertEqual(self.p.position_at(self.clock()), (X + 456, Y))
         self.assertCountEqual([(row[0], row[1]) for row in self.log],
-                              [(self.foe.id, D('2.07')), (self.foe2.id, D('2.07'))])
+                              [(self.foe.id, D('1.656')), (self.foe2.id, D('1.656'))])
         self.assertAlmostEqual(self.p.cooldowns[1], begin + 10000, delta=5)
         for wait in (0, 1000, 1800, 400):
             self.run_ms(wait)
@@ -602,8 +602,8 @@ class RGuardTest(ZoroReworkBase):
         self.assertTrue(self.p._reflect_reply((X + 400, Y), self.clock()))
         self.run_ms(1200)
         self.assertEqual(self.log, [
-            (self.foe.id, D('0.75'), 'physical', False, False),
-            (self.foe2.id, D('1.8'), 'physical', False, False),
+            (self.foe.id, D('0.60'), 'physical', False, False),
+            (self.foe2.id, D('1.44'), 'physical', False, False),
         ])
 
     def test_melee_counter_scales_along_its_own_axis_and_keeps_hit_width(self):
@@ -613,8 +613,8 @@ class RGuardTest(ZoroReworkBase):
         self.strike(raw=1000)
         self.run_ms(1100)
         self.assertEqual(self.log, [
-            (self.foe2.id, D('1.275'), 'physical', False, False),
-            (self.foe.id, D('1.8'), 'physical', False, False),
+            (self.foe2.id, D('1.02'), 'physical', False, False),
+            (self.foe.id, D('1.44'), 'physical', False, False),
         ])
 
     def test_reflect_falloff_is_linear_and_symmetric_on_a_diagonal(self):
@@ -629,10 +629,10 @@ class RGuardTest(ZoroReworkBase):
         now = self.clock()
         flight = dict(template=zoro.REFLECT_SKILL, start=(X, Y), end=(X + 480, Y),
                       source_generation=self.p.generation, previous=now - 20, reflected=True,
-                      raw=self.p.combat_stat('iAttack', now) * D('1.5'))
+                      raw=self.p.combat_stat('iAttack', now) * zoro.REFLECT_RATIO)
         with patch.object(self.foe, 'position_at', side_effect=lambda t: (X + 150, Y + (36 if t == now else 0))):
             self.p._skill_hit(flight, self.foe, now, .5)
-        self.assertEqual(self.log[0][1], D('1.275'))
+        self.assertEqual(self.log[0][1], D('1.02'))
 
     def test_reflect_misses_outside_the_edge_on_both_sides(self):
         self.foe.position = (X + 180, Y + 37)
@@ -760,10 +760,11 @@ class PassiveCheckpointSkinBotTest(ZoroReworkBase):
         self.run_ms(300)
         self.assertEqual(self.p.cooldowns[1], before_e - 500)
         self.assertEqual(self.p.space_next_charge, before_sp - 500)
-        # Heal = 25% AP * (1 + 2 * 0.005)
-        expected_heal = self.p.combat_stat('iAttack', self.clock()) * D('0.25') * D('1.01')
-        self.assertGreater(self.p.hp, D(500000))
-        self.assertAlmostEqual(float(self.p.hp - D(500000)), float(expected_heal), delta=1.0)
+        # Zoro has no healing of his own: neither the mark nor full Sat Kiem restores HP
+        self.assertEqual(self.p.hp, D(500000))
+        self.p.sat_kiem = 5
+        self.p.damage(D(1000), self.clock(), target=self.foe)
+        self.assertEqual(self.p.hp, D(500000))
         # Kill marked foe resets E immediately
         self.foe.commit_hp(D(0), self.clock())
         self.assertLessEqual(self.p.cooldowns[1], self.clock())

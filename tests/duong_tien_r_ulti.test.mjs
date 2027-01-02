@@ -244,6 +244,10 @@ test("death recap uses HUD icons for enemy casts and copied skills", () => {
     }
   }
   assert.equal(battleInsightIcon(scene, hud, {tankId: 10000067}, 342301), hud.skills[342301].asset.url);
+  // A skin with its own row for the skill shows that picture, not the basic one.
+  const worn = battleInsightIcon(scene, hud, {tankId: 10000003, externalId: 10715}, 301201);
+  assert.equal(worn, hud.skills[404201].asset.url);
+  assert.notEqual(worn, battleInsightIcon(scene, hud, {tankId: 10000003}, 301201));
 });
 
 test("HUD Space button shows the right icon for every phase and skin", () => {

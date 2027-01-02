@@ -1,4 +1,4 @@
-"""Ichigo click-only Kiem Ap; Assassin 8 s stealth, 10 s cooldown, one-use R refreshed by kills.
+"""Ichigo click-only Kiem Ap; Assassin 8 s stealth, 10 s cooldown, two-use R refreshed by kills.
 
 Run from the project root:  python -m unittest tools.test_ichigo_assassin_rules -v
 """
@@ -161,17 +161,33 @@ class AssassinTest(Base):
         self.tick(200)
         self.assertFalse(self.player.has_buff(322201, self.now()))
 
-    def test_r_one_use_refreshed_only_by_kill(self):
-        self.assertTrue(self.player.r_ready)
-        self.assertTrue(self.cast(10, 700))
-        self.assertFalse(self.player.r_ready)
+    def test_renew_stealth_after_kill_without_a_visible_fade(self):
+        self.cast(1, 500)
+        self.tick(1500)
+        self.assertFalse(self.cast(1, 500))
+        self.target.hp = 1
+        self.player._deal(10**6, self.target, self.now(), self.player.generation)
+        self.assertTrue(self.cast(1, 500))
+        self.assertFalse(self.player.has_buff(322202, self.now()))
+        self.assertTrue(self.player.is_untargetable())
+        self.tick(7000)
+        self.assertTrue(self.player.has_buff(322201, self.now()))
+        self.tick(1100)
+        self.assertFalse(self.player.has_buff(322201, self.now()))
+
+    def test_r_two_uses_refreshed_only_by_kill(self):
+        for left in (1, 0):
+            self.assertTrue(self.cast(10, 700))
+            self.assertEqual(self.player.r_count, left)
+            self.assertEqual(struct.unpack_from('<IBb', self.player._cooldown(10)[1]), (322401,10,left))
+            self.tick(200)
         self.tick(30000)
-        self.assertFalse(self.player.r_ready, 'R must not come back with time')
+        self.assertEqual(self.player.r_count, 0, 'R must not come back with time')
         self.assertEqual(self.cast(10, 700), [])
         self.target.hp = 1
         self.player._deal(10**6, self.target, self.now(), self.player.generation)
         self.assertFalse(self.target.alive)
-        self.assertTrue(self.player.r_ready)
+        self.assertEqual(self.player.r_count, 2)
         self.assertEqual(self.player.cooldowns[1], 0)
 
 

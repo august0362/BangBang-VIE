@@ -16,6 +16,8 @@ DROP_COPY_INPUT = 1
 COPY_ULT_INPUT = 2
 # Distinct from hold-to-drop and hold-to-copy on Kakashi's E.
 COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG = 3, 4
+# Black Panther pressed E shortly with a charged suit: burst on the spot, no leap.
+BURST_HERE_INPUT = 5
 
 
 def read_map_ping(payload):

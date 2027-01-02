@@ -8,6 +8,7 @@ from bangbang.engine.combat_math import D
 from bangbang.network.combat_codecs import props, scene, stop_move
 from bangbang.gameplay.tanks._melee_common import prepare_displacement
 
+MAX_R = 2
 SLOTS = {0:322100, 1:322201, 2:322301, 10:322401}
 
 
@@ -17,13 +18,12 @@ class AssassinActions(TankActions):
         self.space_count,self.space_next_charge = 3,0
         self.ready = self.dash = None
         self.marks = {}
-        self.r_ready = True
+        self.r_count = MAX_R
 
     def _cooldown(self, slot, changed=False):
         recast = slot==2 and self.has_buff(322302,self.clock())
         if slot==10:
-            # User rule: R has one use and only a kill gives it back (no timer).
-            body = props(SLOTS[10],10,1 if getattr(self,'r_ready',True) else 0,0,0)
+            body = props(SLOTS[10],10,self.r_count,0,0)
             return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
         body = (props(322311,slot) if recast else
                 props(SLOTS[slot],slot,self.space_count if slot==2 else -1,self.cooldowns[slot],
@@ -75,7 +75,7 @@ class AssassinActions(TankActions):
         for template in (322102,322103):
             packets.extend(self._buff(template,now))
         self._visibility(now)
-        self.r_ready,self.cooldowns[10] = True,0
+        self.r_count,self.cooldowns[10] = MAX_R,0
         return packets+self._basic_slot()+self._space_slot()+[self._cooldown(10,True),self._cooldown(10)]
 
     def update(self, now):
@@ -141,23 +141,33 @@ class AssassinActions(TankActions):
             self.info['untargetable'] = False
         return packets
 
+    def _enemy_tank(self, target):
+        return (self.alive and target.camp in (1,2) and target.camp!=self.camp
+                and not any(target.info.get(key) for key in
+                            ('npc_template','map_object','robo','owner','totem','bomb_cart','mascot')))
+
     def on_target_death(self, target, now):
         self.marks.pop(target.id,None)
-        return []
+        if not self._enemy_tank(target) or getattr(target,'damage_credit',None)!=(self.id,self.generation):
+            return []
+        self.cooldowns[1] = self.cooldowns[10] = 0
+        self.r_count = MAX_R
+        return [self._cooldown(1),self._cooldown(10)]+self._buff(322113,now)
+
+    def on_assist(self, target, now):
+        # KDA dispatches this once per credited assistant, excluding the killer.
+        if not self._enemy_tank(target):
+            return []
+        self.r_count = min(MAX_R,self.r_count+1)
+        if self.cooldowns[1]>now:
+            self.cooldowns[1] = now+round((self.cooldowns[1]-now)/2)
+        return [self._cooldown(1),self._cooldown(10)]
 
     def _deal(self, raw, target, now, generation, *, basic=False, school='physical', multiplier=None, critical_handled=False):
         multiplier = (D('1.25') if self._isolated(now) else D(1)) if multiplier is None else multiplier
-        was_alive = target.alive
-        packets,_ = self.damage(raw*multiplier,now,target=target,basic=basic,school=school,
-                                critical_handled=critical_handled,critical_display=critical_handled)
-        if self.arena.pk and self.arena.pk['finished']:
-            return packets
-        if was_alive and not target.alive and self.alive and generation==self.generation:
-            self.cooldowns[1] = self.cooldowns[10] = 0
-            self.r_ready = True
-            packets.extend((self._cooldown(1),self._cooldown(10)))
-            packets.extend(self._buff(322113,now))
-        return packets
+        return self.damage(raw*multiplier,now,target=target,basic=basic,school=school,
+                           source_generation=generation,critical_handled=critical_handled,
+                           critical_display=critical_handled)[0]
 
     def _mark(self, target, power, generation, now):
         if not target.alive or target.reject_buff({'nEffectType':'201'},self,now):
@@ -331,13 +341,14 @@ class AssassinActions(TankActions):
                 or not recast and self.cooldowns[slot]>now):
             return []
         if slot==1:
-            if self.has_buff(322201,now):
-                return []
+            renewing = self.has_buff(322201,now)
             self.cooldowns[1] = now+self.skill_cooldown(10000, 1)
             packets = []
             for template in (322201,322202,322203,322204):
-                # User rule: stealth lasts 8 s (table says 12 s); cooldown 10 s from cast.
-                packets.extend(self._buff(template,now,duration=None if template==322202 else 8000))
+                # Never replay the initial visible fade when refreshing active stealth.
+                if renewing and template==322202:
+                    continue
+                packets.extend(self._buff(template,now,duration=None if template==322202 else 8000,refresh=renewing))
             self._queue(now+1000,'assassin_warn',self.generation,self.buff_versions[322201])
             self._visibility(now)
             return packets+[self._cooldown(1),scene(skills=(self._skill_event(322201,start,start,self.id),))]
@@ -355,7 +366,7 @@ class AssassinActions(TankActions):
             return []
         if slot==2 and self.space_count<=0:
             return []
-        if slot==10 and not getattr(self,'r_ready',True):
+        if slot==10 and self.r_count<=0:
             return []
         packets = self._reveal(now) if slot in (0,10) else []
         power = self.combat_stat('iAttack',now)
@@ -364,7 +375,7 @@ class AssassinActions(TankActions):
             return packets+self.shoot(322100,start,dest,now,power,school='physical',basic=True,power=power,
                                       proc=self.has_buff(322212,now))
         if slot==10:
-            self.r_ready,self.cooldowns[10] = False,0
+            self.r_count -= 1
             self.ready = dict(slot=10,dest=dest,power=power,generation=self.generation)
             self._queue(now+100,'assassin_ready',self.ready)
             origin,stopped = prepare_displacement(self,now,interrupt=False,cancel_motion=True)

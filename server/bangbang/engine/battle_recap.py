@@ -10,6 +10,7 @@ from bangbang.persistence.template_repo import table_row_ro
 PACKET_ID = 1996
 WINDOW_MS = 10_000
 MAX_ROWS = 64
+PASSIVE_SLOT = 3  # passiveSkill() in skill_icons.js gives the passive the same number.
 
 
 def action(actor, slot):
@@ -37,18 +38,31 @@ def action(actor, slot):
     return actor.id, skill_id, slot, phase
 
 
+def _passive(tank):
+    try:
+        return int(table_row_ro('TankBaseTemplate_table.xml', nTankId=tank.info['tank_id']).get('nSkill3') or 0)
+    except (KeyError, ValueError):
+        return 0
+
+
 def source_details(victim, source, *, basic=False, school='', reflected=False):
     if source is None:
         return (0, '', 0, 0, 0, -1, 0, school, reflected)
     arena = victim.arena
     owner = arena.actors.get(source.info.get('owner'))
+    # What a summon does belongs to the tank that called it.
+    tank = owner if owner and not owner.info.get('npc_template') else source
     context = getattr(arena, 'recap_action', None)
-    skill, slot, phase = context[1:] if context and context[0] == source.id else (0, -1, 0)
-    if basic:
+    skill, slot, phase = context[1:] if context and context[0] in (source.id, tank.id) else (0, -1, 0)
+    if basic and tank is source:
         skill, slot, phase = 0, 0, 0
+    elif slot == -1 and not reflected and not tank.info.get('npc_template'):
+        # Nothing was cast: orbs, cries, ghosts and other effects of the passive.
+        skill = _passive(tank)
+        slot = PASSIVE_SLOT if skill else -1
     flight = getattr(arena, 'current_flight', None) or {}
     projectile = flight.get('template', 0) if getattr(arena, 'recap_event_owner', None) == source.id else 0
-    return (source.id, str(source.info.get('name') or '')[:80],
+    return (tank.id, str(tank.info.get('name') or '')[:80],
             (owner or source).info.get('tank_id') or 0, skill,
             projectile, slot, phase, school, reflected)
 

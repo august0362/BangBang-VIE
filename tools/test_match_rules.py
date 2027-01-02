@@ -59,17 +59,15 @@ class MatchRulesTest(unittest.TestCase):
         self.assertIn(0, looks)
         self.assertGreater(len(looks), 1)
 
-    def test_rank_waits_for_second_player_without_bot_fallback(self):
+    def test_queue_waits_for_second_player(self):
         clock = VirtualClock()
         hub = RoomHub(clock=clock)
         first = hub.register(1010, {'name': 'First'})
-        hub.open_rank_party(1010, first, team_size=1)
-        hub.enqueue_rank(1010, first)
+        hub.enqueue_solo(1010, first, 1)
         clock.advance(120)
         self.assertEqual(hub.claim_rank_groups(), [])
         second = hub.register(1011, {'name': 'Second'})
-        hub.open_rank_party(1011, second, team_size=1)
-        hub.enqueue_rank(1011, second)
+        hub.enqueue_solo(1011, second, 1)
         groups = hub.claim_rank_groups()
         self.assertEqual([g['account_ids'] for g in groups], [[1010, 1011]])
 

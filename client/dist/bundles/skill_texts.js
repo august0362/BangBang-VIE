@@ -14,7 +14,50 @@ function text(tags, parts, cooldown) {
 const skill = (ids, cooldownMs, tags, parts, cooldown = cooldownMs / 1000 + " giây") =>
   ({ids, cooldownMs, description: text(tags, parts, cooldown)});
 
+const assassinPassive = [
+  "#COLOR_ffd24a_◆ NỘI TẠI_END#",
+  "• Không có đồng đội trong phạm vi #COLOR_00ff00_300_END#: sát thương gây ra tăng #COLOR_00ff00_25%_END#.",
+  "• Hạ tank địch (người chơi hoặc bot): hồi ngay #COLOR_00ff00_100%_END# E và đủ 2 lượt R, tăng tốc chạy trong #COLOR_00ff00_2 giây_END#.",
+  "• Hỗ trợ hạ tank địch: hồi 1 lượt R (tối đa 2) và giảm 50% thời gian hồi E còn lại.",
+].join("#ENTER#");
+
 export const correctedSkills = [
+  // Điêu Thuyền
+  skill([348301, 460301, 461301, 648301], 8000, ENERGY + BULLET, [
+    ["", "Ném {3} quạt. Mỗi quạt gây {60%} công năng lượng khi bay đi và {180%} khi bay về. Sát thương lên công trình giảm {50%}.",
+      "Mỗi lần ném chỉ tính mỗi địch một lần, dù trúng nhiều quạt hay cả hai chiều. Tính cả lính, bot, vật triệu hồi và robot.",
+      "Mỗi địch giúp hồi {14%} E và {5%} R, tính theo toàn bộ thời gian hồi của từng chiêu sau khi áp dụng giảm hồi chiêu.",
+      "Tối đa {6} địch mỗi lần ném, hồi tối đa {80%} E và {30%} R.",
+      "Tích tối đa {3} lượt, mỗi lần dùng cách nhau {3 giây}."],
+  ], "8 giây mỗi lượt"),
+  // Ông già Noel
+  skill([329301, 613301], 25000, BULLET, [
+    ["", "Nhốt tank địch trong hộp quà có {6000} HP, tối đa {4 giây}. Đồng đội của mục tiêu có thể phá hộp để giải cứu sớm.",
+      "Mục tiêu không thể di chuyển, bắn hoặc dùng kỹ năng. Thời gian hồi chiêu tạm dừng cho đến khi ra khỏi hộp.",
+      "Đạn và kỹ năng của phe Noel đi xuyên qua hộp."],
+  ]),
+  // Sát Thủ
+  {ids: [322101, 443101, 444101, 458101], cooldownMs: 0,
+    description: "#COLOR_ffae0d_Vật lý_END##ENTER##ENTER#" + assassinPassive},
+  skill([322201, 443201, 444201, 458201], 10000, "", [
+    ["KÍCH HOẠT",
+      "Sau thời gian mờ dần ngắn, tàng hình {8 giây} và tăng tốc chạy.",
+      "Tấn công sẽ kết thúc tàng hình. Địch gần đó nhận cảnh báo.",
+      "Rời tàng hình: {3 giây} đánh thường bạo kích x{1,5}, tăng tốc đánh và giảm {25%} sát thương phải nhận.",
+      "Hạ tank địch hồi ngay E. Hỗ trợ hạ tank địch giảm {50%} thời gian hồi E còn lại.",
+      "Bấm lại khi E sẵn sàng để ẩn thân thêm {8 giây} mà không lộ diện."],
+  ], "10 giây (tính từ lúc bấm)"),
+  {ids: [322401, 443401, 444401, 458401], cooldownMs: 0, battleFields: {iStackCount: 2, iStackCoolTime: 0},
+    description: [
+      KIT + PHYSICAL + TRUE + BULLET, "", assassinPassive, "",
+      "#COLOR_ffd24a_◆ KÍCH HOẠT_END#",
+      "• Bắn tên nỏ xuyên mục tiêu, gây #PH_125%_IC# sát thương #COLOR_ffae0d_Vật lý_END# lên mọi địch trên đường và gắn ấn ký Sát Thủ.",
+      "• Gây thêm #COLOR_00ff00_25%_END# sát thương lên mục tiêu có ấn ký.",
+      "• Đòn đánh thường đầu tiên trúng sẽ làm choáng #COLOR_00ff00_1_END# giây và hồi #PH_150%_IC# HP.",
+      "• Ấn ký tồn tại #COLOR_00ff00_3_END# giây, giảm #COLOR_00ff00_50%_END# hồi phục và tốc độ của mục tiêu. Khi hết, mục tiêu chịu #COLOR_fff333_sát thương chuẩn_END# bằng #COLOR_00ff00_20%_END# HP đã mất.",
+      "",
+      "#COLOR_fb0404_Tích tối đa 2 lượt. Hạ tank địch hồi đầy cả 2 lượt. Hỗ trợ hồi 1 lượt. Không tự hồi theo thời gian._END#",
+    ].join("#ENTER#")},
   // Groot
   skill([416401, 606401], 8000, ENERGY, [
     ["NỘI TẠI · NHỊP ĐẬP",
@@ -237,4 +280,14 @@ export const correctedSkills = [
       "Địch trúng lửa gây ít hơn {25%} sát thương lên Chu Du trong {3 giây}.",
       "Bấm lại để dừng. Bị câm lặng sẽ ngắt chiêu."],
   ], "6 giây, tính từ khi hết chiêu"),
+  // Quan Vũ
+  skill([331221, 412221, 415221], 6000, PHYSICAL, [
+    ["NỘI TẠI",
+      "Gây thêm {25%} sát thương lên địch dưới {50%} máu.",
+      "Trảm sát bằng Space: hồi ngay {25%} máu đã mất, hồi chiêu E và R, Space chỉ còn hồi {1,5 giây}."],
+    ["KÍCH HOẠT",
+      "Gây {150%} công vật lý lên địch trong bán kính {240}, làm chậm {50%} trong {1,5 giây}.",
+      "Nếu trúng địch: E hồi nhanh hơn {1 giây}, bản thân giảm {50%} sát thương kỹ năng nhận vào trong {1,5 giây}.",
+      "Tích tối đa {3} lượt, mỗi lần dùng cách nhau {1,5 giây}."],
+  ], "6 giây mỗi lượt"),
 ];

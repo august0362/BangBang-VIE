@@ -16,7 +16,8 @@ def desired_range(actor,now):
 
 
 def recast(actor,slot,now):
-    return actor.info['tank_id']==10000110 and slot==2 and bool(actor.ready)
+    return (actor.info['tank_id']==10000110 and slot==2 and bool(actor.ready)
+            or actor.info['tank_id']==10000100 and slot==1 and actor.burst_ready())
 
 
 def basic_allowed(actor,brain,target,now):
@@ -110,12 +111,21 @@ def choices(actor,brain,target,seen,dest,retreat,blocked,now):
         if distance<=600 and not actor.has_buff(303113,now):result.append((10,dest,ident))
     elif tank==10000100:
         if actor.combo:return []
+        burst=actor.burst_ready()
+        if burst and distance<=120:result.append((1,pos,ident))  # Close enough: the wave reaches him from here.
+        elif burst and retreat:
+            point=mobility(actor,brain,target,seen,dest,True,now,320,fixed=True) if distance<320 else None
+            if point is not None:result.append((1,point,ident))
+        elif burst and distance<=400:
+            # The wave covers at least 150 around the landing spot.
+            end=actor.move_destination(pos,aimed(pos,target['pos'],320))
+            if math.dist(end,target['pos'])<=130 and safe_endpoint(actor,brain,seen,end,now):result.append((1,dest,ident))
         if distance<=240 and safe_endpoint(actor,brain,seen,target['pos'],now) and (cluster>=2 or target['hp']<.6):
             result.append((2,dest,ident))
         if distance<=408 and safe_endpoint(actor,brain,seen,target['pos'],now,retreat):
             back=actor.move_destination(target['pos'],aimed(target['pos'],pos,336,fixed=True))
             if safe_endpoint(actor,brain,seen,back,now,retreat):result.append((10,dest,ident))
-        if retreat and distance<320 or not retreat and 240<distance<550:
+        if not burst and (retreat and distance<320 or not retreat and 240<distance<550):
             point=mobility(actor,brain,target,seen,dest,retreat,now,408,fixed=True)
             if point is not None:
                 end=actor.move_destination(pos,aimed(pos,point,408,fixed=True))

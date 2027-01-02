@@ -20,7 +20,7 @@
 
   const NUMBER = /\d+(?:[.,]\d+)*/g;
   const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
-  const ONE = /(?<![\d.,]|Level |Lv|Lv |Stage |Chapter |Round |Page )1 ((?:(?:enemy|mark|star|sword) (?:repair |gun )?)?)(second|minute|hour|day|week|month|time|stack|charge|hit|shot|bullet|target|tank|monster|turn|use|round|level|point|star|slot|page|item|shard|card|ticket|pack|chest|coin|kill|death|assist|win|player|teammate|vote|unit|mark|clone|arrow|sword|bolt|bomb|piece|minion|match|box|enem|all|wave|skill|turret)(s|es|ies)\b/g;
+  const ONE = /(?<![\p{L}\d.,~\/–-]|(?:Level|Lv|Stage|Chapter|Round|Page|Wave|Phase|Skill|Form|Press|Type|Tier|Team|Player|Season|Slot) )1 ((?:(?:more|extra|enemy|teammate|basic|valid|active|passive|rank|Ranked|Gold|Silver|Bound|mark|star|sword) (?:repair |gun )?)?)(second|minute|hour|day|week|month|time|stack|charge|hit|shot|bullet|target|tank|monster|turn|use|round|level|point|star|slot|page|item|shard|card|ticket|pack|chest|coin|kill|death|assist|win|player|teammate|vote|unit|mark|clone|arrow|sword|bolt|bomb|piece|minion|match|box|enem|all|wave|skill|turret|bot|map|invitation|chip|packet|mission|medal|message|character|member|receiver|attack|file)(s|es|ies)\b/giu;
 
   function number(text) {
     if (/^[1-9]\d{0,2}(?:\.\d{3})+$/.test(text)) return text.replaceAll('.', ',');
@@ -28,8 +28,8 @@
     return text.replace(',', '.');
   }
   const one = text => text.replace(ONE, (_, kind, noun, end) => '1 ' + kind + noun + (end === 'ies' ? 'y' : ''));
-  const plain = text => String(text ?? '').normalize('NFC').replace(/#ENTER#/g, '\n')
-    .replace(/#COLOR_[^_#]*_|_END#|<[^>]*>/g, '').replace(/#(?:PH|EN)_([^#]*?)_(?:IC|ER)#/g, '$1')
+  const plain = text => String(text ?? '').normalize('NFC').replace(/_END\.#(?=#)/g, '_END#.').replace(/#ENTER#/g, '\n')
+    .replace(/#COLOR_[^_#]*_|_END#?|<[^>]*>/g, '').replace(/#(?:PH|EN)_([^#]*?)_(?:IC|ER)#/g, '$1')
     .replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').trim();
 
   function translator(data) {

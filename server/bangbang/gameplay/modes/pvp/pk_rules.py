@@ -235,6 +235,19 @@ def finish(arena,now):
     return [settlement(arena)]
 
 
+def _granted(arena, acct_id):
+    """EXP, Bạc, Xu khóa and items this match really paid to one human (zeros before the result is saved)."""
+    summaries = getattr(arena, 'result_summaries', None)
+    if summaries is None:
+        state = arena.state or {}
+        summaries = {state.get('char_id'): (state.get('battle') or {}).get('result_summary')}
+    summary = summaries.get(acct_id) or {}
+    paid = summary.get('match_rewards') or summary.get('entertainment_rewards') or {}
+    lost = {row['item_id']: row['count'] for row in paid.get('items_bag_full', ())}
+    items = [(row['item_id'], row['count'] - lost.get(row['item_id'], 0)) for row in paid.get('items', ())]
+    return (*(int(paid.get(key) or 0) for key in ('exp', 'golden', 'xu_khoa')), [row for row in items if row[1] > 0])
+
+
 def settlement(arena):
     if arena.geometry.id in PVE_MAPS:
         from bangbang.gameplay.modes.pve.pve_rules import settlement as pve_settlement
@@ -243,10 +256,14 @@ def settlement(arena):
     for ident,stats in pk['stats'].items():
         a=arena.actors[ident]
         rank=(arena.state.get('battle') or {}).get('rank_result',{}).get(str(a.info['acct_id']),{})
-        rows.append(struct.pack('<IIH21i4hi7B4H5B',a.info['acct_id'],a.info['tank_id'],21,*stats,
+        exp,golden,xu_khoa,items=_granted(arena,a.info['acct_id'])
+        stats=[*stats[:10],exp,golden,*stats[12:]]
+        # Vectors: EXP, Bạc, Xu khóa (in the unused tank EXP list), items.
+        paid=b''.join(struct.pack('<Hii',1,0,value) if value else bytes(2) for value in (exp,golden,xu_khoa))
+        paid+=struct.pack('<H',len(items))+b''.join(struct.pack('<IiBi',item_id,count,1,0) for item_id,count in items)
+        rows.append(struct.pack('<IIH21i4hi7B',a.info['acct_id'],a.info['tank_id'],21,*stats,
             0,rank.get('old',0),rank.get('new',0),0,0,0,int(winner==a.camp),int(not a.info.get('human',ident==1)),rank.get('section',0),a.info['tank_level'],
-            sum(v.camp==a.camp and not v.info.get('npc_template') for v in arena.actors.values()),a.camp,
-            0,0,0,0,0,0,0,0,0))
+            sum(v.camp==a.camp and not v.info.get('npc_template') for v in arena.actors.values()),a.camp)+paid+bytes(5))
     uid=((arena.state.get('battle') or {}).get('match_uuid') or f'local-pk-{arena.scene_id}').encode()
     header=struct.pack('<IIIBBBhhH',arena.scene_id,arena.geometry.id,pk.get('elapsed',(pk['end']-pk['begin'])//1000),9 if (arena.state.get('room') or {}).get('ranked') else 2,winner,
                        4 if not winner else 1,pk['scores'][1],pk['scores'][2],len(rows))

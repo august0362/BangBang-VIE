@@ -224,16 +224,25 @@ def validate_source_rows(db):
     _validated_overrides(db)
 
 
+KILLMONGER_ITEM = dict(szName='Erik Killmonger', iQuality='4',
+                       szDesc='Erik Killmonger · SS. Nhận khi Black Panther đạt cấp 5.')
+
+
 def item_template(db, template_id):
     """Effective item for owned-item validation; ownership stays in C207."""
     ident=int(template_id)
     if ident in NEW_ITEM_SPECS or ident == 2907415:
         return _validated_overrides(db)[ident]
-    return _read_item(db,ident)
+    row = _read_item(db,ident)
+    if ident == 2910012 and row:
+        row.update(KILLMONGER_ITEM)
+    return row
 
 
 def effective_items(db, items):
     """Overlay private catalog copies only; callers still gate by ready status."""
     result=deepcopy(items)
     result.update(_validated_overrides(db))
+    if 2910012 in result:
+        result[2910012].update(KILLMONGER_ITEM)
     return result

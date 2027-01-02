@@ -1,30 +1,171 @@
-"""Black Panther: two-stage carry, mouse-aimed bombs and one Space finale."""
+"""Black Panther: Vibranium armour, two-stage carry, mouse-aimed bombs and one Space finale."""
 import math
 import struct
 
 from bangbang.engine.battle_runtime import TankActions
 from bangbang.engine.collision import actor_contact, circle_contact, point_at
 from bangbang.engine.combat_math import D
-from bangbang.network.combat_codecs import props, scene, stop_move
-from bangbang.gameplay.tanks._melee_common import prepare_displacement
+from bangbang.network.combat_codecs import BURST_HERE_INPUT, props, scene, stop_move
+from bangbang.gameplay.tanks._melee_common import aimed, enemies, prepare_displacement
 
 SLOTS = {0:375100, 1:375201, 2:375301, 10:375401}
 OWN_BUFFS = (375202,375211,375220,375404,375405,375406,375407,
              375302,375305,375306,375313,375321,375330)
-SKILL_VAMP = D('.3')  # passive: share of skill damage returned as HP, half from non-tanks
+# Passive, Vibranium armour: less damage taken, and the HP he still loses charges the suit.
+# From BURST_STEPS on, E becomes the burst: a short press lets everything go where he stands,
+# holding it (see beginBurst in visual_fixes) leaps to the cursor at once and lets it go there.
+# After a burst the suit stores nothing for BURST_REST_MS; it still softens every hit.
+ARMOR_REDUCTION = D('.20')
+TRUE_REDUCTION = D('.15')
+STACK_COST = D('.015')     # fraction of max HP lost per stack
+WAVE_PER_STACK = D('.01')  # fraction of max HP dealt per whole stack
+ARMOR_HOLD_MS = 8000       # without new damage the charge then drains one step at a time
+ARMOR_DRAIN_MS = 250
+ARMOR_STEPS = 20           # stacks shown on the tank and in the HUD, see panther.js
+ARMOR_BUFF = 375431
+REST_BUFF = 375435         # counts the rest down in the HUD
+BURST_REST_MS = 5000
+BURST_SKILL = 375433       # in the E slot while the suit holds enough energy; E keeps its own cooldown
+BURST_STEPS = 10           # 20 = only a full suit can burst
+BURST_RANGE = 320
+BURST_JUMP_MS = 380
+BURST_LEAP_MIN = 24         # a nearer spot is his own: no leap
+WAVE_SKILL = 375432        # drawing only; its second point tells the client how far the wave goes
+WAVE_RADIUS = (150, 220)   # at half a suit, at a full one
+WAVE_PUSH = (80, 180)
+WAVE_START = 40            # the front leaves the edge of his tank and runs outwards
+WAVE_MS = 240
+SLASH_POWER = D('2.45')    # Space: each of the six slashes
+SPACE_RANGE = 288
+CHAIN_RANGE = 408
+FINALE_POWER = D('3.50')   # the last one, plus 15% of the HP the target has lost
+FINALE_RADIUS = 200
+FINALE_PUSH = 180
+FINALE_SKILL = 375436      # drawing only, like WAVE_SKILL
 
 
 class PantherActions(TankActions):
+    UNIVERSAL_INCOMING_REDUCTION = True
+    CONTROL_DODGE_CHANCE = .20
+    OPTION_SLOT = 1
+    charge = D(0)  # fraction of max HP lost, including progress toward the next stack
+    charge_drains_at = 0
+    charge_from = 0  # no new energy before this time
+
     def __init__(self, *args):
         super().__init__(*args)
         self.combo = None
 
     def _cooldown(self, slot, changed=False):
-        body = props(SLOTS[slot],slot,-1,self.cooldowns[slot])
+        skill,end = SLOTS[slot],self.cooldowns[slot]
+        if slot==1 and self.burst_ready():
+            skill,end = BURST_SKILL,0
+        if slot==2 and self.combo and self.combo['kind']=='space':
+            end = 0  # Show the recast without resetting the real cooldown.
+        body = props(skill,slot,-1,end)
         return (1579,body) if changed and self.id==1 else (1572,body+struct.pack('<I',self.id))
 
+    def slot_skill_id(self, slot):
+        return BURST_SKILL if slot==1 and self.burst_ready() else super().slot_skill_id(slot)
+
+    def burst_ready(self):
+        return self.charge>=STACK_COST*BURST_STEPS
+
     def on_spawn(self, now):
-        return self._buff(375101,now)+self._buff(375102,now)
+        self.charge,self.charge_from = D(0),0
+        return self._buff(375101,now)+self._buff(375102,now)+[self._cooldown(1)]
+
+    def on_death(self):
+        self.charge = D(0)  # The engine removes the buff itself.
+
+    def modify_incoming_damage(self, source, raw, school, basic, now):
+        # Teddy's defence break turns every reduction off.
+        return () if self.has_buff(306341,now) else (TRUE_REDUCTION if school=='true' else ARMOR_REDUCTION,)
+
+    def incoming_cc_duration(self, row, effect, template, duration, now):
+        return max(1,round(duration*.8))
+
+    def on_damage(self, source, hit, now, school, reflected, attacker_ap):
+        if not self.alive or hit.hp_loss<=0 or source.camp==self.camp or now<self.charge_from:
+            return []
+        self.charge = min(STACK_COST*ARMOR_STEPS,self.charge+hit.hp_loss/self.max_hp)
+        self.charge_drains_at = now+ARMOR_HOLD_MS
+        return self._show_charge(now)
+
+    def update(self, now):
+        packets = []
+        if self.charge and now>=self.charge_drains_at:
+            self.charge = max(D(0),self.charge-STACK_COST)
+            self.charge_drains_at = now+ARMOR_DRAIN_MS
+            packets = self._show_charge(now)
+        return packets+super().update(now)
+
+    def _show_charge(self, now):
+        steps,before = int(self.charge//STACK_COST),self.buff_stacks.get(ARMOR_BUFF,0)
+        if steps==before or self.combo and self.combo['kind']=='burst':  # Keep glowing until he lands.
+            return []
+        packets = self._buff(ARMOR_BUFF,now,stacks=steps) if steps else self.remove_buff(ARMOR_BUFF,now)
+        if (steps>=BURST_STEPS)!=(before>=BURST_STEPS):
+            packets.append(self._cooldown(1))
+        return packets
+
+    def _burst(self, start, dest, now):
+        """Leap to the chosen spot; everything stored so far goes off on landing, or at once without a leap."""
+        charge,self.charge = self.charge,D(0)
+        self.charge_from = now+BURST_REST_MS
+        if math.dist(start,dest)<BURST_LEAP_MIN:
+            return self._show_charge(now)+self._release(charge,start,now)
+        self.charge_from += BURST_JUMP_MS
+        packets = [self._cooldown(1)]
+        body,handoff = prepare_displacement(self,now,interrupt=False)
+        if not handoff: body = start
+        self.combo = cast = dict(kind='burst',generation=self.generation,start=start,aim=dest,charge=charge,begin=now)
+        dest = self.move_destination(body,aimed(body,dest,BURST_RANGE))
+        self._set_motion(body,dest,max(1,round(math.dist(body,dest)*1000/BURST_JUMP_MS)),now,4)
+        self.forced_until = now+BURST_JUMP_MS
+        self._queue(now+BURST_JUMP_MS,'panther_burst',cast)
+        return (packets+handoff+self._buff(375407,now,duration=BURST_JUMP_MS)+self.sync_speed(now)
+                +[scene(skills=(self._skill_event(BURST_SKILL,*self.motion[:2]),)),  # the sound of the leap
+                  (1578,struct.pack('<IhhhhIB',self.id,*map(round,self.motion[0]),*map(round,self.motion[1]),BURST_JUMP_MS,2))])  # 2 = low jump: the tank hardly grows.
+
+    def _burst_land(self, cast, now):
+        packets = self._finish(now)
+        return packets+self._release(cast['charge'],self.position,now)
+
+    def _release(self, charge, center, now):
+        steps = int(charge//STACK_COST)
+        full = (steps-BURST_STEPS)/(ARMOR_STEPS-BURST_STEPS)
+        radius,push = (round(low+(high-low)*full) for low,high in (WAVE_RADIUS,WAVE_PUSH))
+        wave = dict(center=center,radius=radius,push=push,raw=self.max_hp*WAVE_PER_STACK*steps,
+                    begin=now,generation=self.generation,hits=set())
+        return (self._buff(REST_BUFF,now,duration=BURST_REST_MS)
+                +[scene(skills=(self._skill_event(WAVE_SKILL,center,(center[0]+radius,center[1])),))]+self._wave(wave,now))
+
+    def _wave(self, wave, now):
+        """The front runs outwards and hits every enemy it reaches once."""
+        if self.generation!=wave['generation'] or self.arena.pk and self.arena.pk['finished']:
+            return []
+        center,radius = wave['center'],wave['radius']
+        front = WAVE_START+(radius-WAVE_START)*min(1,(now-wave['begin'])/WAVE_MS)
+        packets = []
+        for target in enemies(self,area=True):
+            pos,key = target.position_at(now),(target.id,target.generation)
+            length = math.dist(center,pos)
+            if length>front or key in wave['hits']:
+                continue
+            wave['hits'].add(key)
+            packets.extend(self.damage(wave['raw'],now,target=target)[0])
+            if self.arena.pk and self.arena.pk['finished']:
+                return packets
+            if target.alive and not target.cc_immune(now) and not target.effect_blocked():
+                packets.extend(target.interrupt(now))
+                away = point_at(center,pos,(length+wave['push'])/length) if length else (pos[0]+wave['push'],pos[1])
+                target._set_motion(pos,away,720,now,1)
+                target.forced_until = target.motion[3]
+                packets.append(scene(moves=(target._move_event(target.motion[1],720,1),)))
+        if front<radius:
+            self._queue(min(now+40,wave['begin']+WAVE_MS),'vibranium_wave',wave)
+        return packets
 
     def blocked(self, action, now):
         return super().blocked(action,now) or self.combo is not None
@@ -33,13 +174,7 @@ class PantherActions(TankActions):
         return 0 if self.combo else super()._speed(now)
 
     def cc_immune(self, now, *, slow=False):
-        return bool(self.combo and self.combo['kind']=='space') or super().cc_immune(now,slow=slow)
-
-    def _strike(self, raw, now, target):
-        """Skill damage with the passive drain; Kakashi's copies do not inherit passives."""
-        own = self.info['tank_id']==10000100
-        vamp = (SKILL_VAMP/2 if target.info.get('npc_template') else SKILL_VAMP) if own else 0
-        return self.damage(raw,now,target=target,lifesteal=vamp)[0]
+        return bool(self.combo and self.combo['kind'] in ('space','burst')) or super().cc_immune(now,slow=slow)
 
     def _valid(self, cast):
         return self.combo is cast and self.alive and self.generation==cast['generation']
@@ -64,6 +199,10 @@ class PantherActions(TankActions):
             self.info['untargetable'] = cast['was_untargetable']
             self.info['damage_immune'] = cast['was_immune']
         packets = [scene(moves=(self._move_event(self.position,0,5),))]
+        if cast['kind']=='space':
+            packets.append(self._cooldown(2))
+        if cast['kind']=='burst':
+            packets.extend(self._show_charge(now))
         finished = self.arena.pk and self.arena.pk['finished']
         for ident,held in cast.get('held',{}).items():
             target = self.arena.actors[ident]
@@ -113,7 +252,7 @@ class PantherActions(TankActions):
                     packets.append(stop_move(self.scene_id,self.id,self.position))
                     packets.append(scene(moves=(self._move_event(self.position,0,5),),
                         skills=(self._skill_event(375210,impact,target.position_at(now),ident),)))
-                    packets.extend(self._strike(cast['power']*D('1.25'),now,target))
+                    packets.extend(self.damage(cast['power']*D('1.25'),now,target=target)[0])
                     if self.arena.pk and self.arena.pk['finished']:
                         return packets+self._finish(now)
                     if not self._valid(cast):
@@ -129,7 +268,7 @@ class PantherActions(TankActions):
                     target.forced_until = target.motion[3]
                     cast['held'][ident] = dict(generation=target.generation,motion=target.motion)
                     packets.append(scene(moves=(target._move_event(target.motion[1],792,1),)))
-                packets.extend(self._strike(cast['power']*D('1.65'),now,target))
+                packets.extend(self.damage(cast['power']*D('1.65'),now,target=target)[0])
                 if self.arena.pk and self.arena.pk['finished']:
                     return packets+self._finish(now)
                 if not self._valid(cast):
@@ -168,7 +307,7 @@ class PantherActions(TankActions):
         start = self.position_at(now)
         self.position,self.motion = self.move_destination(start,target.position_at(now)),None
         packets = [scene(moves=(self._move_event(self.position,0,5),))]
-        packets.extend(self._strike(cast['power']*D('1.45'),now,target))
+        packets.extend(self.damage(cast['power']*D('1.45'),now,target=target)[0])
         if self.arena.pk and self.arena.pk['finished']:
             return packets+self._finish(now)
         if not self._valid(cast):
@@ -253,13 +392,49 @@ class PantherActions(TankActions):
                 packets = self._object(375420,pos,100,now)
                 for target in list(self.arena.actors.values()):
                     if target.alive and target.camp!=self.camp and math.dist(pos,target.position_at(now))<=96:
-                        packets.extend(self._strike(flight['raw'],now,target))
+                        packets.extend(self.damage(flight['raw'],now,target=target)[0])
                         packets.extend(self._buff(375421,now,target.id))
                 return packets+[scene(blown_bullets=(struct.pack('<I',flight['id']),))]
             packets = []
         flight['previous'] = now
         self._queue(min(now+20,flight['finish']),'flight',flight)
         return packets
+
+    def _space_enemy(self, target):
+        if not target.alive or target.camp==self.camp or target.is_untargetable():
+            return False
+        info = target.info
+        if any(info.get(key) for key in ('map_object','base','map_turret','building','wall','totem','bomb_cart','mascot')):
+            return False
+        npc = info.get('npc_template')
+        if not npc:
+            return True
+        return npc not in (20006,20017,353201) and any(info.get(key) for key in
+            ('robo','base_robot','pve_npc','world_boss_npc','owner','summoned'))
+
+    def _space_target(self, center, aim, radius, now, cast=None):
+        from bangbang.ai.legacy_policy import team_visible
+        dx,dy = aim[0]-center[0],aim[1]-center[1]
+        choices = []
+        for target in self.arena.actors.values():
+            if not self._space_enemy(target):
+                continue
+            pos = target.position_at(now)
+            if math.dist(center,pos)>radius or not team_visible(self.arena,self,target,now):
+                continue
+            if cast and target.id==cast['target'] and target.generation==cast['target_generation']:
+                return target
+            npc = bool(target.info.get('npc_template'))
+            cursor = math.dist(aim,pos)
+            x,y = pos[0]-center[0],pos[1]-center[1]
+            if not npc and cursor<=72:
+                priority = (0,cursor)
+            elif dx*x+dy*y>=abs(dx*y-dy*x):  # within 45 degrees of the cursor
+                priority = (1+npc,target.hp/target.max_hp)
+            else:
+                continue
+            choices.append((*priority,target.id,target))
+        return min(choices)[-1] if choices else None
 
     def _space_final(self, cast, now):
         if not self._valid(cast) or cast.get('final'):
@@ -268,11 +443,12 @@ class PantherActions(TankActions):
         center = self.position_at(now)
         packets = self._finish(now)
         packets.extend(self._object(375323,center,300,now)+self._object(375326,center,100,now))
+        packets.append(scene(skills=(self._skill_event(FINALE_SKILL,center,(center[0]+FINALE_RADIUS,center[1])),)))
         for target in list(self.arena.actors.values()):
-            if not target.alive or target.camp==self.camp or math.dist(center,target.position_at(now))>144:
+            if not self._space_enemy(target) or math.dist(center,target.position_at(now))>FINALE_RADIUS:
                 continue
-            raw = cast['power']*D('3.5')+(target.max_hp-target.hp)*D('.15')
-            packets.extend(self._strike(raw,now,target))
+            raw = cast['power']*FINALE_POWER+(target.max_hp-target.hp)*D('.15')
+            packets.extend(self.damage(raw,now,target=target)[0])
             if self.arena.pk and self.arena.pk['finished']:
                 return packets
             if target.alive and not target.cc_immune(now):
@@ -283,7 +459,7 @@ class PantherActions(TankActions):
                     aim = (center[0]+1,center[1])
                 dx,dy = aim[0]-center[0],aim[1]-center[1]
                 length = math.hypot(dx,dy)
-                target._set_motion(pos,(pos[0]+144*dx/length,pos[1]+144*dy/length),720,now,1)
+                target._set_motion(pos,(pos[0]+FINALE_PUSH*dx/length,pos[1]+FINALE_PUSH*dy/length),720,now,1)
                 target.forced_until = target.motion[3]
                 packets.append(scene(moves=(target._move_event(target.motion[1],720,1),)))
             packets.extend(self._buff(375309,now,target.id))
@@ -293,13 +469,8 @@ class PantherActions(TankActions):
         if not self._valid(cast):
             return []
         center = self.position_at(now)
-        target = self.arena.actors[cast['target']]
-        if index or not target.alive or target.generation!=cast['target_generation']:
-            candidates = self._enemies(center,408,now)
-            if not candidates:
-                return self._space_final(cast,now)
-            target = self.arena.rng.choice(candidates)
-        if target.is_untargetable():
+        target = self._space_target(center,cast['aim'],CHAIN_RANGE,now,cast)
+        if target is None:
             return self._space_final(cast,now)
         pos = target.position_at(now)
         self.position,self.motion = self.blink_destination(center,pos),None
@@ -315,18 +486,20 @@ class PantherActions(TankActions):
             packets.extend(self.shoot(375310,center,pos,now,0,school='physical',target=target))
         packets.extend(self._buff(375304 if index==0 else 375312,now,target.id))
         for victim in list(self.arena.actors.values()):
-            if victim.alive and victim.camp!=self.camp and math.dist(pos,victim.position_at(now))<=72:
-                packets.extend(self._strike(cast['power']*D('2.22'),now,victim))
+            if self._space_enemy(victim) and math.dist(pos,victim.position_at(now))<=72:
+                packets.extend(self.damage(cast['power']*SLASH_POWER,now,target=victim)[0])
                 packets.extend(self._buff(375309,now,victim.id))
         cast['resolving'] = False
-        if self._valid(cast) and not self._enemies(pos,408,now):
+        if (self._valid(cast) and not target.alive
+                and not self._space_target(self.position,cast['aim'],CHAIN_RANGE,now,cast)):
             packets.extend(self._space_final(cast,now))
         return packets
 
     def on_target_death(self, target, now):
         cast = self.combo
         if (cast and cast['kind']=='space' and not cast.get('resolving')
-                and target.id==cast['target'] and not self._enemies(self.position_at(now),408,now)):
+                and target.id==cast['target']
+                and not self._space_target(self.position_at(now),cast['aim'],CHAIN_RANGE,now,cast)):
             return self._space_final(cast,now)
         return []
 
@@ -335,12 +508,16 @@ class PantherActions(TankActions):
             # Native presentation prop375326 begins its impact SWF on remove;
             # the actual burst has already run and is never repeated here.
             return self.remove_object(data[0],destroyed=True)
+        if kind=='vibranium_wave':
+            return self._wave(data[0],now)
         if kind.startswith('panther_'):
             cast = data[0]
             if not self._valid(cast):
                 return []
             if kind=='panther_dash':
                 return self._dash(cast,now)
+            if kind=='panther_burst':
+                return self._burst_land(cast,now)
             if kind=='panther_e_second':
                 return self._e_second(cast,now)
             if kind=='panther_r_aim':
@@ -367,21 +544,37 @@ class PantherActions(TankActions):
             return packets
         return super().handle(message,payload)
 
+    def _cast_input(self, slot, start, dest, target, now, options):
+        if not options:
+            return self.cast(slot,start,dest,target,now)
+        # A short press on E. If the energy drained a moment ago, it must not become the dash.
+        return self.cast(1,start,start,0,now) if options==bytes((BURST_HERE_INPUT,)) and self.burst_ready() else []
+
     def cast(self, slot, start, dest, target_id, now):
-        if slot not in SLOTS or self.blocked('attack',now) or self.skill_sealed(slot,now) or self.cooldowns[slot]>now:
+        if slot==2 and self.combo and self.combo['kind']=='space':
+            return self._space_final(self.combo,now) if now>self.combo['begin'] else []
+        if slot not in SLOTS or self.blocked('attack',now) or self.skill_sealed(slot,now):
+            return []
+        if slot==1 and self.burst_ready():
+            return self._burst(start,dest,now) if self._inside(dest) else []
+        if self.cooldowns[slot]>now:
             return []
         target = self.arena.actors.get(target_id)
-        if slot in (2,10):
+        if slot==2:
+            target = self._space_target(start,dest,SPACE_RANGE,now)
+            if target is None:
+                return []
+        elif slot==10:
             from bangbang.ai.legacy_policy import team_visible
             if (not target or not target.alive or target.camp==self.camp or target.is_untargetable()
-                    or math.dist(start,target.position_at(now))>(240 if slot==2 else 408)
+                    or math.dist(start,target.position_at(now))>408
                     or not team_visible(self.arena,self,target,now)):
                 return []
         elif not self._inside(dest) or start==dest:
             return []
         power = self.combat_stat('iAttack',now)
         self.cooldowns[slot] = now+(self.skill_cooldown({1:8000,2:25000,10:6000}.get(slot,self.fire_interval(now)), slot))
-        packets = [self._cooldown(slot)]
+        packets = [] if slot==2 else [self._cooldown(slot)]
         if slot==0:
             return packets+self.shoot(375100,start,dest,now,power,school='physical',basic=True,power=power)
         body,handoff = start,[]
@@ -407,6 +600,7 @@ class PantherActions(TankActions):
                         was_untargetable=self.info.get('untargetable',False))
             self.position,self.motion = start,None
             self.info['damage_immune'] = self.info['untargetable'] = True
+            packets.append(self._cooldown(2))
             packets.extend(self._buff(375302,now)+self._buff(375308,now,target.id))
             packets.extend(self._object(375307,start,700,now))
             for index in range(6):

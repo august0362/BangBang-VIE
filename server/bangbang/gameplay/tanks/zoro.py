@@ -34,32 +34,30 @@ KIEM_Y_MAX = 20
 KIEM_Y_HOLD_MS = 12000
 KIEM_Y_DECAY_MS = 1000
 KIEM_Y_SPEED_PER_STACK = D('0.005')
-KIEM_Y_HEAL_PER_STACK = D('0.005')
 KIEM_Y_MED = 3
 KIEM_Y_LARGE = 6
 
 # Space: 3 sizes (Small, Medium, Large)
 # (unlock_kiem_y, base_size, base_damage_ratio)
 SPACE_TIERS = (
-    (0, D('1.0'), D('2.00')),
-    (KIEM_Y_MED, D('1.3'), D('2.60')),
-    (KIEM_Y_LARGE, D('1.6'), D('3.22')),
+    (0, D('1.0'), D('1.60')),
+    (KIEM_Y_MED, D('1.3'), D('2.08')),
+    (KIEM_Y_LARGE, D('1.6'), D('2.576')),
 )
 SPACE_MAX_SIZE = D('2.0')
-SPACE_MAX_RATIO = D('4.00')
+SPACE_MAX_RATIO = D('3.20')
 SPACE_BASE_RANGE = 480
 SPACE_RANGE_PER_SIZE = 300
 SPACE_SPEED = 800
 WAVE_CENTER = D('1.20')
 WAVE_EDGE = D('0.50')
 SPACE_BASE_HALF_WIDTH = 64  # bright crest spans ~128 px at size 1 on all three skins
-SPACE_MISSING_HP_TRUE = D('0.05')
+SPACE_MISSING_HP_TRUE = D('0.04')
 
 # Sat Kiem (buff 351432) & Dai Tram Thien (buff 351433, skill 351321)
 SAT_KIEM_MAX = 5
 SAT_KIEM_MS = 15000
-SAT_KIEM_LIFESTEAL_PER_STACK = D('0.02')
-SAT_KIEM_MAX_HP_PER_STACK = D('0.03')
+SAT_KIEM_MAX_HP_PER_STACK = D('0.024')
 SAT_KIEM_CRIT_PER_STACK = D('0.10')
 SAT_KIEM_SPEED_PER_STACK = D('0.05')
 
@@ -79,7 +77,7 @@ E1_WINDUP_MS = 50
 E1_DASH_RANGE = 456
 E1_STRIP_MAX = 432
 E1_STRIP_WIDTH = 96
-E1_RATIO = D('2.07')
+E1_RATIO = D('1.656')
 
 # R (frontal guard)
 R_COOLDOWN_MS = 10000
@@ -87,12 +85,11 @@ GUARD_MS = 2000
 GUARD_ARC = 180
 GUARD_REDUCTION = D('0.6')
 COUNTER_GAP_MS = 300
-REFLECT_RATIO = D('1.5')
+REFLECT_RATIO = D('1.2')
 REFLECT_TIMEOUT_MS = 2000
 
 # Passive / Basic
 BASIC_RANGE = 336
-PASSIVE_HEAL_RATIO = D('0.25')
 PASSIVE_CDR_MS = 500
 
 _ZERO = D(0)
@@ -409,16 +406,8 @@ class ZoroActions(TankActions):
         return super().on_death()
 
     # Engine hooks for Kiem Y / Sat Kiem
-    def bonus_healing_received(self, now):
-        return KIEM_Y_HEAL_PER_STACK * self.kiem_y_stacks(now)
-
     def bonus_crit_chance(self, now):
         return SAT_KIEM_CRIT_PER_STACK * self.sat_kiem_stacks(now)
-
-    def bonus_lifesteal(self, target, now, *, basic=False, school='physical', reflected=False, periodic=False):
-        if periodic:
-            return _ZERO
-        return SAT_KIEM_LIFESTEAL_PER_STACK * self.sat_kiem_stacks(now)
 
     def bonus_true_damage(self, target, now, *, school='physical', basic=False, reflected=False, periodic=False):
         if periodic or getattr(target, 'ordinary_obstacle', False):
@@ -507,7 +496,6 @@ class ZoroActions(TankActions):
         packets = self.damage(flight['raw'], now, target=target, basic=True)[0]
         if marked and self.alive and self.generation == flight['source_generation'] == mark['generation']:
             packets.extend(self._mark(target, now, mark['generation']))
-            packets.extend(self.restore_hp(flight['attacker_ap'] * PASSIVE_HEAL_RATIO, now))
             for slot in (1, 2, 10):
                 if self.cooldowns[slot] > now:
                     self.cooldowns[slot] = max(now, self.cooldowns[slot] - PASSIVE_CDR_MS)
@@ -530,7 +518,7 @@ class ZoroActions(TankActions):
         packets = self._mark(target, now, flight['source_generation'])
         packets.extend(self.damage(raw, now, target=target, reflected=flight.get('reflected', False))[0])
         if template == SLOTS[2]:
-            # The physical hit already triggered Sat Kiem for this target. Keep lifesteal on both parts.
+            # The physical hit already triggered Sat Kiem for this target.
             packets.extend(self.damage(missing * SPACE_MISSING_HP_TRUE, now, target=target, school='true',
                                        trigger_bonus_true=False)[0])
             packets.extend(self._buff(SPACE_SLOW_BUFF, now, target.id))
@@ -761,7 +749,7 @@ class ZoroActions(TankActions):
         if slot == 0:
             self.cooldowns[0] = now + self.skill_cooldown(self.fire_interval(now), 0)
             aim = aimed(start, dest, BASIC_RANGE, fixed=True)
-            return [self._cooldown(0)] + self.shoot(SLOTS[0], start, aim, now, power, school='physical', basic=True)
+            return [self._cooldown(0)] + self.shoot(SLOTS[0], start, aim, now, power * D('.8'), school='physical', basic=True)
         if slot == 10:
             self.cooldowns[10] = now + self.skill_cooldown(R_COOLDOWN_MS, 10)
             angle = self.facing if self.facing is not None else 0.0

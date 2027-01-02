@@ -122,7 +122,7 @@ test("E is a single dash with no recast skill, slot, FX or text on any skin", ()
   for (const id of [351201, 467201, 468201]) {
     const skill = scene.skills[id];
     assert.equal(skill.iCoolTime, 10000);
-    assert.match(skill.szDesc, /Lướt.*456.*207%/);
+    assert.match(skill.szDesc, /Lướt.*456.*165,6%/);
     assert.doesNotMatch(skill.szDesc, /LẦN 2|kiếm khí/i);
     assert.equal(zoroSkillRange({}, {buffs: {1: {templateId: KIEM_Y_BUFF, stackCount: 20}}}, skill), skill);
   }
@@ -321,9 +321,9 @@ test("E explains the minimum and per-enemy Kiem Y gain in battle and the garage"
 test("Space and R show their own damage falloff on every skin", () => {
   for (const id of [351401, 467401, 468401]) {
     const desc = scene.skills[id].szDesc;
-    assert.match(desc, /180%.*75%/);
+    assert.match(desc, /144%.*60%/);
     assert.doesNotMatch(desc, /150%/);
-    assert.match(garage.skills[id + ":1"].description, /180%.*75%/);
+    assert.match(garage.skills[id + ":1"].description, /144%.*60%/);
   }
   for (const id of [351301, 467301, 468301, 351322]) {
     assert.match(scene.skills[id].szDesc, /120%.*50%/);
@@ -332,13 +332,13 @@ test("Space and R show their own damage falloff on every skin", () => {
 
 test("Dai Tram Thien and Sat Kiem show max Space and max HP damage in the garage and battle", () => {
   for (const desc of [scene.skills[TAM_KIEM_SKILL].szDesc, garage.skills["351321:1"].description]) {
-    assert.match(desc, /800%.*120%.*50%/);
+    assert.match(desc, /640%.*120%.*50%/);
     assert.doesNotMatch(desc, /1,2 lần|nhát Space kế tiếp/);
   }
-  assert.match(scene.buffs[TAM_KIEM_BUFF].szBuffDesc, /800%/);
-  assert.match(scene.buffs[SAT_KIEM_BUFF].szBuffDesc, /3%.*máu tối đa.*15%/s);
+  assert.match(scene.buffs[TAM_KIEM_BUFF].szBuffDesc, /640%/);
+  assert.match(scene.buffs[SAT_KIEM_BUFF].szBuffDesc, /2,4%.*máu tối đa.*12%/s);
   for (const id of [351101, 467101, 468101]) {
-    assert.match(scene.skills[id].szDesc, /3%.*máu tối đa.*15%/s);
+    assert.match(scene.skills[id].szDesc, /2,4%.*máu tối đa.*12%/s);
   }
 });
 
@@ -361,7 +361,7 @@ test("all three client bundles import the exact same zoro.js version", () => {
     .flatMap(name => [...read("client/dist/bundles/" + name).toString().matchAll(/zoro\.js\?v=(\w+)/g)].map(m => m[1]));
   assert.equal(versions.length, 3);
   assert.equal(new Set(versions).size, 1);
-  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-115/);
-  assert.match(read("client/dist/index.html").toString(), /battle_view-a83da8382125\.js\?v=hud-45/);
-  assert.match(read("client/dist/index.html").toString(), /visual_fixes-xa463159c3ad\.js\?v=cast-31/);
+  assert.match(read("client/dist/index.html").toString(), /ui_asset_registry-934f8b9bc9f2\.js\?v=hud-121/);
+  assert.match(read("client/dist/index.html").toString(), /battle_view-a83da8382125\.js\?v=hud-51/);
+  assert.match(read("client/dist/index.html").toString(), /visual_fixes-xa463159c3ad\.js\?v=cast-36/);
 });

@@ -32,7 +32,7 @@ import time
 from http import HTTPStatus
 from urllib.parse import parse_qs, urlsplit
 from bangbang.network.battle_motion import MotionRelay
-from bangbang.network.combat_codecs import AUTO_BASIC_INPUT, COPY_ULT_INPUT, DROP_COPY_INPUT, COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG, LONG_SAT_INPUTS, MAP_PING_REQUEST, read_map_ping
+from bangbang.network.combat_codecs import AUTO_BASIC_INPUT, BURST_HERE_INPUT, COPY_ULT_INPUT, DROP_COPY_INPUT, COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG, LONG_SAT_INPUTS, MAP_PING_REQUEST, read_map_ping
 from bangbang.services import client_build
 from bangbang.services import perf_metrics as perf
 
@@ -391,10 +391,10 @@ class NativeGuard:
                 raise ValueError("C503 outside native tank/Guild inputs")
             # Option byte: slot2 Long Sat input, or slot0 0x01 = auto-fire basic
             # (visual_fixes autoFire; battle_runtime reads it as auto_basic),
-            # Slot 1: give up, copy an ultimate, or press/drag a borrowed Long Sat.
+            # Slot 1: give up, copy an ultimate, press/drag a borrowed Long Sat, or Panther's burst on the spot.
             if extended_cast and not ((slot == 2 and body[13] in LONG_SAT_INPUTS)
                                       or (slot == 0 and body[13] == AUTO_BASIC_INPUT)
-                                      or (slot == 1 and body[13] in (DROP_COPY_INPUT, COPY_ULT_INPUT, COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG))):
+                                      or (slot == 1 and body[13] in (DROP_COPY_INPUT, COPY_ULT_INPUT, COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG, BURST_HERE_INPUT))):
                 raise ValueError("C503 option byte")
         else:
             scene, = struct.unpack_from("<I", body)

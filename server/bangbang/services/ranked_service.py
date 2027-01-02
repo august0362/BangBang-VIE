@@ -649,6 +649,12 @@ def status(db, ident, now=None, *, readonly=False):
 
 def update_packets(state):
     return [(85, struct.pack('<BIH', kind, state[key], 0))
-            for kind, key in ((6, 'elo'), (8, 'elo_section')) if key in state]
+            for kind, key in ((6, 'elo'), (8, 'elo_section')) if key in state] + progress_packets(state)
+
+
+def progress_packets(state):
+    # Our own field numbers (main-*.js): level, and EXP inside that level.
+    return [(85, struct.pack('<BIH', kind, int(state[key] or 0), 0))
+            for kind, key in ((240, 'level'), (241, 'exp')) if key in state]
 
 

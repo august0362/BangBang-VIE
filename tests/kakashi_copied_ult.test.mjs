@@ -88,7 +88,7 @@ test("the tooltip of a copied ultimate shows Kakashi's price and cooldown", () =
   assert.equal(copyTooltip(tip, { ult: true, held: false }).mpCost, 0);
   assert.match(copyTooltip(tip, { ult: false, held: true, uses: 2 }).description, /Còn .*2 lượt.*y$/);
   assert.equal(copyTooltip(tip, null), tip);
-  for (const [skill, ms] of [[316301,16000], [318301,30000], [320201,25000], [342301,20000], [819031,0]]) {
+  for (const [skill, ms] of [[316301,16000], [318301,36000], [320201,25000], [342301,20000], [819031,0]]) {
     const actual = copyTooltip(tip, { ult: true, held: true, skill });
     assert.equal(actual.cooldownMs, ms);
     if (skill === 819031) assert.match(actual.description, /0,5 giây, 0,5 giây và 1,5 giây/);

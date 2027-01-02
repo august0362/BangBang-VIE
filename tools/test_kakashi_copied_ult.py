@@ -147,7 +147,7 @@ class CopyRulesTest(CopyBase):
         self.assertEqual(self.layers(self.player, HOLD), 0)
 
     def test_copied_cooldown_matches_donors_with_custom_timers(self):
-        for tank, ms in ((42, 16000), (44, 30000), (46, 25000), (67, 20000)):
+        for tank, ms in ((42, 16000), (44, 36000), (46, 25000), (67, 20000)):
             with self.subTest(tank=tank):
                 self.donor = 10000000 + tank
                 self.setUp()
@@ -372,7 +372,7 @@ class SharedEffectsTest(CopyBase):
         self.arena.handle_for(1, 510, payload)
         self.assertEqual(view.reflections, [])
         self.advance(500)
-        self.assertEqual(self.hits, [(1800, 'physical', False)])
+        self.assertEqual(self.hits, [(1440, 'physical', False)])
         self.assertFalse(self.player.has_buff(351431, self.now()))
 
     def test_lubu_r_needs_no_extra_chakra(self):
@@ -398,7 +398,7 @@ class SharedEffectsTest(CopyBase):
             packet = struct.pack('<IIBhhB', self.arena.scene_id, 0, 1, *PLAYER, flag)
             NativeGuard._validate_m4(None, 503, packet)
             with self.assertRaises(ValueError):
-                NativeGuard._validate_m4(None, 503, packet[:-1]+b'\x05')
+                NativeGuard._validate_m4(None, 503, packet[:-1]+b'\x06')
         self.shoot()
         self.advance(300)
         self.player.mp = 0
