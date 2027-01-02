@@ -283,7 +283,7 @@ class BattleArena:
         info = normalize_actor_info(info, self.ruleset, copy=False)
         if 4 in self.disabled_slots:
             info.pop('guild', None)
-        if self.geometry.id in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,80,81,130,169,170):
+        if self.geometry.id in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,80,81,130,169,170,174):
             spawns={c:self.geometry.spawn(c) for c in (1,2)}
         if self.geometry.id in PVE_MAPS or self.geometry.id == 40002:
             if state['room'].get('room_type') != (7 if self.geometry.id == 40002 else 4) or camp != 1:
@@ -313,7 +313,7 @@ class BattleArena:
                 if self.ablations:
                     self.pk['ablations'] = dict(self.ablations)
             return
-        if self.geometry.id in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,80,81,130,169,170):
+        if self.geometry.id in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,80,81,130,169,170,174):
             from bangbang.services.bot_setup_service import room_bots
             from bangbang.gameplay.modes.pvp.pk_rules import initialize
             from bangbang.gameplay.tanks.robo import RoboActions,MayaChieftain
@@ -361,10 +361,10 @@ class BattleArena:
             self.pk['ruleset'] = self.ruleset.to_dict()
             if self.ablations:
                 self.pk['ablations'] = dict(self.ablations)
-            if self.geometry.id in (12,14,50,169):
+            if self.geometry.id in (12,14,50,169,174):
                 from bangbang.gameplay.modes.pvp.base_mode import install as install_base
                 install_base(self)
-            if self.geometry.id in (1,4,9,10,12,14,17,21,30,40,34,35,36,37,50,70,169,170):
+            if self.geometry.id in (1,4,9,10,12,14,17,21,30,40,34,35,36,37,50,70,169,170,174):
                 self.pk['intro_until']=self.clock()+3000
                 # Presentation-only native locks; the arena gate below is the
                 # authority, unaffected by tank CC immunity or cleanse skills.
@@ -390,7 +390,7 @@ class BattleArena:
             if self.geometry.id==21:
                 from bangbang.gameplay.maps.lightning_map import install as install_lightning
                 install_lightning(self)
-            if self.geometry.id in (4,12,14,17,21,30,40,34,35,36,50,70,169):
+            if self.geometry.id in (4,12,14,17,21,30,40,34,35,36,50,70,169,174):
                 self.pk['air_drop_due_at']=(2**63-1) if self.disable_map_buffs else (self.pk['begin']+60000)
             if self.geometry.id==1:
                 from bangbang.gameplay.maps.maya_map import install as install_maya
@@ -405,7 +405,7 @@ class BattleArena:
                 from bangbang.gameplay.modes.pvp import battle_quests
                 battle_quests.install(self)
             ready=self.pk.get('intro_until',self.clock())
-            self.queue(ready if self.geometry.id in (1,4,9,10,12,14,17,21,30,40,34,35,36,37,50,70,169,170) else ready+50,self._map_tick)
+            self.queue(ready if self.geometry.id in (1,4,9,10,12,14,17,21,30,40,34,35,36,37,50,70,169,170,174) else ready+50,self._map_tick)
             for actor in self.actors.values():
                 if self.entertainment_mode == 'firepower':
                     from bangbang.gameplay.modes.entertainment.firepower_mode import apply_spawn_stats
@@ -681,6 +681,7 @@ class BattleArena:
             try:
                 if flight is not None and self._aquaman_absorbs(owner,flight,due):
                     packets.append(scene(expired_bullets=(struct.pack('<I',flight['id']),)))
+                    packets.extend(callback.__self__.flight_cancelled(flight,due))
                     continue
                 wall_due = self._water_blocked_flight(flight,due) if flight else None
                 # Process contacts before the wall using the existing executor,
@@ -694,6 +695,7 @@ class BattleArena:
                         self.pending = remaining
                         heapq.heapify(self.pending)
                         packets.append(scene(expired_bullets=(struct.pack('<I',flight['id']),)))
+                        packets.extend(callback.__self__.flight_cancelled(flight,wall_due))
             finally:
                 self.damage_context = None
                 self.current_flight = None
@@ -796,11 +798,11 @@ class BattleArena:
         if self.geometry.id in PVE_MAPS and not self.pk['finished']:
             from bangbang.gameplay.modes.pve.pve_rules import tick as pve_tick
             packets+=pve_tick(self,now)
-        if self.geometry.id in (4,12,14,17,21,30,40,34,35,36,50,70,169) and not self.pk['finished'] and not self.disable_map_buffs:
+        if self.geometry.id in (4,12,14,17,21,30,40,34,35,36,50,70,169,174) and not self.pk['finished'] and not self.disable_map_buffs:
             quicksand = _quicksand_map_mod or _get_quicksand_map()
             for actor in self.actors.values():packets+=quicksand.apply_bonuses(actor,now)
             packets+=map_objects.air_drop_tick(self,now)
-        if self.geometry.id in (12,14,50,169) and not self.pk['finished']:
+        if self.geometry.id in (12,14,50,169,174) and not self.pk['finished']:
             packets+=(_base_mode_mod or _get_base_mode()).tick(self,now)
         if self.geometry.id in (30,40) and not self.pk['finished']:
             from bangbang.gameplay.modes.pvp.death_mode import hazard_tick
@@ -1924,7 +1926,7 @@ class TankActions:
                     packets.append(private(self,(1588,b'')))
                 return packets
             delay=10000 if self.info.get('bomb_cart') else 30000 if self.info.get('robo') or self.info.get('mascot') or self.info.get('totem') else 3000 if self.arena._is_happy_ffa and not self.info.get('npc_template') else 4000 if self.arena.entertainment_mode == 'fireball' and not self.info.get('npc_template') else 5000 if self.arena.pk and not self.info.get('npc_template') else 2000
-            if self.arena.geometry.id in (12,14,50,70,169) and not self.info.get('npc_template'):
+            if self.arena.geometry.id in (12,14,50,70,169,174) and not self.info.get('npc_template'):
                 from bangbang.gameplay.modes.pvp.base_mode import respawn_delay
                 delay=respawn_delay(self.arena,now)
             if self.arena._is_firepower and not self.info.get('npc_template'):
@@ -2144,6 +2146,8 @@ class TankActions:
                     reductions.extend(D(str(x)) for x in extra_drs)
         source_penalties = self.indomitable_aura_penalty(target, now)
         outgoing_bonus = D('.15') if map_buffs_on and self.has_buff(MAP_BUFF_FURY, now) else _ZERO
+        if self.arena.geometry.id == 174 and self.has_buff(4099, now):
+            outgoing_bonus += D('.15')
         armor_reduction = sum((D('.2') if t in (306101,306102) else D('.4'))
                               for t in ((306101,306311) if school=='physical' else (306102,306321))
                               if target.has_buff(t,now))
@@ -2159,6 +2163,17 @@ class TankActions:
         src_cond_mult = D(1) if disable_passives else (
             self.damage_bonus(target)*(1+D('.1')*self.burning_count(now) if self.info['tank_id']==10000105 else 1)
         )
+        if not basic and not reflected and resolved_damage is None and self.arena.geometry.id == 174:
+            _slot = getattr(self.arena, 'current_slot', None)
+            if _slot not in (1, 2, 4, 10):
+                _recap = getattr(self.arena, 'recap_action', None)
+                if _recap and _recap[0] == self.id and _recap[2] in (1, 2, 4, 10):
+                    _slot = _recap[2]
+            if _slot in (1, 2, 4, 10):
+                from bangbang.gameplay.modifiers.battle_levels import skill_damage_multiplier
+                _mult = skill_damage_multiplier(self, _slot)
+                if _mult != 1:
+                    raw = D(raw) * _mult
         amount = damage_amount(raw,school=school,armor=0 if ignore_armor else target.combat_stat(armor,now),
                                armor_constant=getattr(target,'pve_armor_constant',300),
                                critical=crit,can_critical=basic and school!='true',
@@ -2282,6 +2297,9 @@ class TankActions:
                                        self.combat_stat('iAttack',now) if attacker_ap is None else attacker_ap))
         if basic and not no_proc and hit.hp_loss>0:
             packets.extend(target.on_basic_damage(self,hit,now))
+            if self.arena.geometry.id==174:
+                from bangbang.gameplay.modes.pvp.jungle_mode import on_basic_hit
+                packets.extend(on_basic_hit(self,target,now))
         if not basic and hit.potential_damage>0:
             packets.extend(target.on_skill_damage(self,hit,now))
         if self._has_damage_dealt_hook and not no_proc:
@@ -2377,7 +2395,7 @@ class TankActions:
         self.position, self.motion, self.forced_until = self.spawn, None, 0
         self.last_speed = int(self.stats['iSpeed'])
         map_bonuses=[]
-        if self.arena.geometry.id in (1,4,12,14,17,21,30,40,34,35,36,50,70,169,170) and not getattr(self.arena, 'disable_map_buffs', False):
+        if self.arena.geometry.id in (1,4,12,14,17,21,30,40,34,35,36,50,70,169,170,174) and not getattr(self.arena, 'disable_map_buffs', False):
             from bangbang.gameplay.maps.quicksand_map import apply_bonuses
             map_bonuses=apply_bonuses(self,now)
         spawn_packets = [] if (getattr(self.arena, 'disable_passives', False) and not self.info.get('npc_template')) else self.on_spawn(now)
@@ -2667,6 +2685,9 @@ class TankActions:
         if kind.startswith('guild_'):
             from bangbang.gameplay.modifiers.guild_combat import event
             return event(self,now,kind,data)
+        if kind=='red_burn':
+            from bangbang.gameplay.modes.pvp.jungle_mode import red_burn
+            return red_burn(self,now,*data)
         if kind=='map_ammo_shot':
             from bangbang.gameplay.maps.map_objects import launch_extra
             return launch_extra(self,data[0],now)
@@ -2711,6 +2732,10 @@ class TankActions:
     def on_bullet_hit(self, flight, target, now):
         return []
 
+    def flight_cancelled(self, flight, now):
+        """A water wall or another tank's skill removed this projectile. Skills that wait for it must end here."""
+        return []
+
     def _correct_walk_position(self, current, water, now):
         geometry = self.arena.geometry
         if (not geometry.can_walk_to(current) or not geometry.has_walk_exit(current)
@@ -2732,6 +2757,16 @@ class TankActions:
         now = self.clock()
         packets = self.arena.tick(now)
         if not self.arena.input_open(now,self):
+            return packets
+        if message==621:
+            from bangbang.network.combat_codecs import read_skill_upgrade
+            from bangbang.gameplay.modifiers.battle_levels import upgrade_skill
+            try:
+                scene_id, slot = read_skill_upgrade(payload)
+            except ValueError:
+                return packets
+            if scene_id == self.scene_id:
+                packets.extend(upgrade_skill(self, slot, now))
             return packets
         if message==501 and len(payload)>=9:
             x,y,direction,scene_id = struct.unpack_from('<HHBI',payload)

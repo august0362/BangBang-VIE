@@ -2,6 +2,7 @@
 import math
 import struct
 
+from bangbang.gameplay.modes.pvp import jungle_mode
 from bangbang.gameplay.tanks.robo import RoboActions
 from bangbang.engine.combat_math import D
 from bangbang.engine.collision import actor_contact,point_at,rect_contact
@@ -71,9 +72,11 @@ def install(arena):
         if not actor.info.get('npc_template'):actor.info.update(battle_level=1,battle_exp=0)
     arena.pk['base_waves']=[dict(wave_index=i,wave_due_at=arena.pk['begin']+d['begin_seconds']*1000)
                             for i,d in enumerate(arena.geometry.data['base_waves'])]
+    if arena.geometry.id==174:jungle_mode.install(arena)
 
 
 def tick(arena,now):
+    if arena.geometry.id==174:return jungle_mode.tick(arena,now)
     packets=[]
     for wave in arena.pk['base_waves']:
         if now<wave['wave_due_at']:continue
@@ -92,6 +95,7 @@ def respawn_delay(arena,now):
 
 def firing_position(arena,actor,target,now,*,reach=None):
     """Reachable firing cells, never a solid building's centre or hidden bodies."""
+    if arena.geometry.id==174:return jungle_mode.firing_position(arena,actor,target,now,reach=reach)
     from bangbang.ai.legacy_policy import Navigation
     if not hasattr(arena,'navigation'):arena.navigation=Navigation(arena.geometry)
     nav=arena.navigation;pos=actor.position_at(now);source=nav.nearest(pos)
@@ -143,6 +147,7 @@ def firing_position(arena,actor,target,now,*,reach=None):
 
 def goal(arena,actor,seen,now,brain=None):
     """Buildings/routes are public; mobile threats come only from delayed samples."""
+    if arena.geometry.id==174:return jungle_mode.goal(arena,actor,seen,now,brain)
     pos=actor.position_at(now)
     homes={a.camp:a for a in arena.actors.values() if a.info.get('base')}
     home=homes[actor.camp]
@@ -171,6 +176,11 @@ def goal(arena,actor,seen,now,brain=None):
 
 
 def targets(actor,brain,seen,tanks,allies,objective,now):
+    if actor.arena.geometry.id==174:return jungle_mode.targets(actor.arena,actor,seen,tanks,allies,objective,now)
+    return targets_near(actor,brain,seen,tanks,allies,objective,now)
+
+
+def targets_near(actor,brain,seen,tanks,allies,objective,now):
     """Only delayed observations can cause a combat target switch."""
     pos=actor.position_at(now)
     if objective and objective[0]=='base_defend':

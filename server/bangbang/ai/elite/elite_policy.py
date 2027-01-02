@@ -949,13 +949,16 @@ def decide(arena, actor, brain, seen, now):
     objective = order['task'], tuple(order['goal'])
     repair_blocker = _recover_blocker(arena, actor, brain, delivered, now) if recovering else None
     blocker = repair_blocker or legacy.bot_obstacles.selected(brain, nearby, objective, pos)
+    box = _happy_box(arena, nearby, tanks, pos, objective[1]) if blocker is None and not recovering else None
+    if box is not None:
+        blocker = box
     # Only fire at a barrier after a real blocked step or when it intersects
     # the public objective approach, and never let it outrank a close fight.
     nearby = [s for s in nearby if s is repair_blocker or not s.get('barrier') or
-              (not recovering and (not tanks or arena.geometry.id in BASE_MAPS)
+              (not recovering and (not tanks or box is not None or arena.geometry.id in BASE_MAPS)
                and (s is blocker or (arena.geometry.id in (12, 14, 21, 34, 35, 50, 70, 169)
                     and rect_contact(pos, objective[1], (tuple(s['turret_rect']),)) is not None)))]
-    candidates = [repair_blocker] if repair_blocker is not None else tanks or nearby
+    candidates = [repair_blocker] if repair_blocker is not None else [box] if box is not None else tanks or nearby
     if arena.geometry.id == 70 and not recovering:
         from bangbang.gameplay.modes.pvp.escort_mode import targets
         candidates = targets(actor, nearby, tanks, objective)
@@ -982,7 +985,9 @@ def decide(arena, actor, brain, seen, now):
     exclude = (tuple(target['turret_rect']),) if target.get('turret_rect') else ()
     blocked = arena.geometry.wall_contact(pos, target['pos'], exclude=exclude) is not None
     if not retreat:
-        if target.get('barrier') or target.get('structure') and arena.geometry.id in BASE_MAPS:
+        if target is box:
+            _set_goal(brain, order['goal'])  # Keep walking while the boxes ahead are shot open.
+        elif target.get('barrier') or target.get('structure') and arena.geometry.id in BASE_MAPS:
             from bangbang.gameplay.modes.pvp.base_mode import firing_position
             structure = arena.actors.get(target['id'])
             if structure is not None and structure.generation == target['generation']:
@@ -1001,6 +1006,17 @@ def decide(arena, actor, brain, seen, now):
                             dest, retreat, blocked, recovering, now)
     brain['elite_native_goal'] = brain['goal'] != tactical_goal
     return packets
+
+
+def _happy_box(arena, nearby, tanks, pos, goal):
+    """Maps 80 and 81 wall every tank in with boxes: shoot one open while no enemy is in the line of fire."""
+    if getattr(arena, 'entertainment_mode', None) != 'happy' or any(
+            arena.geometry.wall_contact(pos, s['pos']) is None for s in tanks):
+        return None
+    boxes = [s for s in nearby if s.get('barrier') and arena.geometry.wall_contact(
+        pos, s['pos'], exclude=(tuple(s['turret_rect']),) if s.get('turret_rect') else ()) is None]
+    ahead = [s for s in boxes if math.dist(s['pos'], goal) < math.dist(pos, goal)]
+    return min(ahead or boxes, default=None, key=lambda s: (math.dist(pos, s['pos']) + math.dist(s['pos'], goal), s['id']))
 
 
 def _projectile_risk(pos, point, shots, now, move_speed):

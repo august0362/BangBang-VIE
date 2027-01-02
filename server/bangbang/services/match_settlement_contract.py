@@ -9,7 +9,7 @@ from typing import Any, Callable, Iterable
 from bangbang.persistence import storage
 
 ENTERTAINMENT_MODES = frozenset({"happy", "fireball", "firepower", "clone"})
-BASE_MAP_IDS = frozenset({12, 14, 50, 169})
+BASE_MAP_IDS = frozenset({12, 14, 50, 169, 174})
 OCCUPY_MAP_IDS = frozenset({7, 9, 10, 37, 170})
 VALID_RESULTS = frozenset({"win", "loss", "draw"})
 

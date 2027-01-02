@@ -192,6 +192,8 @@ EXTRA_BUFF_ROWS = {
     # Black Panther's Vibranium armour: one stack per 5% stored energy, and the rest after a burst (client rows in panther.js).
     375431: {'nBuffId': '375431', 'nEffectType': '0', 'iPersistTime': '-1', 'iStackCount': '20', 'iAspect': '1'},
     375435: {'nBuffId': '375435', 'nEffectType': '0', 'iPersistTime': '5000', 'iStackCount': '1', 'iAspect': '1'},
+    # Map 174 Demon Boss team buff: +15% outgoing damage for 90s (client row in jungle_map.js).
+    4099: {'nBuffId': '4099', 'nEffectType': '0', 'iPersistTime': '90000', 'iStackCount': '1', 'iAspect': '1', 'isShow': '1'},
 }
 
 

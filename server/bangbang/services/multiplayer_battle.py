@@ -19,7 +19,7 @@ import time
 import uuid
 
 from bangbang.persistence import async_checkpoint, storage
-from bangbang.network.combat_codecs import MAP_PING_BODY, MAP_PING_REQUEST
+from bangbang.network.combat_codecs import MAP_PING_BODY, MAP_PING_REQUEST, SKILL_UPGRADE_BODY, SKILL_UPGRADE_REQUEST
 from bangbang.services import perf_metrics as perf
 
 log = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ TICK_SECONDS = .02
 LOADING_TIMEOUT = 20.0
 DISCONNECT_GRACE = 120.0
 QUEUE_BYTES = 4 * 1024 * 1024
-INPUT_MIN_BYTES = {501: 9, 503: 13, 510: 12, 514: 8, MAP_PING_REQUEST: MAP_PING_BODY.size}
+INPUT_MIN_BYTES = {501: 9, 503: 13, 510: 12, 514: 8, MAP_PING_REQUEST: MAP_PING_BODY.size, SKILL_UPGRADE_REQUEST: SKILL_UPGRADE_BODY.size}
 DDL = ('CREATE TABLE IF NOT EXISTS multiplayer_matches ('
        'room_id INTEGER PRIMARY KEY,match_uuid TEXT UNIQUE NOT NULL,phase TEXT NOT NULL,'
        'state TEXT NOT NULL,arena TEXT,updated_ms INTEGER NOT NULL)')

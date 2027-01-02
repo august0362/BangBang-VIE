@@ -76,7 +76,7 @@ class Navigation:
         queue=deque([source]);seen={source}
         while queue:
             p=queue.popleft()
-            if self.geometry.id in (14,19,70):
+            if self.geometry.id in (14,19,70,174):
                 # Same edge order as the original flood fill; unchanged edges
                 # survive local obstacle invalidation and can be reused here.
                 for q,_ in self.neighbors(p):
@@ -90,7 +90,7 @@ class Navigation:
         return component
 
     def _clear(self,a,b):
-        if (self.geometry.id in (14,19,70) and max(abs(y-x) for x,y in zip(a,b))<=24
+        if (self.geometry.id in (14,19,70,174) and max(abs(y-x) for x,y in zip(a,b))<=24
                 and all(v==round(v) for v in (*a,*b))):
             # Native walking checks the destination cell for a single step.
             # Reuse endpoint checks instead of repeating the same terrain/NPC
@@ -164,7 +164,7 @@ class Navigation:
             reachable=self.reachable(source)
             cells=[p for p in cells if p in reachable]
             if not cells:
-                if self.geometry.id not in (12,14,50,169):return []
+                if self.geometry.id not in (12,14,50,169,174):return []
                 # A base can sit behind cover wider than the local probe.
                 # Approach its reachable edge so observed blockers can be shot.
                 cells=reachable
@@ -215,8 +215,8 @@ class Navigation:
         # cannot approach it below 64px; avoid repeated distance work there.
         bounds=((min(p[0] for p in blockers)-64,min(p[1] for p in blockers)-64,
                  max(p[0] for p in blockers)+64,max(p[1] for p in blockers)+64)
-                if blockers and self.geometry.id in (14,19,70) else None)
-        fast_map = self.geometry.id in (14,19,70)
+                if blockers and self.geometry.id in (14,19,70,174) else None)
+        fast_map = self.geometry.id in (14,19,70,174)
         neighbors_fn = self.neighbors if fast_map else self._neighbors
         max_expansions = 1000 if (blockers or threats) else 1500
         for _ in range(max_expansions):
@@ -278,8 +278,8 @@ def _visible_kind(arena,observer,target,now,*,navigation=False):
     """Target eligibility, shared by the same-camp scouts of one observation."""
     if arena.geometry.id==35 and observer.info.get('robo') and target.info.get('map_object'):
         return None  # Robo keeps map19's combat-target patrol policy.
-    turret=(arena.geometry.id in (1,9,10,12,14,17,21,35,36,37,50,70,169,170) and target.info.get('map_turret') or arena.geometry.id in (12,14,50,169) and target.info.get('base'))
-    barrier=(arena.geometry.id in (12,14,50,70,169) and target.info.get('map_object') and not turret or arena.geometry.id==21 and target.info.get('energy_barrier') or
+    turret=(arena.geometry.id in (1,9,10,12,14,17,21,35,36,37,50,70,169,170,174) and target.info.get('map_turret') or arena.geometry.id in (12,14,50,169,174) and target.info.get('base'))
+    barrier=(arena.geometry.id in (12,14,50,70,169,174) and target.info.get('map_object') and not turret or arena.geometry.id==21 and target.info.get('energy_barrier') or
                  arena.geometry.id==34 and target.info.get('map_object') and target.info.get('npc_template') in (2034,2035) or
                  arena.geometry.id==35 and target.info.get('npc_template')==2039 and
                  any(math.dist(target.position,p['position'])<300 for p in arena.geometry.data['portals']))
@@ -770,6 +770,11 @@ def useful_last_stand(actor,allies,tanks,now):
 
 
 def seek_repair(arena,actor,brain,seen,now):
+    if arena.geometry.id==174:
+        # Repair at home; the boxes are far apart on this large map.
+        from bangbang.gameplay.modes.pvp.jungle_mode import home_goal
+        brain['goal']=home_goal(arena,actor,now)
+        return True
     from bangbang.gameplay.maps.map_objects import repair_contact
     if now<getattr(actor,'repair_ready_at',0) or actor.has_buff(10,now):return False
     if not hasattr(arena,'navigation'):arena.navigation=Navigation(arena.geometry)
@@ -865,7 +870,7 @@ def decide(arena,actor,brain,seen,now):
     if arena.geometry.id in (30,40):
         from bangbang.gameplay.modes.pvp.death_mode import survival_goal
         objective=survival_goal(arena,actor,brain,now)
-    elif arena.geometry.id in (12,14,50,169) and not recovering:
+    elif arena.geometry.id in (12,14,50,169,174) and not recovering:
         from bangbang.gameplay.modes.pvp.base_mode import goal
         objective=goal(arena,actor,nearby,now,brain)
     elif arena.geometry.id in (7,9,10,37,170) and not recovering:
@@ -901,8 +906,8 @@ def decide(arena,actor,brain,seen,now):
     # Keep mode/combat priorities. The additional blocker must have prevented
     # a real native walk step and survived the normal observation delay.
     nearby=[s for s in nearby if not s.get('barrier') or
-            ((not tanks or arena.geometry.id in (12,14,50,169)) and not recovering and
-             (s is blocker or (arena.geometry.id in (12,14,21,34,35,50,70,169) and objective and
+            ((not tanks or arena.geometry.id in (12,14,50,169,174)) and not recovering and
+             (s is blocker or (arena.geometry.id in (12,14,21,34,35,50,70,169,174) and objective and
               rect_contact(pos,objective[1],(tuple(s['turret_rect']),)) is not None)))]
     brain['objective']=objective[0] if objective else None
     if not recovering:
@@ -919,7 +924,7 @@ def decide(arena,actor,brain,seen,now):
         if not candidates:
             brain['target']=None;brain['goal']=objective[1] if objective else pos
             return support(arena,actor,allies,seen if actor.info['tank_id']==10000112 else nearby,now,brain,recovering)
-    if arena.geometry.id in (12,14,50,169) and not recovering:
+    if arena.geometry.id in (12,14,50,169,174) and not recovering:
         from bangbang.gameplay.modes.pvp.base_mode import targets
         candidates=targets(actor,brain,nearby,tanks,allies,objective,now)
         if not candidates:
@@ -931,7 +936,7 @@ def decide(arena,actor,brain,seen,now):
     brain['target']=target['id'];distance=math.dist(pos,target['pos']);dest=aim(arena,actor,target,now)
     exclude=(tuple(target['turret_rect']),) if target.get('turret_rect') else ()
     blocked=arena.geometry.wall_contact(pos,target['pos'],exclude=exclude) is not None
-    outnumbered=sum(arena.geometry.id not in (12,14,50,169) or math.dist(pos,s['pos'])<480 for s in tanks)>len(allies)+1
+    outnumbered=sum(arena.geometry.id not in (12,14,50,169,174) or math.dist(pos,s['pos'])<480 for s in tanks)>len(allies)+1
     retreat=recovering or not commit and (ratio<.28 and not bot_ai10.soul(actor) or outnumbered and ratio<.55)
     tank=actor.info['tank_id'];desired=(bot_ai01.desired_range(actor) if tank in bot_ai01.TANKS
                                       else bot_ai02.desired_range(actor) if tank in bot_ai02.TANKS
@@ -957,9 +962,11 @@ def decide(arena,actor,brain,seen,now):
     if recovering:
         pass  # Keep the box/queue destination; shooting can still cover retreat.
     elif retreat:
+        from bangbang.gameplay.modes.pvp.jungle_mode import home_goal as jungle_home
         brain['goal']=(objective[1] if arena.geometry.id in (30,40) else
+                       jungle_home(arena,actor,now) if arena.geometry.id==174 else
                        arena.geometry.spawn(actor.camp,actor.info.get('spawn_index',0),respawn=True))
-    elif target.get('barrier') or arena.geometry.id in (12,14,50,169) and target.get('structure'):
+    elif target.get('barrier') or arena.geometry.id in (12,14,50,169,174) and target.get('structure'):
         from bangbang.gameplay.modes.pvp.base_mode import firing_position
         reach=(bot_ai20.basic_range(actor,now) if tank in bot_ai20.TANKS else
                bot_ai19.basic_range(actor,now) if tank in bot_ai19.TANKS else
@@ -1073,7 +1080,7 @@ def _native_combat(arena,actor,brain,seen,nearby,allies,target,dest,retreat,bloc
                  bot_ai05.basic_range(actor,now) if tank in bot_ai05.TANKS else
                  bot_ai04.basic_range(actor,now) if tank in bot_ai04.TANKS else
                  bot_ai03.basic_range(actor,now) if tank in bot_ai03.TANKS else int(actor.stats['nFireRange']))
-    if target.get('barrier') or arena.geometry.id in (12,14,50,169) and target.get('structure'):
+    if target.get('barrier') or arena.geometry.id in (12,14,50,169,174) and target.get('structure'):
         if distance<=basic_range and arena.geometry.wall_contact(pos,dest,exclude=exclude) is None:
             if tank==10000063 and not actor.has_buff(338302,now) and not retreat:
                 packets=perform(arena,actor,2,pos,actor.id,now)
@@ -1243,7 +1250,7 @@ def tick(arena,now):
     from bangbang.ai.policy import policy_for,ELITE
     packets=[]
     for actor in list(arena.actors.values()):
-        if human(actor) or not actor.alive or (actor.info.get('npc_template') and not (actor.info.get('robo') or actor.info.get('base_robot') or actor.info.get('mascot') or actor.info.get('map_spider'))):continue
+        if human(actor) or not actor.alive or actor.info.get('creep') or (actor.info.get('npc_template') and not (actor.info.get('robo') or actor.info.get('base_robot') or actor.info.get('mascot') or actor.info.get('map_spider'))):continue
         brain=arena.bot_brains.setdefault(actor.id,dict(generation=actor.generation,notice_at=now+arena.rng.randint(180,350),observations=[],path=[]))
         if brain['generation']!=actor.generation:
             brain.clear();brain.update(generation=actor.generation,notice_at=now+250,observations=[],path=[])

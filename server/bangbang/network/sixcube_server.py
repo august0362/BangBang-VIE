@@ -53,7 +53,7 @@ from bangbang.services import prebattle_selection
 from bangbang.services import character_service as characters
 from bangbang.services import guild_service as guilds
 from bangbang.network import guild_codecs as guild_protocol
-from bangbang.network.combat_codecs import MAP_PING_REQUEST
+from bangbang.network.combat_codecs import MAP_PING_REQUEST, SKILL_UPGRADE_REQUEST
 from bangbang.gameplay.modifiers import guild_combat
 import queue
 from bangbang.gameplay.modifiers import skin_effects
@@ -1964,7 +1964,7 @@ def _client_handler(conn: socket.socket, addr) -> None:
                         if arena:
                             send_actions(arena.tactical_ping(arena.player, payload))
 
-                    elif mid in (501, 503, 510, 514):
+                    elif mid in (501, 503, 510, 514, SKILL_UPGRADE_REQUEST):
                         # Dispatch only tanks with implemented base mechanics.
                         battle = session_state["battle"]
                         if battle and battle.get("entered") and battle.get("actions"):

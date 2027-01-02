@@ -4,6 +4,9 @@ import struct
 MAP_PING_REQUEST = 620
 MAP_PING_NOTICE = 1780
 MAP_PING_BODY = struct.Struct('<IBHH')
+SKILL_UPGRADE_REQUEST = 621
+SKILL_UPGRADE_NOTICE = 1998
+SKILL_UPGRADE_BODY = struct.Struct('<IB')
 
 # Optional C503 byte for Triệu Vân's second Space.
 LONG_SAT_PRESS, LONG_SAT_TAP, LONG_SAT_DRAG = 1, 2, 3
@@ -31,6 +34,23 @@ def read_map_ping(payload):
 
 def map_ping_notice(scene_id, owner_id, kind, x, y):
     return MAP_PING_NOTICE, struct.pack('<IIBHH', scene_id, owner_id, kind, x, y)
+
+
+def read_skill_upgrade(payload):
+    if len(payload) != SKILL_UPGRADE_BODY.size:
+        raise ValueError('Skill upgrade payload length')
+    scene_id, slot = SKILL_UPGRADE_BODY.unpack(payload)
+    if not scene_id or slot not in (1, 2, 4, 10):
+        raise ValueError('Skill upgrade scene or slot')
+    return scene_id, slot
+
+
+def skill_ranks_notice(level, points, ranks):
+    return SKILL_UPGRADE_NOTICE, struct.pack(
+        '<BBBBBB', int(level), int(points),
+        int(ranks.get('1', 0)), int(ranks.get('2', 0)),
+        int(ranks.get('4', 0)), int(ranks.get('10', 0)),
+    )
 
 
 def props(skill, slot, count=-1, end=0, next_charge=0):

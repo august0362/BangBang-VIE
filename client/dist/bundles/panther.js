@@ -16,11 +16,12 @@ export const ARMOR_STEPS = 20;
 export const REST_BUFF = 375435;       // no new energy for 5 seconds after a burst
 export const FINALE_SKILL = 375436;    // the last cut of Space; its event carries the radius like the wave
 
-export const ARMOR_DESC = "Giảm 20% sát thương vật lý và năng lượng, 15% sát thương chuẩn. Khống chế từ địch có 20% cơ hội bị vô hiệu. Nếu trúng, thời gian khống chế giảm 20%. Cứ mất 1,5% máu tối đa thì tích 1 tầng, tối đa 20 tầng. Từ 10 tầng: E đổi thành Bộc Phát Vibranium, càng nhiều tầng càng mạnh.";
+export const ARMOR_DESC = "Giảm 20% sát thương vật lý và năng lượng, 15% sát thương chuẩn. Khống chế từ địch có 20% cơ hội bị vô hiệu. Nếu trúng, thời gian khống chế giảm 20%. Cứ mất 1,5% máu tối đa thì tích 1 tầng, tối đa 20 tầng. Từ 10 tầng: E đổi thành Bộc Phát Vibranium, càng nhiều tầng càng mạnh. Bị choáng liên tục 3 giây mà có từ 10 tầng: giáp tự nổ tại chỗ và giải khống chế.";
 export const REST_DESC = "Giáp vừa bộc phát, 5 giây sau mới tích tầng tiếp. Giảm 20% sát thương vật lý và năng lượng, 15% sát thương chuẩn. Khống chế từ địch có 20% cơ hội bị vô hiệu. Nếu trúng, thời gian khống chế giảm 20%.";
 export const PASSIVE_DESC = [
   "• Tăng #COLOR_00ff00_30%_END# tốc độ di chuyển, đi xuyên qua xe khác.",
   "• #COLOR_fff333_Giáp Vibranium_END#: giảm #COLOR_00ff00_20%_END# sát thương vật lý và năng lượng, #COLOR_00ff00_15%_END# sát thương chuẩn. Khống chế từ địch có #COLOR_00ff00_20%_END# cơ hội bị vô hiệu. Nếu trúng, thời gian khống chế giảm #COLOR_00ff00_20%_END#. Cứ mất #COLOR_00ff00_1,5%_END# máu tối đa thì tích 1 tầng, tối đa #COLOR_00ff00_20_END# tầng, tan dần sau #COLOR_00ff00_8 giây_END# không mất máu.",
+  "• Bị choáng liên tục #COLOR_00ff00_3 giây_END# mà có từ #COLOR_00ff00_10_END# tầng: giáp tự nổ tại chỗ và giải khống chế.",
 ].join("#ENTER#");
 export const BURST_DESC = [
   "• #COLOR_fff333_Nhấn nhanh_END#: nổ ngay tại chỗ.",

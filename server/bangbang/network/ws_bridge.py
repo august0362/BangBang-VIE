@@ -32,7 +32,11 @@ import time
 from http import HTTPStatus
 from urllib.parse import parse_qs, urlsplit
 from bangbang.network.battle_motion import MotionRelay
-from bangbang.network.combat_codecs import AUTO_BASIC_INPUT, BURST_HERE_INPUT, COPY_ULT_INPUT, DROP_COPY_INPUT, COPY_LONG_SAT_PRESS, COPY_LONG_SAT_DRAG, LONG_SAT_INPUTS, MAP_PING_REQUEST, read_map_ping
+from bangbang.network.combat_codecs import (
+    AUTO_BASIC_INPUT, BURST_HERE_INPUT, COPY_ULT_INPUT, DROP_COPY_INPUT, COPY_LONG_SAT_PRESS,
+    COPY_LONG_SAT_DRAG, LONG_SAT_INPUTS, MAP_PING_REQUEST, SKILL_UPGRADE_REQUEST,
+    read_map_ping, read_skill_upgrade,
+)
 from bangbang.services import client_build
 from bangbang.services import perf_metrics as perf
 
@@ -99,7 +103,7 @@ M8_MESSAGES = frozenset((60000, 60002, 60004, 60006, 60008, 60010, 60014, 350, 5
 ALLOWED_MESSAGES = {
     "AUTH": frozenset((51, 52)),
     "GATE": frozenset((52, 54, 56, 61, 72, 165, 215, 501, 503, 509, 510, 512, 514, 552,
-                       600, 601, 602, 605, 607, 610, 611, 613, 614, MAP_PING_REQUEST)) | M8_MESSAGES,
+                       600, 601, 602, 605, 607, 610, 611, 613, 614, MAP_PING_REQUEST, SKILL_UPGRADE_REQUEST)) | M8_MESSAGES,
     "CHAT": frozenset((54, 60)),
 }
 
@@ -409,6 +413,9 @@ class NativeGuard:
         """
         if mid == MAP_PING_REQUEST:
             read_map_ping(body)
+            return
+        if mid == SKILL_UPGRADE_REQUEST:
+            read_skill_upgrade(body)
             return
         from bangbang.services import character_service as characters
         lengths = {215: 13, 509: 4, 552: 4, 601: 18, 602: 5, 605: 16,

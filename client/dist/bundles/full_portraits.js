@@ -9,12 +9,14 @@ function film(name, {cols, count, w, h, x, y, ms}) {
   const frames = Array.from({length: count}, (_, i) => ({
     sourceFrame: i + 1, sx: (i % cols) * w, sy: Math.floor(i / cols) * h, w, h, nativeW: w, nativeH: h, offsetX: x, offsetY: y,
   }));
-  return {asset: art(`portraits/${name}.png`), frames, frameMs: ms};
+  return {asset: art(`${name.includes("/") ? name : "portraits/" + name}.png`), frames, frameMs: ms};
 }
 const tick = 1000 / 24;
-const moving = (flame, body) => ({asset: body.asset, animation: {mode: "full-layers", frameMs: body.frameMs, layers: [flame, body]}});
+// Layers from back to front; the last one is the body.
+const moving = (...layers) => ({asset: layers.at(-1).asset, animation: {mode: "full-layers", frameMs: layers.at(-1).frameMs, layers}});
 
 const WHOLE = {
+  10648: () => moving(film("mikasa/portrait", {cols: 4, count: 16, w: 227, h: 214, x: 6, y: -29, ms: tick})),
   483: () => still("groot_base"),
   652: () => ({...still("strange_ii"), bitmapOffset: [0, 0]}),
   886: () => still("tsubasa_base"),

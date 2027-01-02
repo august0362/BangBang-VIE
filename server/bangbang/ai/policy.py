@@ -46,6 +46,8 @@ def policy_for(arena, actor):
             or getattr(arena, 'tank_test', False)
             or (arena.state.get('room') or {}).get('room_type') == 4):
         return LEGACY
+    if arena.geometry.id == 174:
+        return LEGACY  # The three-lane plan lives in jungle_mode.goal.
     battle = arena.state.get('battle') or {}
     overrides = battle.get('bot_ai_camps')
     if overrides is not None:

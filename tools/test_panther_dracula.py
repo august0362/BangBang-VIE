@@ -506,6 +506,71 @@ class PantherDraculaTest(KitBattle):
         self.p.on_spawn(self.clock())
         self.charge_to(1)
 
+    def test_wall_that_eats_the_ultimate_does_not_lock_him(self):
+        """Thuy Tinh's water wall (or Aquaman's dash) removes the bolt of R: he must be able to go on."""
+        for how in ('wall', 'aquaman'):
+            with self.subTest(how=how):
+                self.battle(100, 10, dist=300)
+                x, y = PLAYER
+                if how == 'wall':
+                    self.arena.water_rects = lambda now: ((x + 120, y - 100, x + 190, y + 100),)
+                else:
+                    self.arena._aquaman_absorbs = lambda owner, flight, now: bool(flight) and flight['kind'] == 'bullet'
+                with unittest.mock.patch('bangbang.ai.legacy_policy.team_visible', return_value=True):
+                    self.press()
+                self.assertIsNotNone(self.p.combo)
+                self.tick(1500)
+                now = self.clock()
+                self.assertEqual(self.t.hp, self.t.max_hp)
+                self.assertIsNone(self.p.combo)
+                self.assertFalse(self.p.blocked('move', now) or self.p.blocked('attack', now))
+                self.assertGreater(self.p._speed(now), 0)
+
+    def freeze(self, ms):
+        """A freeze by the enemy that really holds him for this long."""
+        self.t._buff(353205, self.clock(), self.p.id, duration=round(ms / .8))
+
+    def test_three_seconds_of_stun_set_the_suit_off(self):
+        self.battle(100, 1)
+        self.fill()
+        self.t._buff(375421, self.clock(), self.p.id, duration=9000)
+        self.freeze(1600)
+        self.tick(1000)
+        self.freeze(5000)  # a second freeze that follows without a pause
+        self.assertEqual(self.waves(self.tick(1900)), 0)
+        self.assertTrue(self.p.blocked('move', self.clock()))
+        packets = self.tick(200)
+        now = self.clock()
+        self.assertEqual(self.waves(packets), 1)
+        self.assertFalse(self.p.has_buff(353205, now) or self.p.has_buff(375421, now))
+        self.assertFalse(self.p.blocked('move', now) or self.p.blocked('attack', now))
+        self.assertGreater(self.p._speed(now), 0)
+        self.assertEqual(self.stacks(), 0)
+        self.tick(400)
+        self.assertLess(self.t.hp, self.t.max_hp)
+        self.freeze(5000)  # the suit rests: nothing to burst with
+        self.assertEqual(self.waves(self.tick(4000)), 0)
+        self.assertTrue(self.p.blocked('move', self.clock()))
+
+    def test_stun_without_energy_or_with_a_pause_changes_nothing(self):
+        self.battle(100, 1)
+        self.charge_to(BURST_STEPS - 1)
+        self.freeze(4500)
+        self.assertEqual(self.waves(self.tick(4000)), 0)
+        self.assertTrue(self.p.blocked('move', self.clock()))
+        self.strike_panther('.03')  # the missing energy arrives while he is still held
+        self.assertEqual(self.waves(self.tick(60)), 1)
+        self.assertFalse(self.p.blocked('move', self.clock()))
+
+        self.battle(100, 1)
+        self.fill()
+        packets = []
+        for _ in range(2):
+            self.freeze(2000)
+            packets += self.tick(2200)
+        self.assertEqual(self.waves(packets), 0)
+        self.assertEqual(self.stacks(), ARMOR_STEPS)
+
     def test_panther_skills_no_longer_drain(self):
         for slot, ms in ((1, 1500), (10, 2500), (2, 5000)):
             with self.subTest(slot=slot):

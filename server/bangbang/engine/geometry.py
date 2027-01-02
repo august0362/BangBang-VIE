@@ -22,6 +22,9 @@ def _definition(database, map_id):
                     walls=map101_walls(),movement_walls=map101_walls(),
                     spawns={'1':[(444,612)],'2':[(780,804)]},
                     respawns={'1':[(444,612)],'2':[(780,804)]},npcs=[],robos=[])
+    if map_id == 174:
+        from bangbang.gameplay.modes.pvp.jungle_mode import geometry
+        return geometry()
     from bangbang.gameplay.modes.pve.pve_catalog import MAPS as PVE_MAPS
     from bangbang.gameplay.modes.entertainment.catalog import ENTERTAINMENT_MAP_IDS
     if map_id in ENTERTAINMENT_MAP_IDS:

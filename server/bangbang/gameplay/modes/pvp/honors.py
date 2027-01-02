@@ -11,7 +11,7 @@ ACTIVE_SLOTS = (1, 2, 4, 10)  # Auras and passives run all match long: they are 
 SUPPORT, MVP = 16, 17  # Unused places of the native 21-int score row, read by battle_insights.js.
 ASSIST_SHARE = .7
 CONTROL_HP = 200  # One second of control is worth this much damage.
-BASE_MAPS = (12, 14, 50, 169)
+BASE_MAPS = (12, 14, 50, 169, 174)
 OBJECTIVE_MAPS = (*BASE_MAPS, 7, 9, 10, 37, 170, 70)  # Bases, capture points, escort.
 
 

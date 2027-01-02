@@ -120,6 +120,9 @@ class MikasaActions(TankActions):
         ident = self.dash.pop('bullet',None) if self.dash else None
         return [scene(expired_bullets=(struct.pack('<I',ident),))] if ident is not None else []
 
+    def flight_cancelled(self,flight,now):
+        return self._end_hook(now) if self.hook is not None and self.hook is flight.get('context') else []
+
     def _flight(self,flight,now):
         if flight['template']!=352501:
             return super()._flight(flight,now)

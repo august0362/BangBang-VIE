@@ -28,7 +28,7 @@ def _sync_bot_pools() -> None:
 REGISTRY.subscribe(_sync_bot_pools)
 PK_MAPS=(1,4,17,18,19,20,21,34,35,36)
 ENTERTAINMENT_MAPS=(80,81,130)
-BOT_MAPS=(70,30,40,7,9,10,12,14,37,50,169,170,*PK_MAPS,*ENTERTAINMENT_MAPS)
+BOT_MAPS=(70,30,40,7,9,10,12,14,37,50,169,170,174,*PK_MAPS,*ENTERTAINMENT_MAPS)
 TEAM_SIZES=(1,3,5)
 MAP_CATEGORIES=('pk','occupy','base','escort','death','entertainment')
 
@@ -109,6 +109,10 @@ MAP_REGISTRY={
         room_name='Phá nhà Địa Cực Dota - 15 phút',team_sizes=(1,3,5),min_per_side=1,max_per_side=5,
         supports_multiplayer=True,supports_bot_ai=('legacy','elite_v1'),duration_sec=900,
         objective='Phá hủy căn cứ đối phương · 15 phút',playable=True),
+    'base_jungle':dict(mode='base_jungle',map_id=174,category='base',group='Phá trụ',name='Thung Lũng Nguyên Tố',wire_mode=1,
+        room_name='Phá nhà Thung Lũng Nguyên Tố - 15 phút',team_sizes=(1,3,5),min_per_side=1,max_per_side=5,
+        supports_multiplayer=True,supports_bot_ai=('legacy','elite_v1'),duration_sec=900,
+        objective='Ba đường lính, quái rừng, buff đỏ và buff xanh. Phá hủy căn cứ đối phương · 15 phút',playable=True),
     'escort_bomb':dict(mode='escort_bomb',map_id=70,category='escort',group='Hộ tống',name='Hộ Tống Xe Bom',wire_mode=1,
         room_name='Hộ tống xe bom - về đích / 15 phút',team_sizes=(1,3,5),min_per_side=1,max_per_side=5,
         supports_multiplayer=True,supports_bot_ai=('legacy','elite_v1'),duration_sec=900,
@@ -140,17 +144,20 @@ MAP_REGISTRY={
 }
 MULTIPLAYER_MODES=tuple(k for k,v in MAP_REGISTRY.items() if v['supports_multiplayer'])
 PVP_MULTIPLAYER_MODES=tuple(k for k in MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']!='entertainment')
+# A map still on trial is chosen by hand, never drawn at random.
+TRIAL_MODES=('base_jungle',)
+_RANDOM_MODES=tuple(k for k in PVP_MULTIPLAYER_MODES if k not in TRIAL_MODES)
 RANDOM_POOLS={
-    'random':PVP_MULTIPLAYER_MODES,
-    'random_pk':tuple(k for k in PVP_MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']=='pk'),
-    'random_occupy':tuple(k for k in PVP_MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']=='occupy'),
-    'random_base':tuple(k for k in PVP_MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']=='base'),
-    'random_escort':tuple(k for k in PVP_MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']=='escort'),
-    'random_death':tuple(k for k in PVP_MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']=='death'),
+    'random':_RANDOM_MODES,
+    'random_pk':tuple(k for k in _RANDOM_MODES if MAP_REGISTRY[k]['category']=='pk'),
+    'random_occupy':tuple(k for k in _RANDOM_MODES if MAP_REGISTRY[k]['category']=='occupy'),
+    'random_base':tuple(k for k in _RANDOM_MODES if MAP_REGISTRY[k]['category']=='base'),
+    'random_escort':tuple(k for k in _RANDOM_MODES if MAP_REGISTRY[k]['category']=='escort'),
+    'random_death':tuple(k for k in _RANDOM_MODES if MAP_REGISTRY[k]['category']=='death'),
 }
 # Events that are played on maps of their own; the others use the ordinary maps.
 EVENT_MAPS={'happy':('happy_farm','happy_christmas'),'fireball':('fireball_lava',)}
-MODE_MAPS={'escort_bomb':70,'death_city':40,'death_mine':30,'base_polar':169,'base_ruins':14,'base_mineral':12,'base_town':50,'pk_mine':36,'pk_fortress':35,'pk_polar':34,'pk_lightning':21,'pk_fastfood':17,'pk_snow':4,'pk_maya':1,'occupy_quicksand':170,'occupy_military':37,'occupy_freight':10,'occupy_tomb':9,'occupy_desert':7,'pk_robo':19,'pk_cow':20,'pk_totem':18,'happy_farm':80,'happy_christmas':81,'fireball_lava':130,'test':101,'test_desert':7}
+MODE_MAPS={'escort_bomb':70,'death_city':40,'death_mine':30,'base_polar':169,'base_jungle':174,'base_ruins':14,'base_mineral':12,'base_town':50,'pk_mine':36,'pk_fortress':35,'pk_polar':34,'pk_lightning':21,'pk_fastfood':17,'pk_snow':4,'pk_maya':1,'occupy_quicksand':170,'occupy_military':37,'occupy_freight':10,'occupy_tomb':9,'occupy_desert':7,'pk_robo':19,'pk_cow':20,'pk_totem':18,'happy_farm':80,'happy_christmas':81,'fireball_lava':130,'test':101,'test_desert':7}
 for _rand_key in RANDOM_POOLS:
     MODE_MAPS[_rand_key]=0
 # Clear ground on the east side of map 7, 180px minimum spacing. These are

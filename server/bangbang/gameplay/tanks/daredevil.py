@@ -143,16 +143,19 @@ class DaredevilActions(TankActions):
         return packets
 
     def _erase(self,now,predicate):
-        keep=[];ids=set()
+        keep=[];ids=set();lost=[]
         for event in self.arena.pending:
             due,_,callback,args=event;actor=callback.__self__
             flight=args[1][0] if callback.__name__=='_event' and args and args[0]=='flight' else None
             if flight and flight.get('kind')=='bullet' and actor.camp!=self.camp:
                 pos=flight.get('pos',flight['start']) if flight.get('target') else point_at(flight['start'],flight['end'],max(0,min(1,(now-flight['begin'])/max(1,flight['finish']-flight['begin']))))
-                if predicate(pos):ids.add(flight['id']);continue
+                if predicate(pos):ids.add(flight['id']);lost.append((actor,flight));continue
             keep.append(event)
         self.arena.pending=keep;heapq.heapify(keep)
-        return [scene(expired_bullets=tuple(struct.pack('<I',i) for i in sorted(ids)))] if ids else []
+        if not ids:return []
+        packets=[scene(expired_bullets=tuple(struct.pack('<I',i) for i in sorted(ids)))]
+        for actor,flight in lost:packets+=actor.flight_cancelled(flight,now)
+        return packets
 
     def _hit(self,flight,target,now):
         current=self.alive and flight['source_generation']==self.generation;basic=flight['basic']

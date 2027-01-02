@@ -39,7 +39,7 @@ def _is_competitive_map_buffs(arena):
 
 def pickup_pool(arena, *, supply=False):
     base = COMPETITIVE_PICKUPS if _is_competitive_map_buffs(arena) else PICKUPS
-    if supply and arena.geometry.id in (12, 14, 50, 169):
+    if supply and arena.geometry.id in (12, 14, 50, 169, 174):
         return base + (30110,)
     return base
 
@@ -74,7 +74,7 @@ class MapObject(TankActions):
         info=dict(map_object=True,npc_template=definition['template'],tank_id=10000019,
                   tank_level=1,acct_id=0,name=row['szName'],in_room=True)
         super().__init__(arena,ident,info,definition['camp'],(definition['x'],definition['y']))
-        self.stats=dict(self.stats,iHp=str(definition['hp']),iArmor=row.get('iBdArmor') or '0',
+        self.stats=dict(self.stats,iHp=str(definition['hp']),iArmor=str(definition.get('armor',row.get('iBdArmor') or '0')),
                         iEgArmor='0',iAttack='0',iEgAtk='0',iCentesis='0',iEgCtsis='0',iSpeed='0',iMp='0')
         self.hp=self.max_hp=D(definition['hp'])
         self.info['hp']=self.info['max_hp']=int(self.hp)
@@ -103,7 +103,8 @@ class MapObject(TankActions):
                               if definition['instance'] in n.get('unlocks',()))
         if int(row['iType'])==4:
             self.info['map_turret']=True
-            self.stats.update(iAttack=row['iAttack'],iEgAtk=row['iEgAtk'],iCentesis='0',iEgCtsis='0',
+            attack=str(definition['attack']) if 'attack' in definition else None
+            self.stats.update(iAttack=attack or row['iAttack'],iEgAtk=attack or row['iEgAtk'],iCentesis='0',iEgCtsis='0',
                               iFireInterv=row['nInterval'],nFireRange=row['iAlertRange'])
             self.turret_skill=int(row['nPropsId'])
             self.turret_next_shot_at=0
@@ -134,6 +135,8 @@ class MapObject(TankActions):
     def update(self,now):return []
 
     def turret_locked(self):
+        if self.arena.geometry.id==174 and self.info.get('base'):  # One open lane is enough.
+            return all(self.arena.actors[i].alive for i in self.unlocked_by if i in self.arena.actors)
         return any(self.arena.actors[i].alive for i in self.unlocked_by if i in self.arena.actors)
 
     def damage_immune(self,school,now,periodic=False):
@@ -281,7 +284,8 @@ class MapObject(TankActions):
                 scouts=[self]+[a for a in non_map if a.alive and a.camp==my_camp and not a.info.get('npc_template')]
                 if not any(visible_from(arena,a,target,now) for a in scouts):continue
             if water and rect_contact(pos,dest,water) is not None:continue
-            candidates.append((distance,target.id,target,dest))
+            # Three-lane map: a tower shoots minions before tanks.
+            candidates.append((distance-1000 if target.info.get('creep') else distance,target.id,target,dest))
         if not candidates:return []
         _,_,target,dest=min(candidates,key=lambda x:x[:2])
         key=(target.id,target.generation)
@@ -554,7 +558,7 @@ def rebuild_geometry(arena):
     removed.extend(tuple(r['rect']) for r in arena.geometry.data.get('pve_barriers',()) if r['point'] in opened)
     arena.geometry.remove_objects(removed)
     if hasattr(arena,'navigation'):
-        if arena.geometry.id in (14,19,70):
+        if arena.geometry.id in (14,19,70,174):
             arena.navigation.remove_obstacles(removed)
         else:
             arena.navigation.clear.cache_clear()

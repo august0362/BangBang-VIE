@@ -232,10 +232,16 @@ def cast(actor, dest, ident, now):
     spec = supplementary_spec(group) if comp else None
     if comp and spec is not None:
         # Competitive Balance V1: fixed cooldown, immune to all CDR, persists across death.
-        actor.guild_ready_at = now + int(spec['cooldown_ms'])
+        cd = int(spec['cooldown_ms'])
     else:
         from bangbang.services.military_rank import cooldown_rate
-        actor.guild_ready_at=now+max(0,round(D(row['iCoolTime'])*max(D(0),1+cooldown_rate(actor))))
+        cd = max(0,round(D(row['iCoolTime'])*max(D(0),1+cooldown_rate(actor))))
+    if actor.arena.geometry.id == 174:
+        from bangbang.gameplay.modifiers.battle_levels import skill_cdr_rate
+        rank_cdr = skill_cdr_rate(actor, 4)
+        if rank_cdr > 0:
+            cd = max(0, round(D(cd) * (1 - rank_cdr)))
+    actor.guild_ready_at = now + cd
     start=actor.position_at(now)
     packets=[scene(skills=(actor._skill_event(skill,start,target.position_at(now) if target else dest if group==3000 else start,
                                              target.id if target else actor.id,ready=int(row.get('iReadyTime',0))>0),))]

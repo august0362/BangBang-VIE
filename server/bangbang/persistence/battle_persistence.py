@@ -44,6 +44,7 @@ TIMES.update(('energy_end_at','wb_cycle_at','wb_cast_until','wb_weak_until','wb_
 TIMES.update(('elite_plan_at','elite_order_until','elite_target_until','elite_retreat_until'))
 TIMES.update(('fireball_lava_until','fireball_reflect_until','fireball_sprint_until','happy_air_drop_at','happy_box_respawn_at','fireball_air_drop_at','fireball_lava_at','detonate_at'))
 TIMES.update(('kiem_y_decay_at','sat_kiem_end','last_tam_kiem_at'))
+TIMES.update(('wave_at','heal_at','think_at','shoot_at','dead_at','boss_regen_at'))
 
 # Most callback deadlines live in named cast dictionaries and are handled by
 # TIMES. These legacy positional arguments also contain an absolute clock;
@@ -230,7 +231,8 @@ def restore_arena(state, text, clock=None):
             arena.actors[ident]=PveNpc(arena,ident,dict(fields['info']),fields['camp'],fields['spawn'])
         if ident not in arena.actors and fields['info'].get('base_robot'):
             from bangbang.gameplay.modes.pvp.base_mode import BaseRobot
-            arena.actors[ident]=BaseRobot(arena,ident,dict(fields['info']),fields['camp'],fields['spawn'])
+            from bangbang.gameplay.modes.pvp.jungle_mode import Creep
+            arena.actors[ident]=(Creep if fields['info'].get('creep') else BaseRobot)(arena,ident,dict(fields['info']),fields['camp'],fields['spawn'])
         if ident not in arena.actors and fields['info'].get('npc_template') is not None:
             from bangbang.gameplay.tanks.registry import REGISTRY
             summon_cls = REGISTRY.summon_class(fields['info']['npc_template'])

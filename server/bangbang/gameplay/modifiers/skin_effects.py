@@ -57,7 +57,7 @@ def translate_packets(packets, state, arena=None, viewer=None):
     # CHAR_BRIEF already carries each fighter's exterior. Equipment cannot
     # change during a battle, including a checkpoint restored after restart.
     fighters = {1: state, 2: state.get('bot', {}), 3: state.get('ally_bot', {})}
-    if state.get('room') and state['room']['map_id'] in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,169,170):
+    if state.get('room') and state['room']['map_id'] in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,169,170,174):
         fighters={1:state,**{b['object_id']:b for b in state.get('bots',[])}}
     if arena is not None and arena.state.get('multiplayer_players'):
         fighters={actor.id:actor.info for actor in arena.actors.values()}

@@ -148,6 +148,9 @@ def self_snapshot_packets(state: dict, actor=None) -> list[tuple[int, bytes]]:
     if not -32768 <= interval <= 32767:
         account = actor.info['acct_id'] if actor is not None else state['char_id']
         packets.append((1560, struct.pack('<IBi', account, 4, interval)))
+    if actor is not None and actor.arena.geometry.id == 174 and human(actor):
+        from bangbang.gameplay.modifiers.battle_levels import skill_ranks_packet
+        packets.append(skill_ranks_packet(actor))
     return packets
 
 
@@ -173,7 +176,7 @@ def entry_packets(state: dict, arena=None, viewer=None) -> list[tuple[int, bytes
         # part of a solo PvE entry and must not leak from score_packets.
         ready=[packet for packet in score_packets(arena) if packet[0]==1561]
         return [(1586,struct.pack('<IB',int(time.time())-elapsed,0))]+self_snapshot_packets(state,player)+[(1551,struct.pack('<H',0))]+static_packets(arena)+ready+locks
-    if room['map_id'] in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,80,81,130,169,170):
+    if room['map_id'] in (1,4,7,9,10,12,14,17,18,19,20,21,30,40,34,35,36,37,50,70,80,81,130,169,170,174):
         if arena is None:raise ValueError('PK entry requires its authoritative arena')
         from bangbang.gameplay.modes.pvp.pk_rules import static_packets,score_packets
         others=[actor_info(a,arena.clock()) for a in arena.actors.values()

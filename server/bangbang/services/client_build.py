@@ -34,7 +34,11 @@ def current() -> str:
 
 
 def game_page() -> bytes:
+    from bangbang.gameplay.modifiers.battle_levels import row
     html = (CLIENT_DIST_DIR / 'index.html').read_bytes()
+    # Same mode and table as grant(). The last level needs no more EXP.
+    costs = [int(row(level)['nExp']) for level in range(1, 21)]
+    html = html.replace(b'__BB_BATTLE_EXP__', json.dumps(costs).encode())
     return html.replace(PLACEHOLDER.encode(), current().encode())
 
 

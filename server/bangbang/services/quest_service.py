@@ -608,7 +608,7 @@ def ingest_match_settlement(db, event: MatchSettlementEvent | match_settlement_c
                 _inc_counter(db, pid, f'daily:{day_key}:pvp_wins', 1, now_ts)
                 if mode_id == 'ranked':
                     _inc_counter(db, pid, 'ranked_wins', 1, now_ts)
-                if mode_id == 'base' or int(event.map_id) in (12, 14, 50, 169):
+                if mode_id == 'base' or int(event.map_id) in (12, 14, 50, 169, 174):
                     _inc_counter(db, pid, 'base_wins', 1, now_ts)
             elif event.result == 'loss':
                 _inc_counter(db, pid, 'defeats', 1, now_ts)

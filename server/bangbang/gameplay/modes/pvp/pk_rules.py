@@ -5,7 +5,7 @@ from bangbang.gameplay.modes.pvp import honors
 from bangbang.persistence.template_repo import table_row
 
 
-BASE_MAPS=(12,14,50,169)
+BASE_MAPS=(12,14,50,169,174)
 # User-approved 8-second gap; assists have their own 7-second window in honors.py.
 MULTI_KILL_WINDOW_MS = 8000
 
@@ -38,7 +38,7 @@ def initialize(arena,now):
     if ent_mode == 'fireball' or arena.geometry.id == 130:
         from bangbang.gameplay.modes.entertainment.fireball_mode import initialize as fireball_init
         return fireball_init(arena, now)
-    duration=150 if arena.geometry.id in (30,40) else 900 if arena.geometry.id in (12,14,50,70,169) else 600 if arena.geometry.id in (7,9,10,37,170) else 210 if arena.geometry.id in (18,34) else 240
+    duration=150 if arena.geometry.id in (30,40) else 900 if arena.geometry.id in (12,14,50,70,169,174) else 600 if arena.geometry.id in (7,9,10,37,170) else 210 if arena.geometry.id in (18,34) else 240
     arena.pk=dict(begin=now,end=now+duration*1000,finished=False,winner=0,
                   scores={1:0,2:0},stats={a.id:[0]*21 for a in arena.actors.values()
                                         if not a.info.get('npc_template')})
@@ -129,7 +129,7 @@ def death(arena,victim,now):
     if killer and killer.generation!=credit[1]:killer=None
     camp=3-victim.camp
     if camp not in (1,2):return []
-    if arena.geometry.id not in (7,9,10,12,14,30,40,37,50,70,169,170):pk['scores'][camp]+=1
+    if arena.geometry.id not in (7,9,10,12,14,30,40,37,50,70,169,170,174):pk['scores'][camp]+=1
     if victim.id in pk['stats']:pk['stats'][victim.id][0]+=1
     if killer and killer.camp==camp and killer.id in pk['stats']:
         stats=pk['stats'][killer.id]
@@ -192,7 +192,7 @@ def death(arena,victim,now):
         packets += battle_quests.on_death(arena, victim, killer, now)
         if not pk['finished']:
             packets += battle_quests.on_score_change(arena, now)
-    if arena.geometry.id not in (7,9,10,12,14,30,40,37,50,70,169,170) and max(pk['scores'].values())>=25:packets+=finish(arena,now)
+    if arena.geometry.id not in (7,9,10,12,14,30,40,37,50,70,169,170,174) and max(pk['scores'].values())>=25:packets+=finish(arena,now)
     return packets
 
 
@@ -219,7 +219,7 @@ def finish(arena,now):
         else:
             carts={v.camp:v for v in arena.actors.values() if v.info.get('bomb_cart')}
             a,b=((pk['scores'][c],progress(carts[c],now)) for c in (1,2))
-    elif arena.geometry.id in (12,14,50,169):
+    elif arena.geometry.id in (12,14,50,169,174):
         bases={a.camp:a for a in arena.actors.values() if a.info.get('base')}
         a,b=(bases[c].hp/bases[c].max_hp for c in (1,2))
     pk['winner']=1 if a>b else 2 if b>a else 0

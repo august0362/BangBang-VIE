@@ -15,12 +15,12 @@ import time
 from typing import Any, Iterable, Mapping, Sequence
 
 INTRO_LOCK_MAPS: tuple[int, ...] = (
-    1, 4, 9, 10, 12, 14, 17, 21, 30, 40, 34, 35, 36, 37, 50, 70, 169, 170,
+    1, 4, 9, 10, 12, 14, 17, 21, 30, 40, 34, 35, 36, 37, 50, 70, 169, 170, 174,
 )
 
 _MAP_MODES: dict[int, int] = {
     7: 2, 9: 2, 10: 2, 37: 2, 170: 2,       # Occupy / Flag
-    12: 1, 14: 1, 50: 1, 169: 1, 70: 1,     # Base / Escort
+    12: 1, 14: 1, 50: 1, 169: 1, 174: 1, 70: 1,     # Base / Escort
     30: 4, 40: 4,                            # Death / Survival
 }
 

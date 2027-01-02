@@ -161,16 +161,23 @@ def cooldown(actor, duration, slot):
     else:
         from bangbang.services.military_rank import cooldown_rate
         military_rate = cooldown_rate(actor)
-    from bangbang.gameplay.modifiers.battle_levels import enabled, row
+    from bangbang.gameplay.modifiers.battle_levels import SKILL_SLOTS, enabled, row, skill_cdr_rate
     owner = vars(actor).get('_host', actor)
     level_rate = D(row(owner.info.get('battle_level', 1))['fSkillCoolTimeReduceRate']) if enabled(actor) else _ZERO
     haste_rate = _haste_cdr(actor)
     total_cdr = level_rate - crystal_rate - military_rate + haste_rate
-    if total_cdr <= _ZERO:
-        return duration
     cap = COMPETITIVE_CDR_CAP if comp else PVE_CDR_CAP
-    effective_cdr = min(cap, total_cdr)
-    return max(0, round(D(duration) * (_ONE - effective_cdr)))
+    result = D(duration) * (_ONE - min(cap, total_cdr)) if total_cdr > _ZERO else D(duration)
+    if actor.arena.geometry.id == 174:
+        from bangbang.gameplay.modes.pvp.jungle_mode import BLUE
+        if owner.has_buff(BLUE, actor.arena.clock()):
+            result *= D('.8')
+        eff_slot = 1 if actor is not owner else (slot if slot in SKILL_SLOTS else getattr(actor.arena, 'current_slot', None))
+        if eff_slot in (1, 2, 10):
+            rank_cdr = skill_cdr_rate(owner, eff_slot)
+            if rank_cdr > _ZERO:
+                result *= (_ONE - rank_cdr)
+    return max(0, round(result))
 
 
 def critical(actor, key, *, basic, school, handled, reflected, resolved, extra_rate=_ZERO):

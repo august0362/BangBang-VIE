@@ -31,6 +31,7 @@ APPROVED_ITEMS = {
     (10000008, 10142): frozenset((2900802, 2910002)),
     (10000107, 865): frozenset((2970211,)),
     (10000094, 10689): frozenset((2909413,)),
+    (10000078, 10648): frozenset((2907813,)),
 }
 SPIDER_EFFECTS = {
     'tank': 10000008, 'skill': {'303100': 403100}, 'buff': {}, 'scene': {},
@@ -66,10 +67,21 @@ LAC_EFFECTS = {
     },
     'npc': {},
 }
+# Mikasa "Xạ Thủ Bóng Đêm": its art came back on 2027-01-02 (client: mikasa.js). Same id pairs as 10649.
+MIKASA_EFFECTS = {
+    'tank': 10000078,
+    'skill': {'352100': 474100, '352101': 474101, '352201': 474201, '352301': 474301,
+              '352401': 474401, '352501': 474501, '352601': 474601},
+    'buff': {'352101': 474101, '352201': 474201, '352302': 474302, '352404': 474404,
+             '352405': 474405, '352406': 474406, '352407': 474407, '352502': 474502,
+             '352504': 474504, '352601': 474601, '352602': 474602},
+    'scene': {},
+}
 _EXPECTED_MAPS = {
     10142: SPIDER_EFFECTS,
     865: {'tank': 10000107},  # Source base kit; no separate visual IDs.
     10689: LAC_EFFECTS,
+    10648: MIKASA_EFFECTS,
 }
 _MISSING = object()
 
@@ -107,7 +119,7 @@ def effective_settings(support, effects):
         if old_map is not _MISSING and not _guard_map(old_map, _EXPECTED_MAPS[exterior]):
             raise ValueError(f'M33: ánh xạ skin {tank}/{exterior} khác nguồn đã kiểm.')
         group[ext_key] = 'ready'
-    for exterior in (10142, 10689):
+    for exterior in (10142, 10689, 10648):
         if str(exterior) not in maps:
             maps[str(exterior)] = deepcopy(_EXPECTED_MAPS[exterior])
     # 865 has no separate skill/buff/scene/NPC mapping in the source.

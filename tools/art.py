@@ -67,8 +67,8 @@ def sources(all_packs: dict[str, dict]) -> dict[str, Path]:
         for path in sorted((SRC / pack).iterdir()):
             if path.name == "pack.json":
                 continue
-            if path.suffix.lower() not in AUDIO | {".png"}:
-                raise ArtError(f"art_src/{pack}/{path.name}: chỉ nhận PNG, MP3, WAV, OGG.")
+            if path.suffix.lower() not in AUDIO | {".png", ".jpg"}:
+                raise ArtError(f"art_src/{pack}/{path.name}: chỉ nhận PNG, MP3, WAV, OGG, và JPG cho nền bản đồ.")
             if not NAME.fullmatch(path.stem) or path.suffix != path.suffix.lower():
                 raise ArtError(f"art_src/{pack}/{path.name}: tên file chỉ dùng chữ thường không dấu, số và gạch dưới.")
             out[f"{pack}/{path.name}"] = path
@@ -91,7 +91,7 @@ def encode(raw: bytes, suffix: str, quality: int) -> tuple[bytes, str, dict]:
         image.save(buffer, "WEBP", quality=quality, alpha_quality=100, method=4)
     best, kind = buffer.getvalue(), ".webp"
     if len(best) >= len(raw):
-        best, kind = raw, ".png"
+        best, kind = raw, suffix
     return best, kind, {"width": width, "height": height}
 
 
@@ -115,7 +115,7 @@ def build(*, write: bool) -> tuple[dict, list[str]]:
     for logical, path in files.items():
         raw = path.read_bytes()
         quality = int(all_packs[path.parent.name].get("quality", QUALITY))
-        source = sha256(raw + (f"|q{quality}".encode() if path.suffix == ".png" else b""))
+        source = sha256(raw + (f"|q{quality}".encode() if path.suffix in (".png", ".jpg") else b""))
         record = known.get(logical)
         # Giữ file đã nén khi ảnh gốc không đổi: bản Pillow khác sẽ cho mã băm khác.
         if record and record.get("source") == source and disk(record).is_file() and disk(record).stat().st_size == record["bytes"]:

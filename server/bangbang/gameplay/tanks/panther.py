@@ -2,7 +2,7 @@
 import math
 import struct
 
-from bangbang.engine.battle_runtime import TankActions
+from bangbang.engine.battle_runtime import TankActions, _buff_row
 from bangbang.engine.collision import actor_contact, circle_contact, point_at
 from bangbang.engine.combat_math import D
 from bangbang.network.combat_codecs import BURST_HERE_INPUT, props, scene, stop_move
@@ -30,6 +30,9 @@ BURST_STEPS = 10           # 20 = only a full suit can burst
 BURST_RANGE = 320
 BURST_JUMP_MS = 380
 BURST_LEAP_MIN = 24         # a nearer spot is his own: no leap
+STUN_BREAK_MS = 3000       # stunned this long without a pause: the suit bursts by itself and frees him
+STUNS = (30,62)            # stun, freeze, knock-up; charm
+CONTROLS = (30,35,36,39,62,66,88)
 WAVE_SKILL = 375432        # drawing only; its second point tells the client how far the wave goes
 WAVE_RADIUS = (150, 220)   # at half a suit, at a full one
 WAVE_PUSH = (80, 180)
@@ -55,6 +58,7 @@ class PantherActions(TankActions):
     charge = D(0)  # fraction of max HP lost, including progress toward the next stack
     charge_drains_at = 0
     charge_from = 0  # no new energy before this time
+    stunned_at = None  # start of the stun he is in; stuns that follow without a pause count as one
 
     def __init__(self, *args):
         super().__init__(*args)
@@ -76,7 +80,7 @@ class PantherActions(TankActions):
         return self.charge>=STACK_COST*BURST_STEPS
 
     def on_spawn(self, now):
-        self.charge,self.charge_from = D(0),0
+        self.charge,self.charge_from,self.stunned_at = D(0),0,None
         return self._buff(375101,now)+self._buff(375102,now)+[self._cooldown(1)]
 
     def on_death(self):
@@ -102,7 +106,33 @@ class PantherActions(TankActions):
             self.charge = max(D(0),self.charge-STACK_COST)
             self.charge_drains_at = now+ARMOR_DRAIN_MS
             packets = self._show_charge(now)
-        return packets+super().update(now)
+        return packets+self._break_stun(now)+super().update(now)
+
+    def _break_stun(self, now):
+        types = self.buff_types(now)
+        if not self.alive or not any(t in types for t in STUNS):
+            self.stunned_at = None
+            return []
+        if self.stunned_at is None:
+            self.stunned_at = now
+        if now-self.stunned_at<STUN_BREAK_MS or not self.burst_ready() or self.combo or self.in_stasis():
+            return []
+        self.stunned_at = None
+        packets = []
+        for template,_ in list(self._own_active_buffs()):
+            row = _buff_row(template)
+            effect = int(row['nEffectType'])
+            slow = effect==201 and row.get('nTypeParam')=='11' and D(row.get('fEffectValA','0'))<0
+            source = self.arena.actors.get(self.buff_sources.get(template))
+            if (effect in CONTROLS or slow) and source and source.camp!=self.camp:
+                packets.extend(self.remove_buff(template,now))
+        center = self.stop_position(now)
+        self.position,self.motion,self.forced_until = center,None,now
+        packets.append(scene(moves=(self._move_event(center,0,5),)))
+        return packets+self._burst(center,center,now)
+
+    def flight_cancelled(self, flight, now):
+        return self._finish(now) if self.combo is not None and self.combo is flight.get('context') else []
 
     def _show_charge(self, now):
         steps,before = int(self.charge//STACK_COST),self.buff_stacks.get(ARMOR_BUFF,0)

@@ -1069,5 +1069,16 @@
 {"vi": "Tháp Pháo Đạn Đạo", "en": "Missile Tower"},
 {"vi": "Tháp Pháo Bender", "en": "Bender Tower"},
 {"vi": "Tháp Pháo Green", "en": "Green Tower"},
-{"vi": "Cảm Hóa Quân Phản Kháng", "en": "Converted Rebel"}
+{"vi": "Cảm Hóa Quân Phản Kháng", "en": "Converted Rebel"},
+{"vi": "Lính Cận Chiến", "en": "Melee Minion"},
+{"vi": "Lính Bắn Xa", "en": "Ranged Minion"},
+{"vi": "Xe Công Thành", "en": "Siege Robot"},
+{"vi": "Quái Răng Cưa", "en": "Saw Monster"},
+{"vi": "Quái Phun Đạn", "en": "Spitter Monster"},
+{"vi": "Quái Lửa", "en": "Fire Monster"},
+{"vi": "Quái Nước", "en": "Water Monster"},
+{"vi": "Pháo đài trong", "en": "Inner Tower"},
+{"vi": "Pháo đài giữa", "en": "Middle Tower"},
+{"vi": "Tháp pháo ngoài", "en": "Outer Tower"},
+{"vi": "Trạm sửa chữa", "en": "Repair Station"}
 ]

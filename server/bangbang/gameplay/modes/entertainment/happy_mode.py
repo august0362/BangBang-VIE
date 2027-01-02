@@ -15,6 +15,9 @@ HAPPY_AIR_DROP_INTERVAL_MS = 30000
 HAPPY_AIR_DROP_COUNT = 3
 HAPPY_BOX_RESPAWN_INTERVAL_MS = 20000
 HAPPY_MAX_DROPS = 16
+# The original maps hold 120 to 167 boxes, so only some drop a card and only a few come back at a time.
+HAPPY_BOX_DROP_CHANCE = 0.4
+HAPPY_BOXES_BACK = 10
 
 # Original SceneItem IDs from MapTemplate 80/81:
 # 400..404 = 5, 10, 20, 30, 40 score cards
@@ -167,6 +170,8 @@ def _spawn_drop(arena, template: int, pos: tuple[int, int], now: int) -> list:
 def on_box_destroyed(arena, box, killer, now: int) -> list:
     if not arena.pk or arena.pk["finished"] or not box.info.get("map_object"):
         return []
+    if arena.rng.random() >= HAPPY_BOX_DROP_CHANCE:
+        return []
     tmpl = _weighted_drop(arena.rng)
     return _spawn_drop(arena, tmpl, box.position, now)
 
@@ -296,15 +301,21 @@ def safest_respawn(arena, actor, now: int) -> tuple[int, int]:
 
 def _respawn_boxes(arena, now: int) -> list:
     packets: list = []
-    revived = False
+    tanks = [a.position_at(now) for a in arena.actors.values() if a.alive and not a.info.get("npc_template")]
+    gone = []
     for definition in arena.geometry.data.get("npcs", ()):
         ident = (3 << 26) | definition["instance"]
         existing = arena.actors.get(ident)
         if existing and not existing.alive:
-            obj = MapObject(arena, definition)
-            arena.actors[ident] = obj
-            packets.append(obj.snapshot(now))
-            revived = True
+            # Never on or right beside a tank: it would be stuck inside the box.
+            l, t, r, b = existing.map_rect
+            if all(x < l - 72 or x > r + 72 or y < t - 72 or y > b + 72 for x, y in tanks):
+                gone.append((ident, definition))
+    revived = arena.rng.sample(gone, min(HAPPY_BOXES_BACK, len(gone)))
+    for ident, definition in revived:
+        obj = MapObject(arena, definition)
+        arena.actors[ident] = obj
+        packets.append(obj.snapshot(now))
     if revived:
         rebuild_geometry(arena)
     return packets
@@ -317,7 +328,9 @@ def tick(arena, now: int) -> list:
     packets: list = []
 
     if now >= pk.get("happy_air_drop_at", 0):
-        spots = list(arena.geometry.data.get("air_drops") or ())
+        # Most item points lie under boxes, so use only the spots a tank can reach right now.
+        points = [*arena.geometry.data["air_drops"], *(p for side in arena.geometry.data["respawns"].values() for p in side)]
+        spots = [p for p in points if arena.geometry.can_walk_to(tuple(p))]
         arena.rng.shuffle(spots)
         for pos in spots[:HAPPY_AIR_DROP_COUNT]:
             packets.extend(_spawn_drop(arena, _weighted_drop(arena.rng), tuple(pos), now))

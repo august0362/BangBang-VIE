@@ -33,7 +33,10 @@ class HandshakeTest(unittest.TestCase):
             self.assertEqual(self.status(f'role={role}&build={client_build.current()}'), [400])
 
     def test_page_carries_the_build(self):
+        from bangbang.gameplay.modifiers.battle_levels import row
         page = client_build.game_page().decode()
+        costs = page.split('name="bb-battle-exp" content="')[1].split('"')[0]
+        self.assertEqual(json.loads(costs), [int(row(i)['nExp']) for i in range(1, 21)])
         self.assertNotIn(client_build.PLACEHOLDER, page)
         self.assertIn(f'<meta name="bb-runtime-build" content="{client_build.current()}">', page)
 

@@ -1,4 +1,4 @@
-﻿"""Authenticated GATE adapter for shared rooms and one shared native arena.
+"""Authenticated GATE adapter for shared rooms and one shared native arena.
 
 The caller owns this object's socket and SQLite connection. RoomHub only
 coordinates trusted snapshots; BattleService alone advances and saves live
@@ -27,11 +27,11 @@ from bangbang.engine.battle_runtime import SUPPORTED_TANKS
 from bangbang.services.room_service import HUB, REQUEST, REPLY, RoomError, decode_request, encode_reply
 from bangbang.services.room_service import ASSET_READY_ACTIONS
 from bangbang.services.multiplayer_battle import service
-from bangbang.network.combat_codecs import MAP_PING_REQUEST
+from bangbang.network.combat_codecs import MAP_PING_REQUEST, SKILL_UPGRADE_REQUEST
 from bangbang.services import perf_metrics as perf
 
 log = logging.getLogger(__name__)
-INPUT_MESSAGES = frozenset((501, 503, 510, 514, MAP_PING_REQUEST))
+INPUT_MESSAGES = frozenset((501, 503, 510, 514, MAP_PING_REQUEST, SKILL_UPGRADE_REQUEST))
 LOBBY_REFRESH_S = float(os.environ.get('BB_LOBBY_REFRESH_S', '2.0'))
 LOBBY_POLL_S = float(os.environ.get('BB_LOBBY_POLL_S', '0.2'))
 ROOM_MESSAGES = frozenset((200, 203, 204, 207, 210, 215, 304, 350, 509, 512, 552,

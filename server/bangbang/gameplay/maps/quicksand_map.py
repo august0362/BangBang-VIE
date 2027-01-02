@@ -90,7 +90,7 @@ def install(arena):
 
 
 def apply_bonuses(actor,now):
-    if actor.arena.geometry.id not in (1,4,12,14,17,21,34,35,36,50,70,169,170) or actor.info.get('npc_template') or not actor.alive:return []
+    if actor.arena.geometry.id not in (1,4,12,14,17,21,34,35,36,50,70,169,170,174) or actor.info.get('npc_template') or not actor.alive:return []
     packets=[]
     for buff in BONUSES:
         if not actor.has_buff(buff,now):packets+=actor._buff(buff,now,duration=-1,stacks=1)
