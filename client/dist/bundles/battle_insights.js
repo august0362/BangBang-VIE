@@ -3,7 +3,7 @@ const CONTROL = {
   62: "Mê hoặc", 66: "Khóa chiêu", 88: "Khống chế", 201: "Làm chậm",
 };
 const SKILL_KEYS = {1: "Chiêu E", 2: "Chiêu Space", 3: "Nội tại", 4: "Chiêu bổ trợ", 10: "Chiêu R"};
-const ATTACK_ICON = "/html5/assets_m7/bitmaps/battleui_51_2f137bf1075f.png";
+const ATTACK_ICON = new URL("../assets_m7/bitmaps/battleui_51_2f137bf1075f.png", import.meta.url).href;
 const CHINESE = /[\u3400-\u9fff]/; // Some original rows were never translated.
 const HP = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 1});
 
@@ -185,7 +185,8 @@ export function scoreboardRows(scene) {
     const stats = scene.stats?.[accountId]?.stats;
     const own = accountId === scene.selfAccountId;
     const personal = own ? scene.selfKda : null;
-    return {accountId, objectId: actor.objectId ?? accountId, damage: stats?.[6] ?? 0, name: name || "Người chơi", camp, tankId, externalId, tankLevel, own,
+    // 16 and 17: points for support and MVP, counted by honors.py on the server.
+    return {accountId, objectId: actor.objectId ?? accountId, damage: stats?.[6] ?? 0, support: stats?.[16] ?? 0, mvp: stats?.[17] ?? 0, name: name || "Người chơi", camp, tankId, externalId, tankLevel, own,
       scores: [stats?.[1] ?? personal?.kills ?? 0, stats?.[0] ?? personal?.deaths ?? 0, stats?.[3] ?? personal?.assists ?? 0]};
   }).sort((a, b) => a.camp - b.camp);
 }
@@ -194,18 +195,18 @@ export function scoreboardRows(scene) {
 export const MEDALS = [
   {kind: "kda", label: "MVP tạm thời"},
   {kind: "kill", label: "Hạ gục nhiều nhất"},
-  {kind: "assist", label: "Hỗ trợ nhiều nhất"},
-].map(medal => ({...medal, url: "/html5/assets_m86/postmatch/medal_" + medal.kind + ".png"}));
+  {kind: "assist", label: "Hỗ trợ tốt nhất"},
+].map(medal => ({...medal, url: new URL("../assets_m86/postmatch/medal_" + medal.kind + ".png", import.meta.url).href}));
 
 // MVP comes from the leading team, or from both when tied. Kills exclude robots (stats[2]).
-// On a tie the medal stays with its holder; without one, the tie-breaks of pk_rules.settlement count.
+// On a tie the medal stays with its holder; without one, the tie-breaks of honors.medals count.
 export function liveHonors(rows, scores, holders = []) {
   const lead = (scores?.camp1 ?? 0) - (scores?.camp2 ?? 0);
   const best = (value, holder, camp = 0) => {
     let winner = null, high = 0;
     for (const row of rows) {
       if (camp && row.camp !== camp) continue;
-      const score = value(row.scores);
+      const score = value(row);
       if (score > high || (winner && score === high && winner.objectId !== holder && (row.objectId === holder ||
           row.damage > winner.damage || (row.damage === winner.damage && row.objectId < winner.objectId)))) {
         high = score;
@@ -215,9 +216,9 @@ export function liveHonors(rows, scores, holders = []) {
     return winner;
   };
   return [
-    best(([kills, deaths, assists]) => (kills + assists) / Math.max(1, deaths), holders[0], lead > 0 ? 1 : lead < 0 ? 2 : 0),
-    best(([kills]) => kills, holders[1]),
-    best(([, , assists]) => assists, holders[2]),
+    best(row => row.mvp, holders[0], lead > 0 ? 1 : lead < 0 ? 2 : 0),
+    best(row => row.scores[0], holders[1]),
+    best(row => row.support, holders[2]),
   ];
 }
 

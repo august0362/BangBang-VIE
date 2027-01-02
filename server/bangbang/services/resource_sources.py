@@ -24,6 +24,12 @@ _TAB_NAMES = {
     7: 'Cửa hàng · Skin',
 }
 
+
+def _price_text(pay: dict[str, Any]) -> str:
+    text = ' + '.join(f"{int(price):,} {_COIN_NAMES.get(coin, 'Xu')}" for coin, price in normal_shop_service.payment_parts(pay))
+    return text + (f" / {int(pay['quantity'])} cái" if int(pay.get('quantity', 1)) > 1 else '')
+
+
 _ENTERTAINMENT_DROP_MODES: dict[int, tuple[str, ...]] = {}
 for _mode in ('happy', 'fireball', 'firepower', 'clone'):
     _seen_items: set[int] = set()
@@ -193,10 +199,7 @@ def get_resource_sources_catalog() -> dict[str, Any]:
         for offer in shop_offers_by_item.get(iid, []):
             tab = int(offer['tab'])
             tab_label = _TAB_NAMES.get(tab, 'Cửa hàng')
-            pay = offer['payments'][0]
-            price_str = f"{int(pay['price']):,} {_COIN_NAMES.get(pay['coinType'], 'Xu')}"
-            if int(pay.get('quantity', 1)) > 1:
-                price_str += f" / {int(pay['quantity'])} cái"
+            price_str = ' hoặc '.join(_price_text(pay) for pay in offer['payments'])
             sources.append({
                 'kind': 'shop',
                 'status': 'live',

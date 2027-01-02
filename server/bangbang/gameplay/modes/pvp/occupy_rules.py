@@ -49,9 +49,11 @@ def tick(arena,now):
             flag.update(capture_camp=leading,capture_started_at=now)
         elif now-flag['capture_started_at']>=flag['capture_ms']:
             flag.update(camp=leading,capture_camp=0,capture_started_at=0,score_due_at=now+SCORE_INTERVAL)
-            if hasattr(arena, '_quest_metrics'):
-                for actor in tanks:
-                    if actor.camp == leading and math.dist(actor.position_at(now), flag['position']) <= RADIUS:
+            from bangbang.gameplay.modes.pvp import honors
+            for actor in tanks:
+                if actor.camp == leading and math.dist(actor.position_at(now), flag['position']) <= RADIUS:
+                    honors.objective(arena, actor, 1)
+                    if hasattr(arena, '_quest_metrics'):
                         qm = arena._quest_metrics.setdefault(actor.id, {})
                         qm['flag_captures'] = qm.get('flag_captures', 0) + 1
             if arena.pk.get('battle_quest'):

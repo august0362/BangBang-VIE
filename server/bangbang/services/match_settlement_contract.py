@@ -130,38 +130,15 @@ def _extract_mode_id(state: dict[str, Any], arena, summary: dict[str, Any] | Non
     return normalize_mode_id(mode_hint, map_id=map_id, ranked=ranked, entertainment_mode=ent)
 
 
-def _compute_medals_count(arena, actor, result: str, map_id: int) -> int:
+def _compute_medals_count(arena, actor, result: str) -> int:
     pk = getattr(arena, "pk", None) or {}
     all_stats = pk.get("stats") or {}
     if actor is None or not all_stats:
         return 0
-    winner = int(pk.get("winner", 0))
-    medals_count = 0
-    if result == "win":
-        winners = [i for i in all_stats if i in arena.actors and arena.actors[i].camp == winner]
-        if winners:
-            mvp = max(
-                winners,
-                key=lambda i: ((all_stats[i][1] + all_stats[i][3]) / max(1, all_stats[i][0]), all_stats[i][6], -i),
-            )
-            if mvp == actor.id:
-                medals_count += 1
-    for idx in (1, 3):
-        cands = [i for i, s in all_stats.items() if s[idx] > 0]
-        if cands:
-            best_i = max(cands, key=lambda i: (all_stats[i][idx], all_stats[i][6], -i))
-            if best_i == actor.id:
-                medals_count += 1
-    totals = pk.get("structure_damage", {}) if map_id in BASE_MAP_IDS else {}
-    if totals:
-        dest = max(
-            (i for i in all_stats if totals.get(i, 0) > 0),
-            key=lambda i: (totals[i], all_stats[i][6], -i),
-            default=None,
-        )
-        if dest == actor.id:
-            medals_count += 1
-    return medals_count
+    from bangbang.gameplay.modes.pvp import honors
+    won = honors.medals(arena)
+    return sum(won[medal] == actor.id for medal in ("kill", "assist", "destroyer")) + (
+        result == "win" and won["mvp"] == actor.id)
 
 
 def extract_combat_stats(arena, profile_id: int, *, player=None, result: str = "draw", map_id: int = 0) -> dict[str, int]:
@@ -189,7 +166,7 @@ def extract_combat_stats(arena, profile_id: int, *, player=None, result: str = "
         "repair_box_kills": int(metrics.get("repair_box_kills", 0)),
         "flag_captures": int(metrics.get("flag_captures", 0)),
         "shield_gains": int(metrics.get("shield_gains", 0)),
-        "medals_count": _compute_medals_count(arena, actor, result, map_id),
+        "medals_count": _compute_medals_count(arena, actor, result),
     }
 
 

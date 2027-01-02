@@ -96,3 +96,18 @@ test('exact slot, including zero, survives native room command serialization',()
  const encode=vm.runInNewContext(src+';lc',{oa:['team'],lt:Boolean,Ee:Boolean,ae:assert.ok,ge:(id,obj)=>obj,ra:60006,cn:Boolean,Fe:Boolean,ce:Number.isInteger,D:class{string(s){return {finish:()=>JSON.parse(s)}}}})
  assert.equal(encode('team','q',{camp:1,slot:0,revision:2,account_id:5}).slot,0)
 })
+test('no way back to the lobby from tank selection when other people play', async () => {
+  const cut=(from,to)=>main.slice(main.indexOf(from),main.indexOf(to,main.indexOf(from)))
+  const client=vm.runInNewContext('({'+cut('playsWithPeople(){','canLeaveBotBattle(){')+','+cut('async leaveRoom(){','class Uc ').replace(/\}$/,'')+'})')
+  const sent=[]
+  client.action=async name=>{sent.push(name)}
+  client.state={play:{phase:'selecting'},multiplayer:{room:{human_count:2}}}
+  assert.equal(client.playsWithPeople(),true)
+  await assert.rejects(client.leaveRoom(),/người chơi khác/)
+  assert.deepEqual(sent,[])
+  client.state.multiplayer.room.human_count=1
+  assert.equal(client.playsWithPeople(),false)
+  await client.leaveRoom()
+  assert.deepEqual(sent,['leave'])
+  assert.ok(main.includes('this.cancel.hidden=this.client.playsWithPeople()'))
+})

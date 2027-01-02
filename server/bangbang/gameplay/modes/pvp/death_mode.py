@@ -126,7 +126,7 @@ def reset_round(arena, now):
     if navigation_seed is not None:
         from bangbang.services.multiplayer_battle import install_navigation
         install_navigation(arena,navigation_seed)
-    for key in ('scores','stats','initial_bots','match_started_at','first_blood'):
+    for key in ('scores','stats','effort','initial_bots','match_started_at','first_blood'):
         if key in old:arena.pk[key]=old[key]
     for ident, stage in forms.items():
         actor = arena.actors.get(ident)

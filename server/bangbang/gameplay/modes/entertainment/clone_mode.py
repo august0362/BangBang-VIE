@@ -82,6 +82,28 @@ def resolve_camp_votes(
     return winners
 
 
+def wear_clone(seat: dict, tank_id: int) -> None:
+    """Put a person into the settled tank; their own skin of it stays."""
+    default_ext = _default_tank_ext(tank_id)
+    st = seat["private"].get("state") if isinstance(seat.get("private"), dict) else None
+    prev_tid = int((st or {}).get("tank_id") or seat["public"].get("tank_id") or 0)
+    keep_ext = prev_tid == tank_id
+    seat["public"]["tank_id"] = tank_id
+    if not keep_ext:
+        seat["public"]["external_id"] = default_ext
+    if isinstance(st, dict):
+        st["tank_id"] = tank_id
+        if not keep_ext:
+            st["tank_ext"] = default_ext
+            st.setdefault("match_tank_uuid", st.get("selected_tank_uuid") or "clone-override")
+        seat["private"]["other_brief"] = patch_other_brief_tank(
+            seat["private"].get("other_brief", b""),
+            tank_id,
+            int(st.get("tank_level") or seat["public"].get("tank_level") or 5),
+            int(st.get("tank_ext") or 0),
+        )
+
+
 def apply_room_clone(room: dict, *, fallback_tank_id: int = 10000019) -> dict[int, int]:
     """Resolve per-camp Clone Mode votes across all members and clone every seat uniformly."""
     config = room["config"]
@@ -121,27 +143,8 @@ def apply_room_clone(room: dict, *, fallback_tank_id: int = 10000019) -> dict[in
         camp = int(seat["camp"])
         win_tid = int(winners[camp])
         win_name = winner_names[str(camp)]
-        default_ext = _default_tank_ext(win_tid)
         if seat["kind"] == "human":
-            st = seat["private"].get("state") if isinstance(seat.get("private"), dict) else None
-            prev_tid = int((st or {}).get("tank_id") or seat["public"].get("tank_id") or 0)
-            keep_ext = prev_tid == win_tid
-            seat["public"]["tank_id"] = win_tid
-            if not keep_ext:
-                seat["public"]["external_id"] = default_ext
-            if isinstance(st, dict):
-                st["tank_id"] = win_tid
-                if not keep_ext:
-                    st["tank_ext"] = default_ext
-                    st.setdefault("match_tank_uuid", st.get("selected_tank_uuid") or "clone-override")
-                tank_level = int(st.get("tank_level") or seat["public"].get("tank_level") or 5)
-                tank_ext = int(st.get("tank_ext") or 0)
-                seat["private"]["other_brief"] = patch_other_brief_tank(
-                    seat["private"].get("other_brief", b""),
-                    win_tid,
-                    tank_level,
-                    tank_ext,
-                )
+            wear_clone(seat, win_tid)
         elif seat["kind"] == "bot":
             from bangbang.ai import cosmetics
 
@@ -152,7 +155,7 @@ def apply_room_clone(room: dict, *, fallback_tank_id: int = 10000019) -> dict[in
                 bot["tank_id"] = win_tid
                 cosmetics.roll(bot, skin_only=True)
             seat["public"]["tank_id"] = win_tid
-            seat["public"]["external_id"] = bot["tank_ext"]
+            seat["public"]["external_id"] = bot.get("tank_ext", 0)
             seat["public"]["name"] = clone_bot_name
             bot["name"] = clone_bot_name
 

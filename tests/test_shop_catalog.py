@@ -22,36 +22,14 @@ CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 REMOVED_RETIRED_IDS = {10000001, 10000032, 10000033, 2904013, 2907001}
 
-EXPECTED_ACTIVE_SKINS = [
-    (902904701, 2904701, 1, 1800, False),
-    (902904401, 2904401, 1, 1800, False),
-    (902903901, 2903901, 1, 1800, False),
-    (902903801, 2903801, 1, 1800, False),
-    (902903602, 2903602, 1, 1800, False),
-    (902903601, 2903601, 1, 1800, False),
-    (902903501, 2903501, 1, 1800, False),
-    (902903101, 2903101, 1, 1800, False),
-    (902903003, 2903003, 1, 1800, False),
-    (902902903, 2902903, 1, 1800, False),
-    (902902902, 2902902, 1, 1800, False),
-    (902900303, 2900303, 1, 2800, False),
-    (902900301, 2900301, 1, 1800, False),
-    (902905122, 2905122, 1, 1800, False),
-    (902905021, 2905021, 1, 1800, False),
-    (902904113, 2904113, 1, 2800, False),
-    (902903903, 2903903, 1, 1800, False),
-    (902903603, 2903603, 1, 2800, False),
-    (902903413, 2903413, 1, 2800, False),
-    (902901906, 2901906, 1, 2800, False),
-    (902900302, 2900302, 1, 1800, False),
-    (902904913, 2904913, 1, 1800, False),
-    (902905212, 2905212, 1, 1800, False),
-    (902904914, 2904914, 1, 2800, False),
-    (902903013, 2903013, 1, 2800, False),
-    (902901903, 2901903, 1, 1800, False),
-    (902904002, 2904002, 1, 1800, False),
-    (902904001, 2904001, 1, 1800, False),
-]
+# The prices the owner set: two coins together, or locked coins alone (S and A: one coin or the other).
+PRICES = {
+    "SSS": [[(1, 5000), (3, 10000)], [(3, 100000)]],
+    "SS": [[(1, 1250), (3, 2500)], [(3, 25000)]],
+    "S": [[(1, 250)], [(3, 5000)]],
+    "A": [[(1, 250)], [(3, 5000)]],
+}
+RULES = json.loads((SHOP_PATH.parent / "skin_rules.json").read_text(encoding="utf-8"))
 
 
 class ShopCatalogTest(unittest.TestCase):
@@ -68,8 +46,8 @@ class ShopCatalogTest(unittest.TestCase):
         )
         self.assertEqual(self.raw_catalog["revision"], expected)
         self.assertEqual(self.loaded_catalog["revision"], expected)
-        self.assertEqual(len(self.loaded_catalog["offers"]), 202)
-        self.assertEqual(len(self.public_catalog["offers"]), 202)
+        self.assertEqual(len(self.loaded_catalog["offers"]), 367)
+        self.assertEqual(len(self.public_catalog["offers"]), 367)
 
     def test_no_retired_offers_or_retired_box_rewards(self):
         for offer in self.raw_catalog["offers"]:
@@ -127,22 +105,22 @@ class ShopCatalogTest(unittest.TestCase):
         self.assertIsNone(CJK_RE.search(json.dumps(self.raw_catalog["boxes"], ensure_ascii=False)))
         self.assertIsNone(CJK_RE.search(json.dumps(self.raw_catalog["rewards"], ensure_ascii=False)))
 
-    def test_active_skin_listings_and_prices_unchanged(self):
-        actual = [
-            (
-                o["goodsId"],
-                o["itemId"],
-                o["payments"][0]["coinType"],
-                o["payments"][0]["price"],
-                o["canUseGift"],
-            )
-            for o in self.raw_catalog["offers"]
-            if o["grantKind"] == "skin"
-        ]
-        self.assertEqual(actual, EXPECTED_ACTIVE_SKINS)
-        for offer in self.raw_catalog["offers"]:
-            if offer["grantKind"] == "skin":
-                self.assertEqual(len(offer["payments"]), 1)
+    def test_every_skin_has_the_price_of_its_rank(self):
+        skins = [o for o in self.raw_catalog["offers"] if o["grantKind"] == "skin"]
+        self.assertEqual(len({o["itemId"] for o in skins}), len(skins))
+        self.assertFalse({str(o["itemId"]) for o in skins} & set(RULES["same_skin"]))
+        self.assertTrue(set(RULES["for_sale"]) <= {o["itemId"] for o in skins})
+        for offer in skins:
+            paid = [
+                [(way["coinType"], way["price"])]
+                + ([(way["extra"]["coinType"], way["extra"]["price"])] if way.get("extra") else [])
+                for way in offer["payments"]
+            ]
+            self.assertIn(paid, PRICES.values(), offer["name"])
+            if offer["itemId"] in RULES["for_sale"]:
+                self.assertIn(paid, [PRICES["SSS"], PRICES["SS"]], offer["name"])
+            else:
+                self.assertEqual(paid, PRICES["S"], offer["name"])
 
     def test_account_ui_currency_labels_unified(self):
         text = ACCOUNT_UI_PATH.read_text(encoding="utf-8")

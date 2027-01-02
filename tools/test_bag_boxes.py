@@ -11,6 +11,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import time
 import types
 import unittest
 from unittest.mock import patch
@@ -24,9 +25,11 @@ from bangbang.persistence import storage  # noqa: E402
 from bangbang.services import cosmetic_shop_service as shop  # noqa: E402
 from bangbang.services import inventory_service as inventory  # noqa: E402
 from bangbang.services import normal_shop_service as normal_shop  # noqa: E402
+from bangbang.services import quest_service  # noqa: E402
 from bangbang.services import shop_boxes  # noqa: E402
 
 SMALL_EGG, BIG_EGG, TANK_EGG = 2004062, 2004063, 2009302
+CARD = 2902005   # thẻ Gundam
 CONTEXT = {'secret': b'x' * 32, 'generation': 'a' * 32}
 
 
@@ -85,6 +88,8 @@ class BagBoxTest(unittest.TestCase):
     def _open(self, ref, operation=None):
         operation = operation or uuid.uuid4().hex
         intent = dict(kind='open_box', item=ref)
+        if not normal_shop.catalog()['boxes'][str(ref['template_id'])].get('card_item'):
+            intent['card'] = CARD
         preview, _, error = self._send(action='preview', operation_id=operation, intent=intent)
         if error:
             return preview, [], operation, None
@@ -124,6 +129,9 @@ class BagBoxTest(unittest.TestCase):
             with patch.object(shop_boxes.secrets, 'randbelow', side_effect=lambda n: n - 1):
                 reply, *_ = self._open(self._put(egg, slot=egg % 10))
             self.assertEqual(reply['receipt']['outcome'], 'material')
+            with patch.object(shop_boxes.secrets, 'randbelow', side_effect=lambda n: n // 2):
+                reply, *_ = self._open(self._put(egg, slot=egg % 10))
+            self.assertEqual([(r['id'], r['quantity']) for r in reply['receipt']['rewards']], [(CARD, 5)])
 
     def test_double_open_gives_one_reward(self):
         ref = self._put(SMALL_EGG, 1)
@@ -149,20 +157,89 @@ class BagBoxTest(unittest.TestCase):
         self.assertEqual(reply['error']['code'], 'bag_full')
         self.assertEqual(self._count(SMALL_EGG), 1)
 
-    def test_egg_of_an_owned_tank_still_opens_with_materials_only(self):
+    def test_odds(self):
+        values = [dict(outcome=o) for o in ('main', 'card', 'material')]
+        for owned, expected in ((False, {'main': 1, 'card': 89, 'material': 10}), (True, {'card': 90, 'material': 10})):
+            found = {}
+            for roll in range(100):
+                with patch.object(shop_boxes.secrets, 'randbelow', return_value=roll):
+                    outcome = shop_boxes.select(values[owned:])['outcome']
+                found[outcome] = found.get(outcome, 0) + 1
+            self.assertEqual(found, expected)
+
+    def _own(self, tank, **extra):
         with storage.connection(write=True) as db:
             db.execute('INSERT INTO garage(profile_id,ordinal,uuid,tank_id,data) VALUES(?,?,?,?,?)',
-                       (self.pid, 0, 'owned', 10000052, json.dumps(self._tank(10000052))))
-        for _ in range(3):
-            with patch.object(shop_boxes.secrets, 'randbelow', side_effect=lambda n: 0):
-                reply, _, _, (preview, _) = self._open(self._put(TANK_EGG))
-            self.assertTrue(preview['quote']['box']['main_owned'])
-            self.assertEqual(reply['receipt']['outcome'], 'material')
-            self.assertTrue(all(r['kind'] == 'item' for r in reply['receipt']['rewards']))
+                       (self.pid, 0, 'owned', tank, json.dumps(dict(self._tank(tank), **extra))))
+
+    def test_egg_of_an_owned_tank_gives_cards_instead(self):
+        self._own(10000052)
+        with patch.object(shop_boxes.secrets, 'randbelow', side_effect=lambda n: 0):
+            reply, *_ = self._open(self._put(TANK_EGG))
+        self.assertEqual(reply['receipt']['outcome'], 'card')
         offer = next(o for o in normal_shop.catalog()['offers'] if o['itemId'] == TANK_EGG)
         buy, _, _ = self._send(action='preview', operation_id=uuid.uuid4().hex,
                                intent=dict(kind='buy', goods_id=offer['goodsId'], payment='primary', quantity=1))
-        self.assertEqual(buy['error']['code'], 'already_owned')   # still not sold once the tank is owned
+        self.assertTrue(buy['ok'], buy)
+
+    def _ask(self, **request):
+        raw = json.dumps(dict(v=1, request_id=uuid.uuid4().hex, **request)).encode()
+        with storage.connection() as db, storage.for_profile(self.pid):
+            (reply,), extra = quest_service.handle_request(db, self.state, struct.pack('<H', len(raw)) + raw)
+        return json.loads(reply[1][2:]), [m for m, _ in extra]
+
+    def _card(self, op):
+        return self._ask(action='tank_card', op=op, item_id=CARD)
+
+    def _garage(self):
+        with storage.for_profile(self.pid):
+            return [t for t in storage.garage() if t['tank_id'] == 10000019]
+
+    def test_cards_try_a_tank_then_buy_it_then_are_sold(self):
+        self._put(CARD, 104, container='3')
+        self.assertFalse(self._card('sell')[0]['ok'])                 # the tank is not owned yet
+        reply, packets = self._card('trial')
+        self.assertTrue(reply['ok'], reply)
+        self.assertIn(1150, packets)
+        trial = self._garage()[0]
+        self.assertAlmostEqual(trial['exist_time'], time.time() + 86400, delta=5)
+        self._card('trial')
+        self.assertEqual(self._garage()[0]['exist_time'], trial['exist_time'] + 86400)
+        self.assertTrue(self._card('tank')[0]['ok'])
+        tanks = self._garage()
+        self.assertEqual([(t['uuid'], t['exist_time']) for t in tanks], [(trial['uuid'], 0)])
+        self.assertEqual(self._count(CARD), 2)
+        self.assertFalse(self._card('trial')[0]['ok'])
+        before = self._wallet()[2]
+        self.assertTrue(self._card('sell')[0]['ok'])
+        self.assertEqual((self._wallet()[2] - before, self._count(CARD)), (100, 0))
+        self.assertFalse(self._card('sell')[0]['ok'])
+
+    def test_too_few_cards_change_nothing(self):
+        self._put(CARD, 99, container='3')
+        self.assertFalse(self._card('tank')[0]['ok'])
+        self.assertEqual((self._count(CARD), self._garage()), (99, []))
+        self.assertFalse(self._ask(action='tank_card', op='tank', item_id=3000001)[0]['ok'])
+
+    def test_a_trial_ends(self):
+        self._own(10000019, exist_time=int(time.time()) - 1)
+        self.assertEqual(self._garage(), [])
+        _, packets = self._ask(action='list', category='daily')
+        self.assertIn(1150, packets)
+        with storage.connection() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM garage WHERE profile_id=?', (self.pid,)).fetchone())
+
+    def test_achievement_points_buy_a_skin_once(self):
+        with storage.connection(write=True) as db:
+            quest_service.ensure_schema(db)
+            db.execute('INSERT INTO achievement_progress_v1(profile_id,achievement_id,progress,target,completed_at,claimed_at,score_granted) '
+                       'VALUES(?,?,1,1,1,1,?)', (self.pid, 1001, 600))
+        offers = [o for o in normal_shop.catalog()['offers'] if o.get('points') == 500]
+        reply, packets = self._ask(action='exchange_skin', item_id=offers[0]['itemId'])
+        self.assertTrue(reply['ok'], reply)
+        self.assertEqual((reply['summary']['achievement_score'], reply['summary']['ach_points']), (600, 100))
+        self.assertEqual(self._count(offers[0]['itemId']), 1)
+        self.assertEqual(self._ask(action='exchange_skin', item_id=offers[1]['itemId'])[0]['error']['code'], 'points_short')
 
     @staticmethod
     def _tank(ident):

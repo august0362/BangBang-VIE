@@ -59,6 +59,7 @@ class MultiplayerGate:
         self.room_revision = None
         self.selection_room = None
         self.selection_key = None
+        self.clone_key = None
         self.started_room = None
         self.last_control = self.last_profile = self.last_status = 0.0
         self.last_public = self.last_presence = None
@@ -218,6 +219,48 @@ class MultiplayerGate:
             char_vec=rcbs, room_config=self.wire.serialize_room_config(r['map_id'])))
         self.room_revision = room['revision']
 
+    def _first_tank(self, staged):
+        """Enter with the primary tank. Where a team may not repeat tanks, take the first free one."""
+        others = iter([r for r in storage.garage() if r.get('cont_type', 0) == 0 and r['tank_id'] in SUPPORTED_TANKS
+                       and r['tank_id'] != staged['tank_id'] and not is_retired_tank(r['tank_id'])])
+        while True:
+            try:
+                return self.hub.select(self.profile, self.generation,
+                                       public=self._public(staged), private=self._private(staged))
+            except RoomError as exc:
+                record = next(others, None) if exc.code == 'duplicate_tank' else None
+                if record is None:
+                    raise
+            prebattle_selection.use_tank(staged, record)
+            staged['match_tank_uuid'] = record['uuid']
+            self._freeze_build(staged)
+
+    def _wear_clone(self, room):
+        """Once the tank of Đấu Nhân Bản is settled, use this player's own one of it, with their skin."""
+        tanks = room['config'].get('clone_tanks')
+        if not tanks or self.clone_key == room['selection_id']:
+            return room
+        self.clone_key = room['selection_id']
+        member = next(m for m in room['members'] if m['profile_id'] == self.profile)
+        tank = int(tanks[str(member['camp'])])
+        record = next((r for r in storage.garage() if r['tank_id'] == tank and r.get('cont_type', 0) == 0), None)
+        if record is None:  # Not owned: everyone still gets to play it, in its first look.
+            self.state.update(tank_id=tank, tank_ext=member['private']['state'].get('tank_ext', 0))
+            return room
+        staged = clean_state(self.state)
+        prebattle_selection.use_tank(staged, record)
+        staged['match_tank_uuid'] = record['uuid']
+        self._freeze_build(staged)
+        try:
+            self.hub.select(self.profile, self.generation, public=self._public(staged), private=self._private(staged),
+                            appearance=True)
+        except RoomError as exc:
+            if exc.code not in ('selection_locked', 'not_in_room'):
+                raise
+            return room
+        self.state.update(staged)
+        return self._room() or room
+
     def _send_selection(self, room):
         self._apply_room(room)
         member = next(m for m in room['members'] if m['profile_id'] == self.profile)
@@ -238,7 +281,7 @@ class MultiplayerGate:
                 self._freeze_build(staged)
                 if room['selection_remaining_ms'] > 0 and self.profile not in room['locked_ids']:
                     try:
-                        self.hub.select(self.profile, self.generation, public=self._public(staged), private=self._private(staged))
+                        self._first_tank(staged)
                     except RoomError as exc:
                         if exc.code not in ('selection_locked', 'not_in_room'):
                             raise
@@ -249,6 +292,7 @@ class MultiplayerGate:
                         return
             self.selection_room = room['room_id']
             self.selection_key = room['selection_id']
+        room = self._wear_clone(room)
         self.state['tank_selection'] = {'remaining': room['selection_remaining_ms'] / 1000,
                                         'shared_selection_id': room['selection_id']}
         cbs, _ = self._briefs(room)

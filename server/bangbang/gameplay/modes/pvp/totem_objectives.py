@@ -36,7 +36,7 @@ class TotemObject(TankActions):
     def _set_motion(self,start,dest,speed,now,kind=0):return 1
     def move_destination(self,start,dest):return self.spawn
     def blink_destination(self,start,dest):return self.spawn
-    def restore_hp(self,amount,now):return []
+    def restore_hp(self,amount,now,source=None):return []
     def add_shield(self,*args,**kwargs):return []
     def cast(self,*args,**kwargs):return []
 

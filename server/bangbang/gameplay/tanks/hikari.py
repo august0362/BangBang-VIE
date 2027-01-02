@@ -120,7 +120,7 @@ class HikariActions(TankActions):
         for target in self._near(center,432,now,allied=True):
             packets.extend(target.cleanse(now))
             packets.extend(self._buff(382121,now,target.id))
-            packets.extend(target.restore_hp(cast['max_hp']*D('.1' if index==1 else '.05'),now))
+            packets.extend(target.restore_hp(cast['max_hp']*D('.1' if index==1 else '.05'),now,self))
         for target in self._near(center,432,now):
             more,lost = self.damage((target.max_hp-target.hp)*D('.1' if index==1 else '.05'),now,
                                    target=target,school='true')

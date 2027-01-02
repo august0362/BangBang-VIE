@@ -6,8 +6,9 @@
   "bot_char_level": 1,
   "competitive_tank_level": 1,
   "currency": [0, 5000, 2000, 0, 0, 0],
-  "unlock_all_active_tanks_lv1": true,
+  "unlock_all_active_tanks_lv1": false,
   "starter_tank_ids": [10000072, 10000019, 10000042, 10000046, 10000031, 10000034],
+  "tank_revoke_v1": {"keep": ["violypic1997"]},
   "starter_skin_item_ids": [
     2904211,
     2904611,

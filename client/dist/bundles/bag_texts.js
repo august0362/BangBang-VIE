@@ -3,8 +3,8 @@ const NO_USE = "Vật phẩm sưu tầm: bản này chưa có chỗ dùng hoặc
 const noTank = name => `Nguyên liệu lên cấp 6 của ${name}. Tank này chưa có trong game nên chưa dùng được.`;
 
 export const ITEM_TEXTS = {
-  2004062: {name: "Trứng Vui Vẻ (Nhỏ)", description: "Quà hạng 2–3 Giải Đấu Vui Vẻ. Mở ra nhận 188 Xu khóa hoặc nguyên liệu nâng cấp tank."},
-  2004063: {name: "Trứng Vui Vẻ (Lớn)", description: "Quà hạng 1 Giải Đấu Vui Vẻ. Mở ra nhận 1.888 Xu khóa, 188 Xu khóa hoặc nguyên liệu nâng cấp tank."},
+  2004062: {name: "Trứng Vui Vẻ (Nhỏ)", description: "Quà hạng 2–3 Giải Đấu Vui Vẻ. 1% nhận 188 Xu khóa, 89% nhận thẻ tank, 10% nhận nguyên liệu."},
+  2004063: {name: "Trứng Vui Vẻ (Lớn)", description: "Quà hạng 1 Giải Đấu Vui Vẻ. 1% nhận 1.888 Xu khóa, 89% nhận thẻ tank, 10% nhận nguyên liệu."},
   2003161: {name: "Huy Chương May Mắn", description: NO_USE},
   2004051: {description: NO_USE},
   3000151: {description: "Cần 100 phiếu để nâng một tank từ cấp 5 lên cấp 6 (màn Tank → Nâng cấp). Chưa đổi phiếu lấy skin được."},

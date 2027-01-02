@@ -244,7 +244,7 @@ def cast(actor, dest, ident, now):
         ratio = D(spec['heal_max_hp_ratio']) if comp and spec else D('.15')
         speed_dur = int(spec['duration_ms']) if comp and spec else None
         for ally in nearby(actor,192,now,allies=True,tanks=True):
-            packets+=ally.restore_hp(ally.max_hp*ratio,now)+actor._buff(510110,now,ally.id,duration=speed_dur)
+            packets+=ally.restore_hp(ally.max_hp*ratio,now,actor)+actor._buff(510110,now,ally.id,duration=speed_dur)
     elif group==1500:
         if comp and spec:
             packets+=actor.add_shield(effect,actor.max_hp*D(spec['shield_max_hp_ratio']),now,

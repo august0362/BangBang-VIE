@@ -31,7 +31,7 @@ class BombCart(TankActions):
             if (p[0]-a[0])*(b[1]-p[1])!=(p[1]-a[1])*(b[0]-p[0]):self.route.append(p)
         self.route.append(points[-1]);self.route_index=1
         self.route_lengths=[math.dist(a,b) for a,b in zip(self.route,self.route[1:])]
-        self.herders=[];self.cart_buffs=set();self.herder_buff=0
+        self.herders=[];self.cart_buffs=set();self.herder_buff=0;self.pushed_at=None
 
     def snapshot(self,now):
         return 1556,struct.pack('<IIIhhiBiIiH',self.scene_id,self.id,1601,
@@ -99,6 +99,10 @@ class BombCart(TankActions):
         contested=bool(opponents and opponents>=len(friends))
         speed=SPEEDS[min(5,len(friends))] if len(friends)>opponents else 0
         packets=[]
+        if speed and self.pushed_at is not None:
+            from bangbang.gameplay.modes.pvp import honors
+            for actor in friends:honors.objective(self.arena,actor,now-self.pushed_at)
+        self.pushed_at=now if speed else None
         if speed!=self.cart_speed:packets+=self.stop(now)
         packets+=self.sync_effects(friends,contested,now)
         if not speed or self.motion:return packets

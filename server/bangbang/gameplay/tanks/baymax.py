@@ -52,7 +52,7 @@ class BaymaxActions(TankActions):
         target = min(allies,key=lambda a:(a.hp/a.max_hp,a.id))
         self.passive_ready_at = now+30000
         return (self._buff(347103,now)+self._buff(347102,now,target.id)+self._buff(347104,now,target.id)
-                +target.restore_hp(self.combat_stat('iAttack',now)*D('4.5'),now))
+                +target.restore_hp(self.combat_stat('iAttack',now)*D('4.5'),now,self))
 
     def _valid_link(self,now):
         cast = self.link
@@ -192,7 +192,7 @@ class BaymaxActions(TankActions):
                 return self._end_link(now)
             target = self.arena.actors[cast['target']]
             packets = self._resource(-10)
-            packets.extend(self.restore_hp(cast['power'],now)+target.restore_hp(cast['power'],now))
+            packets.extend(self.restore_hp(cast['power'],now)+target.restore_hp(cast['power'],now,self))
             if self.mp==0:
                 return packets+self._end_link(now)
             self._queue(now+1000,kind,cast)

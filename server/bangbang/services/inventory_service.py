@@ -5,6 +5,7 @@ import json
 import struct
 import time
 
+from bangbang.gameplay.modifiers.skin_rules import one_item_per_skin
 from bangbang.persistence import storage, template_repo
 
 SETTING = 'inventory'
@@ -63,7 +64,7 @@ def load(db=None):
     row = db.execute('SELECT value FROM settings WHERE name=?', (storage.setting_key(SETTING),)).fetchone()
     if row is None:
         raise RuntimeError('Inventory has not been initialized')
-    return json.loads(row[0])
+    return one_item_per_skin(json.loads(row[0]))
 
 
 def save(containers, db):

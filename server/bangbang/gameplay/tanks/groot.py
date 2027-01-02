@@ -126,7 +126,7 @@ class GrootActions(TankActions):
                 if not target.alive or math.dist(field['pos'],target.position_at(now))>264:
                     continue
                 if target.camp==self.camp:
-                    packets.extend(target.restore_hp(field['power']*D('1.95'),now))
+                    packets.extend(target.restore_hp(field['power']*D('1.95'),now,self))
                     packets.extend(self._buff(416313,now,target.id))
                 else:
                     packets.extend(self.damage(field['power']*D('2.47'),now,target=target,school='energy')[0])

@@ -131,7 +131,7 @@ class PumpkinActions(TankActions):
             target=min(candidates,key=lambda a:(math.dist(cast['pos'],a.position_at(now)),a.id))
             packets=self.remove_object(cast['id'],destroyed=True)
             if target.camp==self.camp:
-                return packets+target.restore_hp(cast['power']*D('1.27'),now)+self._buff(327222,now,target.id)
+                return packets+target.restore_hp(cast['power']*D('1.27'),now,self)+self._buff(327222,now,target.id)
             packets.extend(self.damage(cast['power']*D('2.15'),now,target=target,school='energy')[0])
             if self.arena.pk and self.arena.pk['finished']:return packets
             if not target.alive or target.cc_immune(now):return packets

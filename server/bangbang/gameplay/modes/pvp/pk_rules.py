@@ -1,12 +1,12 @@
 """Shared PK score/time rules and native settlement packets. No rewards."""
 import struct
 from bangbang.gameplay.modes.pve.pve_catalog import MAPS as PVE_MAPS
-from fractions import Fraction
+from bangbang.gameplay.modes.pvp import honors
 from bangbang.persistence.template_repo import table_row
 
 
 BASE_MAPS=(12,14,50,169)
-# User-approved 8-second gap; assists retain their independent 5-second window.
+# User-approved 8-second gap; assists have their own 7-second window in honors.py.
 MULTI_KILL_WINDOW_MS = 8000
 
 
@@ -80,20 +80,20 @@ def record_hp(arena,target,before,now):
     if target.id in pk['stats']:
         add_combat_total(pk, target.id, 13, loss)
     if not source or source.camp==target.camp or source.generation!=credit[1]:return
+    honors.hurt(arena,target,source,loss,now)
     if target.id not in pk['stats'] or source.id not in pk['stats']:
-        # Include summons and enemy units without changing assist/MVP rules.
+        # The board of results keeps summons and enemy units apart from tank damage.
         owner = source if source.id in pk['stats'] else arena.actors.get(source.info.get('owner'))
         if owner and owner.camp == source.camp and owner.id in pk['stats']:
             add_combat_total(pk, owner.id, OTHER_DAMAGE, loss)
         return
     add_combat_total(pk, source.id, 6, loss)
-    records=pk.setdefault('contributors',{}).setdefault(target.id,{})
-    records[source.id]=dict(generation=source.generation,victim_generation=target.generation,hit_at=now)
 
 
 def score_packets(arena):
     pk=arena.pk
     rows=[]
+    honors.update_row(arena)
     for ident,stats in pk['stats'].items():
         a=arena.actors[ident]
         rows.append(struct.pack('<IH21iB',a.info['acct_id'],21,*stats,a.info['tank_level']))
@@ -143,19 +143,16 @@ def death(arena,victim,now):
     dead_streak=streaks.pop(victim.id,0)
     assistants=[];multi=streak=first=0
     if not victim.info.get('npc_template'):
-        records=pk.setdefault('contributors',{}).pop(victim.id,{})
+        helpers=honors.assistants(arena,victim,killer,now)
         # Friendly/self map blasts retain the object as attribution source.
         # They award no assists either, even after an earlier enemy hit.
         uncredited_blast=bool(killer and killer.info.get('map_object') and getattr(killer,'explosion',None))
-        for ident,hit in ({} if uncredited_blast else records).items():
-            actor=arena.actors.get(ident)
-            if (actor and actor is not killer and actor.camp==camp and actor.generation==hit['generation']
-                    and hit['victim_generation']==victim.generation and now-hit['hit_at']<=5000):
-                assistants.append(ident)
-                pk['stats'][ident][3]+=1
-                on_assist=getattr(actor,'on_assist',None)
-                if on_assist and not arena.disable_passives:
-                    packets.extend(on_assist(victim,now))
+        for ident in () if uncredited_blast else helpers:
+            assistants.append(ident)
+            pk['stats'][ident][3]+=1
+            on_assist=getattr(arena.actors[ident],'on_assist',None)
+            if on_assist and not arena.disable_passives:
+                packets.extend(on_assist(victim,now))
         if killer and killer.id in pk['stats']:
             streak=streaks[killer.id]=streaks.get(killer.id,0)+1
             chains=pk.setdefault('multi',{})
@@ -267,17 +264,9 @@ def settlement(arena):
     uid=((arena.state.get('battle') or {}).get('match_uuid') or f'local-pk-{arena.scene_id}').encode()
     header=struct.pack('<IIIBBBhhH',arena.scene_id,arena.geometry.id,pk.get('elapsed',(pk['end']-pk['begin'])//1000),9 if (arena.state.get('room') or {}).get('ranked') else 2,winner,
                        4 if not winner else 1,pk['scores'][1],pk['scores'][2],len(rows))
-    def best(index):
-        candidates=[i for i,s in pk['stats'].items() if s[index]>0]
-        return max(candidates,key=lambda i:(pk['stats'][i][index],pk['stats'][i][6],-i)) if candidates else None
-    winners=[i for i in pk['stats'] if arena.actors[i].camp==winner]
-    mvp=max(winners,key=lambda i:(Fraction(pk['stats'][i][1]+pk['stats'][i][3],max(1,pk['stats'][i][0])),
-                                 pk['stats'][i][6],-i)) if winners else None
-    totals=pk.get('structure_damage',{}) if arena.geometry.id in BASE_MAPS else {}
-    destroyer=max((i for i in pk['stats'] if totals.get(i,0)>0),
-                  key=lambda i:(totals[i],pk['stats'][i][6],-i),default=None)
+    won=honors.medals(arena)
     account=lambda ident:arena.actors[ident].info['acct_id'] if ident is not None else 0
-    tail=struct.pack('<HffB7IH',0,1.,1.,0,0,account(best(1)),account(best(3)),account(mvp),account(destroyer),account(mvp),0,len(uid))+uid
+    tail=struct.pack('<HffB7IH',0,1.,1.,0,0,account(won['kill']),account(won['assist']),account(won['mvp']),account(won['destroyer']),account(won['mvp']),account(won['best_loser']),len(uid))+uid
     return 1708,header+b''.join(rows)+tail
 
 

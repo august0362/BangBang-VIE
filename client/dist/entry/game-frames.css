@@ -2,15 +2,15 @@
    Windows are white with a metal title tab and blue blocks inside; on the battlefield, black plates with a white rim;
    buttons are glossy pills, orange when chosen. Used here, in battle_insights.css, match-chat.css and tank-panel.css. */
 :root {
-  --bb-block: url("/rez/zh_CN/gui_summer/controls/gameplay/aa48a8ac2762841c9f3d2a4d21749d83.png") 10 fill / 10px;
-  --bb-plate: url("/html5/assets_m7/bitmaps/battleui_127_228ef9d2c9d1.png") 10 fill / 10px;
-  --bb-label: url("/html5/assets_m84/panels/ShopModuleFactory_43_13b0acda4a15.png") 8 fill / 8px;
-  --bb-blue: url("/html5/assets_m84/panels/CharModuleFactory_18_2db67176dc4d.png") 13 fill / 13px;
-  --bb-orange: url("/html5/assets_m84/panels/CharModuleFactory_6_acf213c73b4f.png") 13 fill / 13px;
-  --bb-red: url("/html5/assets_m82/shells/CharModuleFactory_50_92c13d642bf4.png") 13 fill / 13px;
-  --bb-close: url("/html5/assets_m8/public_close_6b74f72398fc.png") center / 24px 24px no-repeat;
-  --bb-tab: url("/html5/assets_m84/flow/chat_channel_item_6af1e57f39a8edce.png") 0 0 / 100% 100% no-repeat;
-  --bb-tab-on: url("/html5/assets_m84/flow/chat_channel_select_f990ecdc8397bdb1.png") 0 0 / 100% 100% no-repeat;
+  --bb-block: url("../../rez/zh_CN/gui_summer/controls/gameplay/aa48a8ac2762841c9f3d2a4d21749d83.png") 10 fill / 10px;
+  --bb-plate: url("../assets_m7/bitmaps/battleui_127_228ef9d2c9d1.png") 10 fill / 10px;
+  --bb-label: url("../assets_m84/panels/ShopModuleFactory_43_13b0acda4a15.png") 8 fill / 8px;
+  --bb-blue: url("../assets_m84/panels/CharModuleFactory_18_2db67176dc4d.png") 13 fill / 13px;
+  --bb-orange: url("../assets_m84/panels/CharModuleFactory_6_acf213c73b4f.png") 13 fill / 13px;
+  --bb-red: url("../assets_m82/shells/CharModuleFactory_50_92c13d642bf4.png") 13 fill / 13px;
+  --bb-close: url("../assets_m8/public_close_6b74f72398fc.png") center / 24px 24px no-repeat;
+  --bb-tab: url("../assets_m84/flow/chat_channel_item_6af1e57f39a8edce.png") 0 0 / 100% 100% no-repeat;
+  --bb-tab-on: url("../assets_m84/flow/chat_channel_select_f990ecdc8397bdb1.png") 0 0 / 100% 100% no-repeat;
   --bb-line: linear-gradient(90deg, transparent, #a6e4ff8c 8%, #a6e4ff8c 92%, transparent) 0 0 / 100% 1px no-repeat;
   --bb-font: Tahoma, Arial, sans-serif;
   --bb-light: #d9faff;

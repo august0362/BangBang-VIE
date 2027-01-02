@@ -48,8 +48,8 @@ class DaredevilActions(TankActions):
 
     def blocked(self,action,now):return bool(self.ready or self.dash) or super().blocked(action,now)
 
-    def restore_hp(self,amount,now):
-        return super().restore_hp(D(amount)*(D('1.25') if self.ledger else 1),now)
+    def restore_hp(self,amount,now,source=None):
+        return super().restore_hp(D(amount)*(D('1.25') if self.ledger else 1),now,source)
 
     def defer_heal(self,amount,now):
         self.ledger['healing']+=amount

@@ -88,7 +88,7 @@ class TimeGoddessActions(TankActions):
             if (ally.alive and ally.camp==self.camp and not ally.info.get('npc_template')
                     and math.dist(pos,ally.position_at(now))<=144 and clear_line(self,pos,ally.position_at(now),now)):
                 if ally.id!=self.id or self.generation==flight['source_generation']:
-                    packets += ally.restore_hp(flight['power'],now)
+                    packets += ally.restore_hp(flight['power'],now,self)
         return packets
 
     def _event(self,now,kind,data):
@@ -186,7 +186,7 @@ class TimeGuardian(HuluTurret):
                     if (not ally.alive or ally.camp!=self.camp or ally.info.get('npc_template')
                             or math.dist(pos,ally.position_at(now))>300 or not clear_line(self,pos,ally.position_at(now),now)):continue
                     if owner is ally and owner.generation!=self.info['source_generation']:continue
-                    packets += ally.restore_hp(D(self.stats['iEgAtk'])*D('.75'),now)
+                    packets += ally.restore_hp(D(self.stats['iEgAtk'])*D('.75'),now,self)
             self._queue(now+1000,kind)
             return packets
         return super()._event(now,kind,data)

@@ -81,7 +81,8 @@ def _merge_m10a_overlays(filename: str, rows: tuple[dict[str, str], ...]) -> tup
     """Apply read-only in-memory M10A Balance V1 and custom overlays without mutating SQLite."""
     if filename == 'ItemTemplate_table.xml':
         from bangbang.gameplay.modifiers.skin_catalog_reviewed import KILLMONGER_ITEM
-        rows = tuple(dict(row, **KILLMONGER_ITEM) if row.get('nItemId')=='2910012' else row for row in rows)
+        from bangbang.gameplay.modifiers.skin_rules import item_rows
+        rows = item_rows(dict(row, **KILLMONGER_ITEM) if row.get('nItemId')=='2910012' else row for row in rows)
     key_fields = _OVERLAY_KEYS.get(filename)
     if key_fields is None:
         return rows

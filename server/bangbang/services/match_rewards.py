@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
-from fractions import Fraction
 import json
 import struct
 import time
@@ -174,25 +173,11 @@ def grant_exp(db, profile_id: int, state: dict[str, Any] | None, amount: int) ->
 
 
 def compute_is_mvp(arena, actor, winner_camp: int) -> bool:
-    """Exact same MVP rule as pk_rules.settlement."""
-    if arena is None or actor is None or not winner_camp:
+    """The same medal as on the result screen; the best of the losing team gets no bonus."""
+    if arena is None or actor is None or not winner_camp or not (getattr(arena, 'pk', None) or {}).get('stats'):
         return False
-    pk = getattr(arena, 'pk', None) or {}
-    all_stats = pk.get('stats') or {}
-    if not all_stats:
-        return False
-    winners = [i for i in all_stats if i in arena.actors and arena.actors[i].camp == winner_camp]
-    if not winners:
-        return False
-    mvp = max(
-        winners,
-        key=lambda i: (
-            Fraction(all_stats[i][1] + all_stats[i][3], max(1, all_stats[i][0])),
-            all_stats[i][6],
-            -i,
-        ),
-    )
-    return mvp == actor.id
+    from bangbang.gameplay.modes.pvp import honors
+    return honors.medals(arena, winner_camp)['mvp'] == actor.id
 
 
 def _has_first_win_today(db, profile_id: int, day_key: str) -> bool:

@@ -104,7 +104,7 @@ class SpongeActions(TankActions):
                 packets = self.remove_object(soap['id'],destroyed=bool(candidates))
                 if candidates:
                     target = self.arena.actors[min(candidates)[1]]
-                    packets.extend(target.restore_hp(target.max_hp*D('.1'),now) if target.camp==self.camp
+                    packets.extend(target.restore_hp(target.max_hp*D('.1'),now,self) if target.camp==self.camp
                                    else self._buff(319104,now,target.id))
                 return packets
             soap['previous'] = now

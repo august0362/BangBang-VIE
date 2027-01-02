@@ -48,6 +48,7 @@ def initialize():
         military_rank.initialize_ranking(db)
         admin_perks.reset_vip(db)
         from bangbang.services import starter_profile
+        starter_profile.revoke_tanks(db)
         starter_profile.grant_missing_tanks(db)
         if db.execute("SELECT 1 FROM settings WHERE name='character_seed_v1'").fetchone():
             return

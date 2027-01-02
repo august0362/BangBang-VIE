@@ -147,8 +147,8 @@ class AssassinTest(ArenaTest):
         return self.arena.pk['stats'][self.player.id][3]
 
     def test_two_hits_one_assist_at_kda_limit(self):
-        self.assertEqual(self.assist(5000), 1)
-        self.assert_reward(1, 2000)
+        self.assertEqual(self.assist(7000), 1)
+        self.assert_reward(1, 1000)
 
     def test_assist_caps_and_ready_e(self):
         self.player.r_count = 2
@@ -157,8 +157,8 @@ class AssassinTest(ArenaTest):
         self.assert_reward(2, 0)
 
     def test_expired_contribution(self):
-        self.assertEqual(self.assist(5001), 0)
-        self.assert_reward(0, 3999)
+        self.assertEqual(self.assist(7001), 0)
+        self.assert_reward(0, 1999)
 
 
 class NoelTest(ArenaTest):

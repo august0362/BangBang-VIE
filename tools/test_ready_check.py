@@ -77,13 +77,18 @@ class ReadyCheck(unittest.TestCase):
         self.assertEqual(len(ids), 1)
         return ids.pop()
 
+    def face(self, account):
+        public = self.hub._peers[account]['public']
+        return dict(name=public['name'], avatar_id=public['avatar_id'])
+
     def test_all_accept_then_tank_selection(self):
         self.solo(1, 2)
         ident = self.check(1, 2)
         view = self.queue_of(1)
         self.assertEqual((view['status'], view['active'], view['team_size']), ('reserved', True, 1))
         self.assertEqual(view['check'], dict(id=ident, accepted=False, seconds=10, remaining_ms=10000,
-                                             teams=[[False], [False]]))
+                                             teams=[[False], [False]],
+                                             players=[[self.face(1)], [self.face(2)]]))
         self.ok(1, 'rank_accept', check_id=ident)
         self.ok(1, 'rank_accept', check_id=ident)
         self.assertEqual(self.queue_of(1)['check']['teams'], [[True], [False]])
@@ -178,8 +183,9 @@ class ReadyCheck(unittest.TestCase):
         self.party(4, 5, 6, size=3)
         ident = self.check(1, 2, 3, 4, 5, 6)
         self.ok(1, 'rank_accept', check_id=ident)
-        self.assertEqual(self.queue_of(3)['check']['teams'], [[True, False, False], [False] * 3])
+        self.assertEqual(self.queue_of(3)['check']['teams'], [[False, True, False], [False] * 3])
         self.assertEqual(self.queue_of(5)['check']['teams'], [[False] * 3, [True, False, False]])
+        self.assertEqual(self.queue_of(5)['check']['players'][0][0], self.face(5))
         self.ok(2, 'rank_decline', check_id=ident)
         self.assertEqual([self.queue_of(a)['status'] for a in (1, 2, 3, 4, 5, 6)],
                          ['idle', 'idle', 'waiting', 'waiting', 'waiting', 'waiting'])
@@ -388,7 +394,7 @@ class ReadyCheck(unittest.TestCase):
 
     def test_bots_come_after_four_minutes(self):
         self.solo(1, size=5)
-        self.assertEqual(self.queue_of(1)['bots_ms'], BOT_WAIT_SECONDS * 1000)
+        self.assertNotIn('bots_ms', self.queue_of(1))  # Bots join without being announced.
         self.now += BOT_WAIT_SECONDS - 1
         self.assertFalse(self.hub.bots_due(1, self.sessions[1]))
         self.now += 1
@@ -397,6 +403,7 @@ class ReadyCheck(unittest.TestCase):
         self.assertFalse(self.hub.bots_due(1, self.sessions[1]), 'one try at a time')
         self.assertEqual(self.hub.waiting_party(1), dict(team_size=5, mode='random_pk'))
         room = self.hub.rank_bots(1, self.sessions[1], self.config(5), self.bots(5), others=True)
+        self.assertEqual([wait[1:] for wait in self.hub.take_waits()], [(5, False, BOT_WAIT_SECONDS * 1000)])
         self.assertEqual((room['phase'], room['ranked'], room['human_count'], room['bot_count']),
                          ('selecting', False, 1, 9))
         self.assertEqual(self.queue_of(1)['status'], 'idle')

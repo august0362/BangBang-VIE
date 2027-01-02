@@ -18,6 +18,7 @@ from bangbang.services.room_service import RoomHub
 class ShownHonorTests(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(':memory:')
+        self.db.execute('CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)')
         self.addCleanup(self.db.close)
         self.db.row_factory = sqlite3.Row
         quests.ensure_schema(self.db)

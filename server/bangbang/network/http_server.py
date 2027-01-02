@@ -1249,6 +1249,8 @@ def main() -> None:
     else:
         control = None
     telemetry_stop = threading.Event()
+    from bangbang.services import match_waits, room_service
+    wait_clock = match_waits.WaitClock(room_service.HUB, getattr(STORE, "path", None))
 
     def _telemetry_loop() -> None:
         while True:
@@ -1263,6 +1265,10 @@ def main() -> None:
                 )
             except Exception:
                 pass
+            try:
+                wait_clock.tick(int(time.time() * 1000))
+            except Exception:
+                log.exception("[http] match wait estimates")
             if telemetry_stop.wait(30.0):
                 break
 

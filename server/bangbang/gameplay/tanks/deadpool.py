@@ -44,8 +44,8 @@ class DeadpoolActions(TankActions):
     def cc_immune(self,now,*,slow=False):
         return bool(self.rebirth) or super().cc_immune(now,slow=slow)
 
-    def restore_hp(self,amount,now):
-        return [] if self.rebirth else super().restore_hp(amount,now)
+    def restore_hp(self,amount,now,source=None):
+        return [] if self.rebirth else super().restore_hp(amount,now,source)
 
     def commit_hp(self,hp,now,*,critical=False):
         if self.alive and hp==0 and self.has_buff(344101,now) and not self.rebirth:

@@ -308,7 +308,7 @@ def canonical(payload):
         kind, ident, amount = row['kind'], row['id'], row['quantity']
         if kind == 'currency' and isinstance(ident, str):
             ident = {'gold': 'cash', 'diamond': 'golden', 'diamonds': 'golden'}.get(ident, ident)
-        if (kind not in ('currency', 'tank', 'item') or type(amount) is not int or not 1 <= amount <= mail_rewards.MAX_INT or
+        if (kind not in ('currency', 'combo', 'tank', 'item') or type(amount) is not int or not 1 <= amount <= mail_rewards.MAX_INT or
                 kind == 'currency' and (not isinstance(ident, str) or ident not in mail_rewards.CURRENCIES) or
                 kind != 'currency' and (type(ident) is not int or not 1 <= ident <= 0xffffffff)):
             raise RewardError('rewards_invalid', 'Mã, loại hoặc số lượng quà không hợp lệ.')

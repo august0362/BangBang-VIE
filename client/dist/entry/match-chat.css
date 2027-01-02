@@ -63,7 +63,7 @@
   width: 84px;
   padding: 0 12px;
   appearance: none;
-  --pill: url("/html5/assets_m84/panels/CharModuleFactory_18_2db67176dc4d.png");
+  --pill: url("../assets_m84/panels/CharModuleFactory_18_2db67176dc4d.png");
   border: 0;
   color: #fff;
   background:
@@ -72,7 +72,7 @@
     var(--pill) 0 0 / 100% 100% no-repeat;
 }
 .m86-loading .bb-channel option { background: #0c5f97; }
-.m86-loading .m86-loading-chat .bb-channel:has(option[value="all"]:checked) { --pill: url("/html5/assets_m84/panels/CharModuleFactory_6_acf213c73b4f.png"); }
+.m86-loading .m86-loading-chat .bb-channel:has(option[value="all"]:checked) { --pill: url("../assets_m84/panels/CharModuleFactory_6_acf213c73b4f.png"); }
 .m86-loading .m86-loading-chat .bb-message {
   padding: 0 10px;
   border: 1px solid #0a4a85;

@@ -35,6 +35,15 @@ MAX_QUANTITY, MAX_REQUEST_BYTES, MAX_REPLY_BYTES, PREVIEW_SECONDS = 99, 32768, 6
 from bangbang.application.paths import GAMEPLAY_DATA_DIR
 CATALOG_PATH = GAMEPLAY_DATA_DIR / 'normal_shop_catalog.json'
 COINS = {1: ('cash', 0), 2: ('golden', 1), 3: ('gift', 2)}
+# Price of a skin by rank: ways to pay, the buyer picks one. Coins of one way are all taken: 1 Xu vàng, 3 Xu khóa.
+SKIN_PRICES = {
+    'SSS': (((1, 5000), (3, 10000)), ((3, 100000),)),
+    'SS': (((1, 1250), (3, 2500)), ((3, 25000),)),
+    'S': (((1, 250),), ((3, 5000),)),
+    'A': (((1, 250),), ((3, 5000),)),
+}
+# Điểm thành tựu đổi skin (quest_service.exchange_skin). Mọi thành tựu cộng lại được khoảng 13.800 điểm.
+SKIN_POINTS = {'SSS': 5000, 'SS': 2000, 'S': 500, 'A': 250}
 _ID = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
 _HASH = re.compile(r'^[0-9a-f]{64}$')
 
@@ -60,12 +69,13 @@ def canonical(value):
             raise RewardError('intent_invalid', 'Mã hàng, cách trả hoặc số lượng mua không hợp lệ.')
         return dict(kind='buy', goods_id=value['goods_id'], payment=value['payment'], quantity=value['quantity'])
     if value.get('kind') == 'open_box':
-        if set(value) != {'kind', 'item'}:
+        card = value.get('card')  # the tank card the player picked; only eggs without a tank inside ask for it
+        if set(value) - {'card'} != {'kind', 'item'} or 'card' in value and not _integer(card, 1, 0xffffffff):
             raise RewardError('intent_invalid', 'Thao tác mở hộp chứa trường ngoài hợp đồng.')
         ref = economy_actions._ref(value['item'])
         if ref['container'] != 2:
             raise RewardError('container_blocked', 'Chỉ mở hộp được hỗ trợ trong ngăn Vật phẩm.')
-        return dict(kind='open_box', item=ref)
+        return dict(kind='open_box', item=ref, **({'card': card} if card else {}))
     raise RewardError('intent_invalid', 'Thao tác shop chưa được hỗ trợ.')
 
 
@@ -143,7 +153,8 @@ def catalog():
             if (payment['key'] not in ('primary', 'alternate') or payment['key'] in keys
                     or not _integer(payment['coinType'], 1, 3)
                     or not _integer(payment['price'], 1, MAX_INT)
-                    or not _integer(payment['quantity'], 1, descriptor['max_quantity'])):
+                    or not _integer(payment['quantity'], 1, descriptor['max_quantity'])
+                    or 'extra' in payment and not _valid_extra(payment)):
                 raise RewardError('catalog_invalid', 'Giá hoặc số lượng nguồn chưa hợp lệ.')
             keys.add(payment['key'])
         if offer.get('autoUse') and str(offer['itemId']) not in boxes:
@@ -153,11 +164,11 @@ def catalog():
         if (not key.isdigit() or int(key) != box['itemId'] or not descriptor
                 or descriptor['container'] != 2 or descriptor.get('unique')):
             raise RewardError('catalog_invalid', 'Cấu hình hộp chưa khớp vật phẩm gốc.')
-        for _, grants in shop_boxes.outcomes(box):
+        for _, grants in shop_boxes.outcomes(box, next((r['id'] for r in rewards.values() if r.get('card_tank')), None)):
             mail_rewards.normalize(grants, rewards)
             if any(row['kind'] == 'item' and rewards['item:' + str(row['id'])]['container'] == 2 for row in grants):
                 raise RewardError('catalog_invalid', 'Phần thưởng hộp cùng ngăn chưa được hỗ trợ.')
-        if box['mode'] == 'random' and box.get('duplicate_policy') != 'reject_owned_unique_main':
+        if box['mode'] == 'random' and box.get('duplicate_policy') != 'cards_when_owned':
             raise RewardError('catalog_invalid', 'Hộp chưa có chính sách phần thưởng trùng đã duyệt.')
     return value
 
@@ -174,11 +185,38 @@ def _descriptor(reward, available):
 
 
 def _public_box(box, available):
-    value = {key: deepcopy(box[key]) for key in ('itemId', 'name', 'mode', 'main_percent', 'material_percent', 'duplicate_policy') if key in box}
+    value = {key: deepcopy(box[key]) for key in ('itemId', 'name', 'mode', 'main_percent', 'material_percent',
+                                                'card_percent', 'card_item', 'card_quantity', 'duplicate_policy') if key in box}
     for key in ('main_rewards', 'material_rewards', 'fixed_rewards'):
         if key in box:
             value[key] = [_descriptor(reward, available) for reward in box[key]]
     return value
+
+
+def skin_payments(rank):
+    """The `payments` of a skin offer in the catalog, from SKIN_PRICES."""
+    result = []
+    for key, ((coin, price), *more) in zip(('primary', 'alternate'), SKIN_PRICES[rank]):
+        payment = dict(key=key, coinType=coin, price=price, quantity=1)
+        if more:
+            payment['extra'] = dict(coinType=more[0][0], price=more[0][1])
+        result.append(payment)
+    return result
+
+
+def payment_parts(payment):
+    """(coin type, unit price) of each currency taken together by one payment choice."""
+    rows = [(payment['coinType'], payment['price'])]
+    if 'extra' in payment:
+        rows.append((payment['extra']['coinType'], payment['extra']['price']))
+    return rows
+
+
+def _valid_extra(payment):
+    extra = payment['extra']
+    return (isinstance(extra, dict) and set(extra) == {'coinType', 'price'}
+            and _integer(extra['coinType'], 1, 3) and extra['coinType'] != payment['coinType']
+            and _integer(extra['price'], 1, MAX_INT))
 
 
 def _retired_skin_ids(db=None):
@@ -313,14 +351,13 @@ def plan(db, intent):
         payment = next((row for row in offer['payments'] if row['key'] == intent['payment']), None)
         if payment is None or intent['quantity'] > offer['maxCount']:
             raise RewardError('payment_invalid', 'Cách trả hoặc số lượng không có trong mặt hàng hiện tại.')
-        cost, count = payment['price'] * intent['quantity'], payment['quantity'] * intent['quantity']
-        if not 1 <= cost <= MAX_INT or not 1 <= count <= MAX_INT:
+        costs = [(coin, price * intent['quantity']) for coin, price in payment_parts(payment)]
+        count = payment['quantity'] * intent['quantity']
+        if any(not 1 <= cost <= MAX_INT for _, cost in costs) or not 1 <= count <= MAX_INT:
             raise RewardError('quantity_invalid', 'Tổng giá hoặc số lượng vượt giới hạn native; chưa mua.')
         kind = 'tank' if offer['grantKind'] == 'tank' else 'item'
         rewards = [dict(kind=kind, id=offer['itemId'], quantity=count)]
         box = source['boxes'].get(str(offer['itemId']))
-        if box is not None:
-            shop_boxes.require_usable_main(box, before['containers'], [row['data'] for row in before['garage']], available)
         if offer.get('autoUse'):
             if box['mode'] != 'fixed':
                 raise RewardError('offer_unsupported', 'Hộp ngẫu nhiên dùng ngay chưa được hỗ trợ.')
@@ -329,14 +366,19 @@ def plan(db, intent):
             value = mail_rewards.plan(db, storage.profile_id(), rewards, available)
         except RewardError as exc:
             raise _purchase_error(exc) from exc
-        index = COINS[payment['coinType']][1]
-        if value['wallet']['currency'][index] < cost:
-            raise RewardError('insufficient_funds', 'Không đủ ' + mail_rewards.CURRENCIES[COINS[payment['coinType']][0]][1] + '; chưa mua.')
-        value['wallet']['currency'][index] -= cost
+        # Check every currency first, then take all of them: never a part of the price.
+        wallet = value['wallet']['currency']
+        short = [mail_rewards.CURRENCIES[COINS[coin][0]][1] for coin, cost in costs if wallet[COINS[coin][1]] < cost]
+        if short:
+            raise RewardError('insufficient_funds', 'Không đủ ' + ' và '.join(short) + '; chưa mua.')
+        for coin, cost in costs:
+            wallet[COINS[coin][1]] -= cost
         quote = dict(kind='buy', profile_id=storage.profile_id(), policy='all_or_nothing',
                      goods_id=offer['goodsId'], item_id=offer['itemId'], name=offer['name'], quantity=intent['quantity'],
-                     payment=payment['key'], coin_type=payment['coinType'], unit_price=payment['price'], total_price=cost,
+                     payment=payment['key'], coin_type=payment['coinType'], unit_price=payment['price'], total_price=costs[0][1],
                      rewards=[_descriptor(row, available) for row in value['rewards']])
+        if 'extra' in payment:  # absent for one currency, so older quotes and receipts keep their form
+            quote['extra'] = dict(coin_type=costs[1][0], unit_price=payment['extra']['price'], total_price=costs[1][1])
         return dict(revision=revision, quote=quote, values=[dict(outcome='purchase', value=value)], available=available)
     ref = intent['item']
     box = source['boxes'].get(str(ref['template_id']))
@@ -345,7 +387,10 @@ def plan(db, intent):
     item = economy_actions._lookup(before['containers'], ref)
     economy_actions._protection(item)
     owned = shop_boxes.owned_main(box, before['containers'], [row['data'] for row in before['garage']], available)
-    values = shop_boxes.plans(db, box, ref, available, owned)
+    card = box.get('card_item') or intent.get('card')
+    if box['mode'] == 'random' and not available.get('item:' + str(card), {}).get('card_tank'):
+        raise RewardError('card_needed', 'Chọn tank muốn gom thẻ trước khi mở.')
+    values = shop_boxes.plans(db, box, ref, available, owned, card)
     quote = dict(kind='open_box', profile_id=storage.profile_id(), policy='all_or_nothing', item_id=box['itemId'],
                  name=box['name'], quantity=1, box=_public_box(box, available))
     if owned and not any(value['outcome'] == 'main' for value in values):

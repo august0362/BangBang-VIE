@@ -5,10 +5,11 @@ const setText = (node, text) => { if (node.textContent !== text) node.textConten
 const SIZES = [1, 3, 5];
 const RANKED = 'ranked';
 const RANDOM_MAP = 'random_pk';
+const EVENT = 'event:';
 const SIZE_KEY = 'vie_match_size';
 
 let size = 1;
-// In a party room the captain may also pick ranked, which is always 5v5.
+// In a party room the captain may also pick ranked, which is always 5v5, or an event (a tile after the maps).
 let partyRanked = false;
 try { size = SIZES.find(n => String(n) === localStorage.getItem(SIZE_KEY)) || 1; } catch { /* private mode */ }
 let queueRequest = false;
@@ -45,7 +46,7 @@ async function request(phase, action) {
 const toggleQueue = () => request('lobby', client => queue()?.active ? client.cancelRanked()
   : inRanked() ? client.startRanked(5, true) : client.startRanked(size));
 const togglePartyQueue = () => request('room', client => queue()?.active ? client.cancelRanked()
-  : client.startRanked(partyRanked ? 5 : size, partyRanked, partyRanked ? RANDOM_MAP : party.mode));
+  : client.startRanked(partyRanked ? 5 : size, partyRanked, partyRanked ? RANDOM_MAP : party.event ? undefined : party.mode, party.event));
 const openParty = () => request('lobby', client => { partyRanked = inRanked(); return client.openRankParty(); });
 const inRanked = () => !!content && content.classList.contains('vie-hall-ranked');
 
@@ -85,10 +86,11 @@ function makeSizes(values) {
   return { bar, chips };
 }
 
-function syncSizes(chips, chosen, disabled, people = 1) {
+function syncSizes(chips, chosen, disabled, people = 1, event) {
   const now = queue();
+  const waitingHere = event ? now?.searching_events?.[event] : now?.searching;
   for (const { value, chip, waiting } of chips) {
-    const count = (value === RANKED ? now?.searching_ranked : now?.searching?.[value]) || 0;
+    const count = (value === RANKED ? now?.searching_ranked : waitingHere?.[value]) || 0;
     const label = value === RANKED ? 'xếp hạng 5v5' : `${value}v${value}`;
     const tooMany = value === 1 && people > 2;
     chip.setAttribute('aria-pressed', String(value === chosen));
@@ -136,6 +138,10 @@ function removePanel() {
 function makeParty(root, roomId) {
   const group = document.createElement('div');
   group.className = 'vie-play-actions vie-party-actions';
+  const shell = window.__bbShell;
+  // A captain who comes from the event tab wants to play the event shown there.
+  const event = shell?.hallKind === 'entertainment' && shell.entModeId;
+  if (event) partyRanked = false;
   const { bar, chips } = makeSizes([...SIZES, RANKED]);
   const button = makeButton('vie-play-primary', 'Tìm trận', 'vie-party-find-match', togglePartyQueue);
   const maps = document.createElement('div');
@@ -147,7 +153,8 @@ function makeParty(root, roomId) {
   error.setAttribute('role', 'alert');
   group.append(bar, button, maps, error);
   root.append(group);
-  return { group, chips, maps, tiles: [], button, error, roomId, mode: RANDOM_MAP };
+  return { group, chips, maps, tiles: [], button, error, roomId, mode: event ? EVENT + event : RANDOM_MAP,
+    get event() { return this.mode.startsWith(EVENT) ? this.mode.slice(EVENT.length) : undefined; } };
 }
 
 // One picture per map that fits the chosen size; a click chooses it.
@@ -157,7 +164,7 @@ function syncMaps(teamSize, ranked, chosen, locked) {
     const maps = window.__bbShell?.partyMaps?.(teamSize) || [];
     if (!maps.length) return;
     party.mapsFor = key;
-    party.tiles = (ranked ? maps.slice(0, 1) : maps).map(({ mode, name, src }) => {
+    party.tiles = (ranked ? maps.slice(0, 1) : maps).map(({ mode, event, name, src }) => {
       const tile = makeButton('vie-party-map', '', `vie-party-map-${mode}`, () => {
         party.mode = mode;
         feedback = '';
@@ -166,16 +173,22 @@ function syncMaps(teamSize, ranked, chosen, locked) {
       const label = document.createElement('span');
       label.textContent = name;
       tile.append(label);
-      tile.title = mode === RANDOM_MAP ? 'Máy chọn bản đồ, dễ gặp đối thủ nhất' : 'Ghép với người cũng chọn bản đồ này';
+      tile.title = event ? 'Cả đội chơi sự kiện này, máy chọn bản đồ' : mode === RANDOM_MAP ? 'Máy chọn bản đồ, dễ gặp đối thủ nhất' : 'Ghép với người cũng chọn bản đồ này';
       if (src) tile.style.backgroundImage = `url("${src}")`;
       else tile.classList.add('is-random');
       return { mode, tile };
     });
     party.maps.replaceChildren(...party.tiles.map(({ tile }) => tile));
+    party.shown = undefined;
   }
   for (const { mode, tile } of party.tiles) {
     tile.setAttribute('aria-pressed', String(mode === chosen));
     tile.disabled = locked;
+  }
+  // An event tile may be below the visible part of the list.
+  if (party.shown !== chosen) {
+    party.shown = chosen;
+    party.tiles.find(({ mode }) => mode === chosen)?.tile.scrollIntoView?.({ block: 'nearest' });
   }
 }
 
@@ -199,11 +212,12 @@ function syncParty(room) {
   const chosen = searching ? (now.ranked ? RANKED : now.team_size) : partyRanked ? RANKED : size;
   const locked = !owner || !!searching || !idle('room') || queueRequest;
   party.group.classList.toggle('is-guest', !owner);
-  syncSizes(party.chips, owner || searching ? chosen : null, locked, people);
+  const event = searching ? now.entertainment_mode : party.event;
+  syncSizes(party.chips, owner || searching ? chosen : null, locked, people, event);
   const ranked = chosen === RANKED;
   const teamSize = ranked ? 5 : chosen;
   if (!owner || ranked || party.tiles.length && !window.__bbShell.partyMaps(teamSize).some(map => map.mode === party.mode)) party.mode = RANDOM_MAP;
-  syncMaps(teamSize, ranked, searching ? now.mode || RANDOM_MAP : party.mode, locked || ranked);
+  syncMaps(teamSize, ranked, searching ? event ? EVENT + event : now.mode || RANDOM_MAP : party.mode, locked || ranked);
   setText(party.button, searching ? 'Hủy tìm trận' : owner ? 'Tìm trận' : 'Chờ đội trưởng');
   party.button.classList.toggle('is-stop', !!searching);
   party.button.classList.toggle('is-wait', !owner && !searching);

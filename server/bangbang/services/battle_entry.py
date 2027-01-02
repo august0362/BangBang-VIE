@@ -5,6 +5,7 @@ NotifyOtherList, TankInfo and PropsInfo classes. This is scene initialization,
 not a combat simulator: equipment bonuses, damage and AI are not calculated here.
 """
 from __future__ import annotations
+from bangbang.engine.viewers import human
 from bangbang.gameplay.modes.pve.pve_catalog import MAPS as PVE_MAPS
 
 import struct
@@ -22,13 +23,13 @@ def ensure_test_ally(state):
 
 
 def _tank_info(obj_id: int, acct_id: int, name: str, level: int, camp: int,
-               position: tuple[int, int], hp: int, mp: int = 0, *, max_hp=None, shield=0, max_mp=None, battle_level=1, battle_exp=0, lives=-1) -> bytes:
+               position: tuple[int, int], hp: int, mp: int = 0, *, max_hp=None, shield=0, max_mp=None, battle_level=1, battle_exp=0, lives=-1, ring=True) -> bytes:
     raw_name = name.encode("utf-8")
     # All level-6 TankUp rows use enter skill150 -> visual-only buff15001.
     # CTank.initBuff reads this vector; tankLevel alone does not draw the ring.
     # Reserve the top of the buff-ID range for permanent snapshot visuals;
     # runtime temporary buffs allocate upward from the bottom of that range.
-    buffs = [struct.pack('<IIBI',15001,(7 << 26)-1-obj_id,1,obj_id)] if level==6 else []
+    buffs = [struct.pack('<IIBI',15001,(7 << 26)-1-obj_id,1,obj_id)] if level==6 and ring else []
     return (
         struct.pack("<IIhhiiBBH", obj_id, acct_id, *position, hp, hp if max_hp is None else max_hp,
                     0, camp, len(raw_name))
@@ -45,7 +46,8 @@ def actor_info(actor, now):
                       max_mp=int(actor.stats.get('iMp',0)),
                       max_hp=math.ceil(actor.max_hp),battle_level=actor.info.get('battle_level',1),battle_exp=actor.info.get('battle_exp',0),
                       shield=math.ceil(sum(s.remaining for s in actor.shields if s.expires_ms>now)),
-                      lives=actor.arena.pk['pve']['lives'] if actor.arena.geometry.id in PVE_MAPS else -1)
+                      lives=actor.arena.pk['pve']['lives'] if actor.arena.geometry.id in PVE_MAPS else -1,
+                      ring=human(actor))  # Bots wear no ring.
 
 
 def _self_snapshot_parts(state: dict, actor=None) -> tuple[bytes, int]:
@@ -215,7 +217,7 @@ def entry_packets(state: dict, arena=None, viewer=None) -> list[tuple[int, bytes
             bot["hp"] = bot["max_hp"] = int(bot_stats["iHp"])
             others.append(_tank_info(BOT_OBJECT_ID, bot["acct_id"], bot["name"],
                                 bot_level, bot_camp, positions[bot_camp],
-                                bot["max_hp"], int(bot_stats.get("iMp", "0"))))
+                                bot["max_hp"], int(bot_stats.get("iMp", "0")), ring=False))
     ally = state.get('ally_bot')
     if ally and ally.get('in_room',True):
         if arena is not None:
@@ -224,7 +226,7 @@ def entry_packets(state: dict, arena=None, viewer=None) -> list[tuple[int, bytes
             ally_level = rs.standard_tank_level if rs.standard_tank_level is not None else ally['tank_level']
             stats = _table_row('TankUpTemplate_table.xml',nTankId=ally['tank_id'],nLevel=ally_level)
             others.append(_tank_info(3,ally['acct_id'],ally['name'],ally_level,camp,
-                                    (660,804) if camp==1 else (540,612),int(stats['iHp'])))
+                                    (660,804) if camp==1 else (540,612),int(stats['iHp']),ring=False))
     return [
         # GateManager handles 1586 synchronously, creating the battle view and
         # registering its snapshot listeners before the next packet is decoded.

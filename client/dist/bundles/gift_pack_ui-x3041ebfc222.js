@@ -1,4 +1,4 @@
-import{ao as t,ap as d,aI as x,aq as M,bd as B}from"./ui_asset_registry-xaea911b380b.js";import{a as _}from"./main-x58b23dec645.js";import{G as z}from"./main-x58b23dec645.js";import{focusBagItem}from"./bag_texts.js?v=2";const A=""+new URL("gifts-gmkxa-Ca.css",import.meta.url).href,E=[{id:"events",label:"Quà Sự kiện & Ngày"},{id:"mailbox",label:"Quà Hòm thư"},{id:"boxes",label:"Hộp quà Túi đồ"}],P=`<svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
+import{ao as t,ap as d,aI as x,aq as M,bd as B}from"./ui_asset_registry-xaea911b380b.js";import{a as _}from"./main-x58b23dec645.js";import{G as z}from"./main-x58b23dec645.js";import{focusBagItem}from"./bag_texts.js?v=3";const A=""+new URL("gifts-gmkxa-Ca.css",import.meta.url).href,E=[{id:"events",label:"Quà Sự kiện & Ngày"},{id:"mailbox",label:"Quà Hòm thư"},{id:"boxes",label:"Hộp quà Túi đồ"}],P=`<svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
   <defs>
     <linearGradient id="m17-gbox" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#ff694a"/>

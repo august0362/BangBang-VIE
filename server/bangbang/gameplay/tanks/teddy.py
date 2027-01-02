@@ -71,7 +71,7 @@ class TeddyActions(TankActions):
             allies = sorted((a for a in self.arena.actors.values() if a.id!=self.id and a.camp==self.camp and a.alive and not a.info.get('map_object')),
                             key=lambda a:(math.dist(start,a.position_at(now)),a.id))[:2]
             for target in [self]+allies:
-                packets.extend(target.restore_hp(target.max_hp*D('.2'),now))
+                packets.extend(target.restore_hp(target.max_hp*D('.2'),now,self))
             for (owner,template) in list(self.active_buffs):
                 if owner==self.id and table_row('BuffTemplate_table.xml',nBuffId=template).get('iAspect')=='-1':
                     packets.extend(self.remove_buff(template,now))

@@ -240,9 +240,11 @@ def lobby_frames():
 
 def garage():
     with connection() as db:
+        now = time.time()
         rows = [json.loads(data) for tank_id, data in db.execute(
             'SELECT tank_id,data FROM garage WHERE profile_id=? ORDER BY ordinal', (profile_id(),))
                 if tank_id not in DEFERRED_TANKS]
+    rows = [r for r in rows if not 0 < r.get('exist_time', 0) <= now]  # a tank card trial that is over
     from bangbang.gameplay.tanks.registry import REGISTRY
     rows.extend(REGISTRY.custom_garage_records(owned_ids=(r['tank_id'] for r in rows)))
     return rows

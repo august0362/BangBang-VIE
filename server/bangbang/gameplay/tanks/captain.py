@@ -81,6 +81,7 @@ class CaptainActions(TankActions):
                 version = target.buff_versions.get(323301)
                 if version == previous_version:
                     continue  # Rejected shields have no bonus or new decay timer.
+                target.buff_sources[323301] = self.id  # What it absorbs is Captain's support.
                 for template in (323302,323303):
                     packets.extend(self._buff(template,now,target.id))
                 for offset in range(500,5001,500):

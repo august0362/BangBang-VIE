@@ -98,7 +98,7 @@ class DoraemonActions(TankActions):
             if target.camp==self.camp:
                 if target is self and cast['generation']!=self.generation:continue
                 if target.has_buff(354209,now) or target.effect_blocked():continue
-                packets.extend(target.cleanse(now)+target.restore_hp(cast['power']*D('2.09'),now))
+                packets.extend(target.cleanse(now)+target.restore_hp(cast['power']*D('2.09'),now,self))
                 if hasattr(target,'_resource'):
                     packets.extend(target._resource(30,now) if target.info['tank_id']==10000033 else target._resource(30))
                 packets.extend(self._buff(354209,now,target.id,duration=3500)+self._buff(354210,now,target.id,duration=3500))
@@ -191,7 +191,7 @@ class DoraemonActions(TankActions):
             dest=self.position_at(now) if self.alive and self.generation==travel['generation'] else travel['pos']
             dest=target.blink_destination(target.position_at(now),dest)
             target.position,target.motion=dest,None;target.portal_safe_until=now+500
-            return target.remove_buff(354404,now)+[scene(moves=(target._move_event(dest,0,5),))]+target.restore_hp(travel['power']*D('2.13'),now)+target.sync_speed(now)
+            return target.remove_buff(354404,now)+[scene(moves=(target._move_event(dest,0,5),))]+target.restore_hp(travel['power']*D('2.13'),now,self)+target.sync_speed(now)
         return super()._event(now,kind,data)
 
     def cast(self,slot,start,dest,target_id,now):

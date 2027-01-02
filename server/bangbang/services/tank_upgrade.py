@@ -61,6 +61,8 @@ def apply(state, message_id, payload, db):
         record = json.loads(saved[0])
         if record['tank_id'] in storage.DEFERRED_TANKS or record.get('cont_type', 0) != 0:
             raise ValueError('Tank is unavailable or rented')
+        if record.get('exist_time'):
+            raise ValueError('Tank đang chơi thử, chưa nâng cấp được. Gom 100 thẻ để đổi tank.')
         strength = next_strength(record)
         if message_id == 204:
             if strength is None:

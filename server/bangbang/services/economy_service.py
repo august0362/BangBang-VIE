@@ -224,6 +224,8 @@ def plan(db, intent):
             template = items.get(item['template_id'], {})
             if int(template.get('nContType') or 0) != ref['container']:
                 raise RewardError('container_mismatch', 'Cấu hình vật phẩm không khớp ngăn đang chứa.')
+            if int(template.get('nType') or 0) == 26:
+                raise RewardError('tank_card', 'Thẻ tank bán bằng nút riêng trong phần chi tiết của thẻ.')
             _protection(item, profile.get('active', ''), helper=intent['kind'] == 'dismantle')
             if intent['kind'] == 'dismantle':
                 _helper(item, items, helpers)

@@ -14,16 +14,21 @@ import uuid
 
 from bangbang.services import inventory_service as inventory
 from bangbang.gameplay.modifiers import skin_catalog_overrides
+from bangbang.gameplay.modifiers.skin_rules import SAME_SKIN
 from bangbang.persistence import storage, template_repo
 from bangbang.services import cosmetic_shop_service as cosmetic_shop
 from bangbang.services import reward_icons
 from bangbang.services.display_locale import item_name as display_item_name
+from bangbang.persistence.roster_policy import is_retired_tank
 from bangbang.persistence.storage_import import GARAGE_FIELDS, garage_payload, tank_instance_payload
 
 MAX_INT = 0x7fffffff
 MAX_ROWS = 16
 CURRENCIES = {'cash': (0, 'Xu vàng'), 'golden': (1, 'Bạc'), 'gift': (2, 'Xu khóa')}
-CATEGORIES = [('currency', 'Tiền tệ'), ('material', 'Nguyên liệu / thẻ'),
+# Một món gửi kèm thư, mở ra thành nhiều món lúc nhận. ``all_tanks``: mọi tank đang mở mà người nhận chưa có.
+COMBOS = {1: dict(name='Quà tri ân admin', all_tanks=True, icon_item=2003160,
+                  currency=(('gift', 100_000), ('cash', 100_000), ('golden', 1_000_000)))}
+CATEGORIES = [('currency', 'Tiền tệ'), ('combo', 'Combo quà'), ('material', 'Nguyên liệu'), ('card', 'Thẻ tank'),
               ('tank', 'Tank vĩnh viễn'), ('skin', 'Skin'),
               ('crystal', 'Tinh thể'), ('helper', 'Trợ thủ'),
               ('avatar', 'Thời trang'), ('background', 'Trang trí'), ('halo', 'Vòng sáng')]
@@ -64,6 +69,20 @@ def rows(db, filename):
 def _setting(db, name, default):
     row = db.execute('SELECT value FROM settings WHERE name=?', (name,)).fetchone()
     return json.loads(row[0]) if row else default
+
+
+def owns(record):
+    """A tank owned for good: not hired, not on trial by a tank card."""
+    return int(record.get('cont_type', 0)) == 0 and not record.get('exist_time')
+
+
+def new_tank(db, tank_id):
+    from bangbang.services.tank_skins import base_external
+    tank = {field: '' if fmt == 's' else 0 for field, fmt in GARAGE_FIELDS}
+    tank.update(uuid='mail-tank-' + uuid.uuid4().hex, tank_id=tank_id, level=1, cont_type=0, own_time=int(time.time()))
+    tank['external_id'] = base_external(tank, db)
+    tank_instance_payload(tank)
+    return tank
 
 
 def _name(value, fallback):
@@ -115,19 +134,32 @@ def catalog(db):
                      note='Tank vĩnh viễn LV1; không tự trang bị hoặc nâng cấp.')
         entry['icon_url'] = reward_icons.resolve_icon(entry)
         result[key] = entry
+    opened = sum(1 for entry in result.values() if entry['kind'] == 'tank' and not is_retired_tank(entry['id']))
+    for ident, combo in COMBOS.items():
+        key = 'combo:' + str(ident)
+        contents = ([f'Toàn bộ tank hiện có ({opened} tank)'] if combo['all_tanks'] else []) + [
+            f'{amount:,} '.replace(',', '.') + CURRENCIES[coin][1] for coin, amount in combo['currency']]
+        entry = dict(key=key, kind='combo', id=ident, category='combo', name=combo['name'],
+                     max_quantity=1, unique=False, icon_item=combo['icon_item'], contents=contents,
+                     note='Gồm ' + ', '.join(contents) + '. Tank đã có được giữ nguyên.')
+        entry['icon_url'] = reward_icons.resolve_icon(dict(kind='item', id=combo['icon_item']))
+        result[key] = entry
     for ident, row in items.items():
         kind, cont = _number(row.get('nType')), _number(row.get('nContType'))
         maximum = _number(row.get('iStackMax'))
         if _number(row.get('nAutoUse')) or not 1 <= maximum <= MAX_INT:
             continue
         category, unique, level = None, False, 0
-        skin_tank, skin_ext = None, None
+        skin_tank, skin_ext, card_tank = None, None, None
         if kind == 56 and cont == 10 and ident % 10000 >= 100 and 1 <= _number(row.get('iReuseD')) <= 5:
             category = 'crystal'
         elif cont in (2, 3) and (ident in material_ids or
                                 kind == 37 and _number(row.get('iReuseA')) > 0 or
                                 kind == 39 and _number(row.get('iReuseA')) > 0):
             category = 'material'
+        elif (kind == 26 and cont == 3 and _number(row.get('iReuseA')) == 1
+              and 'tank:' + str(_number(row.get('iReuseB'))) in result and not is_retired_tank(_number(row.get('iReuseB')))):
+            category, card_tank = 'card', _number(row.get('iReuseB'))
         elif kind == 36 and cont == 5 and maximum == 1 and _number(row.get('iReuseA')) in pets:
             category, level = 'helper', 1
         elif kind in (28, 30) and cont in (4, 7):
@@ -136,7 +168,7 @@ def catalog(db):
                 category, unique = ('avatar' if cont == 4 else 'background'), True
         elif kind == 55 and cont == 9 and ident in HALOS:
             category, unique = 'halo', True
-        elif kind == 29 and cont == 6:
+        elif kind == 29 and cont == 6 and ident not in SAME_SKIN:
             tank, external = _number(row.get('iReuseA')), _number(row.get('iReuseB'))
             if (tank in AI_TANKS and tank not in storage.DEFERRED_TANKS
                     and skin_support.get(str(tank), {}).get(str(external)) == 'ready'
@@ -150,6 +182,8 @@ def catalog(db):
                      name=_name(display_item_name(ident, row.get('szName')), 'Vật phẩm ' + str(ident)),
                      max_quantity=1 if unique else 135 if category == 'helper' else 1_000_000,
                      unique=unique, level=level, container=cont, stack_max=maximum)
+        if card_tank:
+            entry.update(name='Thẻ ' + result['tank:' + str(card_tank)]['name'], card_tank=card_tank)
         entry['icon_url'] = reward_icons.resolve_icon(
             entry,
             sz_icon_path=row.get('szIconPath'),
@@ -168,10 +202,12 @@ def normalize(rewards, available):
         if not isinstance(reward, dict) or set(reward) != {'kind', 'id', 'quantity'}:
             raise RewardError('rewards_invalid', 'Dòng quà cần đúng kind, id, quantity.')
         kind, ident, quantity = reward['kind'], reward['id'], reward['quantity']
-        if kind not in ('currency', 'tank', 'item') or (
+        if kind not in ('currency', 'combo', 'tank', 'item') or (
                 kind == 'currency' and (not isinstance(ident, str) or ident not in CURRENCIES)) or (
                 kind != 'currency' and (type(ident) is not int or ident <= 0)):
             raise RewardError('rewards_invalid', 'Mã hoặc loại quà không hợp lệ.')
+        if kind == 'item':  # A letter sent earlier may hold the second item of a skin.
+            ident = SAME_SKIN.get(ident, ident)
         key = kind + ':' + str(ident)
         row = available.get(key)
         if row is None:
@@ -230,9 +266,25 @@ def _grant_item(containers, reward, capacities):
         left -= take
 
 
+def _open_combos(rewards, available, owned):
+    """Mở combo thành từng món. Combo mở sau cùng để không trùng tank gửi riêng trong cùng thư."""
+    result = [r for r in rewards if r['kind'] != 'combo']
+    owned = owned | {r['id'] for r in result if r['kind'] == 'tank'}
+    for reward in rewards:
+        if reward['kind'] != 'combo':
+            continue
+        combo = COMBOS[reward['id']]
+        result += [dict(available['currency:' + coin], quantity=amount) for coin, amount in combo['currency']]
+        if combo['all_tanks']:
+            tanks = [dict(r, quantity=1) for r in available.values()
+                     if r['kind'] == 'tank' and r['id'] not in owned and not is_retired_tank(r['id'])]
+            result += tanks
+            owned |= {r['id'] for r in tanks}
+    return result
+
+
 def plan(db, profile_id, rewards, available=None):
     """Validate and simulate all rewards using the same SQLite snapshot."""
-    from bangbang.services.tank_skins import base_external
     available = catalog(db) if available is None else available
     rewards = normalize(bare(rewards), available)
     with storage.for_profile(profile_id):
@@ -248,10 +300,11 @@ def plan(db, profile_id, rewards, available=None):
             raise RewardError('bag_invalid', 'Giới hạn túi hiện tại không hợp lệ.')
         saved = list(db.execute('SELECT ordinal,data FROM garage WHERE profile_id=? ORDER BY ordinal', (profile_id,)))
         garage = [json.loads(row['data']) for row in saved]
-        owned = {int(r['tank_id']) for r in garage if int(r.get('cont_type', 0)) == 0}
+        owned = {int(r['tank_id']) for r in garage if owns(r)}
+        trials = {int(r['tank_id']): (int(row['ordinal']), r['uuid']) for row, r in zip(saved, garage) if r.get('exist_time')}
         ordinal = max((int(row['ordinal']) for row in saved), default=-1) + 1
         new_tanks = []
-        for reward in rewards:
+        for reward in _open_combos(rewards, available, owned):
             if reward['kind'] == 'currency':
                 index = CURRENCIES[reward['id']][0]
                 if wallet['currency'][index] > MAX_INT - reward['quantity']:
@@ -262,15 +315,14 @@ def plan(db, profile_id, rewards, available=None):
             else:
                 if reward['id'] in owned:
                     raise RewardError('already_owned', 'Đã sở hữu tank vĩnh viễn: ' + reward['name'] + '. Không nhân bản hoặc tự đổi thành tiền.', {'key': reward['key']})
-                tank = {field: '' if fmt == 's' else 0 for field, fmt in GARAGE_FIELDS}
-                tank.update(uuid='mail-tank-' + uuid.uuid4().hex, tank_id=reward['id'],
-                            level=1, cont_type=0, own_time=int(time.time()))
-                tank['external_id'] = base_external(tank, db)
-                tank_instance_payload(tank)
-                new_tanks.append((ordinal, tank))
+                tank = new_tank(db, reward['id'])
+                place, ordinal = ordinal, ordinal + 1
+                if reward['id'] in trials:  # The tank on trial becomes the owned one, still selected.
+                    place, tank['uuid'] = trials[reward['id']]
+                    garage = [r for r in garage if r['uuid'] != tank['uuid']]
+                new_tanks.append((place, tank))
                 garage.append(tank)
                 owned.add(reward['id'])
-                ordinal += 1
         return dict(rewards=rewards, before=original, containers=containers, wallet=wallet,
                     new_tanks=new_tanks, garage=garage)
 
@@ -284,6 +336,7 @@ def commit_plan(db, state, value):
     inventory.save(value['containers'], db)
     cosmetic_shop._set(db, cosmetic_shop.PROFILE, value['wallet'])
     for ordinal, tank in value['new_tanks']:
+        db.execute('DELETE FROM garage WHERE profile_id=? AND uuid=?', (profile_id, tank['uuid']))
         db.execute('INSERT INTO garage(profile_id,ordinal,uuid,tank_id,data) VALUES(?,?,?,?,?)',
                    (profile_id, ordinal, tank['uuid'], tank['tank_id'],
                     json.dumps(tank, ensure_ascii=False, separators=(',', ':'))))

@@ -24,7 +24,7 @@ class HuluActions(TankActions):
         for target in self.arena.actors.values():
             if target.alive and target.camp==self.camp and math.dist(cast['pos'],target.position_at(now))<=264:
                 if healing:
-                    packets.extend(target.restore_hp(cast['power']*D('.5'),now))
+                    packets.extend(target.restore_hp(cast['power']*D('.5'),now,self))
                 duration = min(550,cast['end']-now)
                 if duration>0:
                     packets.extend(self._buff(311312,now,target.id,duration=duration))
@@ -40,7 +40,7 @@ class HuluActions(TankActions):
             packets = [scene(skills=(self._skill_event(311111,pos,pos,self.id),))]
             for target in self.arena.actors.values():
                 if target.alive and target.camp==self.camp and math.dist(pos,target.position_at(now))<=360:
-                    packets.extend(target.restore_hp(power*D('.5'),now))
+                    packets.extend(target.restore_hp(power*D('.5'),now,self))
             return packets
         if kind=='hulu_convert':
             target_id,generation,version,amount = data
@@ -52,7 +52,7 @@ class HuluActions(TankActions):
                 return []
             converted = min(shield.remaining,amount)
             target.shields = tuple(replace(s,remaining=quantize(s.remaining-converted)) if s is shield else s for s in target.shields)
-            packets = target.restore_hp(converted,now)
+            packets = target.restore_hp(converted,now,self)
             if converted==shield.remaining:
                 packets.extend(target.remove_buff(311201,now))
             return packets+[target.shield_packet(now)]

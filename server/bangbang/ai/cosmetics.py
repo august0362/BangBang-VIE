@@ -1,7 +1,6 @@
 """Per-match virtual-bot looks. Never reads/writes a player's inventory."""
 import json
 import random
-from bangbang.services.tank_halos import SUPPORTED as HALOS
 from functools import lru_cache
 from pathlib import Path
 
@@ -47,10 +46,7 @@ def roll(bot,rng=None,*,skin_only=False):
         rng.randrange(pool['avatarRollCount'])
         bot['avatar']=avatar_rng.choice(pool['avatars'])
         bot['decorate_id']=rng.choice(pool['backgrounds'])
-        # Cosmetic-only stream: adding a halo must not advance the existing
-        # seeded roster/tank/skin choices, nor the arena's gameplay RNG.
-        halo_rng = _look_rng(rng)
-        bot['halo_id']=halo_rng.choice([0, *sorted(HALOS)])
+        bot['halo_id']=0  # Bots wear no ring.
 
 
 def prepare_selection(state,*,resuming=False,rng=None):

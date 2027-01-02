@@ -5,9 +5,11 @@ Run from the project root:
 """
 import math
 import pathlib
+import random
 import struct
 import sys
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 for path in (str(ROOT), str(ROOT / 'server')):
@@ -356,18 +358,85 @@ class PantherDraculaTest(KitBattle):
         self.assertEqual(cast['target'], self.t.id)
         self.t.hp = 0
         self.p.on_target_death(self.t, now)
-        self.p._space_hit(cast, 0, now+600)
+        self.p._space_hit(cast, now+600)
         self.assertEqual(cast['target'], tank.id)
         self.assertEqual(wall.hp, wall.max_hp)
         tank.hp = 0
         summon.hp = summon.max_hp
-        # He blinked past the cursor, so only the summon on the left is in front.
-        self.assertIsNone(self.p._space_target(self.p.position, cast['aim'], 408, now+1100))
-        summon.position = (PLAYER[0]+100, PLAYER[1])
-        self.p._space_hit(cast, 1, now+1100)
+        summon.position = (PLAYER[0]-100, PLAYER[1])  # Behind him: the chase has no direction.
+        self.p._space_hit(cast, now+1100)
         self.assertEqual(cast['target'], summon.id)
         self.p._space_final(cast, now+1200)
         self.assertEqual((wall.hp, wall.motion), (wall.max_hp, None))
+
+    def hunt(self, *hp):
+        """Space on the first of several enemies with these HP shares; self.victims collects who each slash went for."""
+        self.arena, self.clock, self.p, self.t, _ = self.make(100, 2, copy=False, extra_bots=(10000019,)*3)
+        self.arena.bot_attacks = False
+        foes = [self.t, *(self.arena.actors[i] for i in (3,4,5))][:len(hp)]
+        self.arena.actors = {a.id:a for a in (self.p, *foes)}
+        for i, foe in enumerate(foes):
+            foe.camp = self.t.camp
+            foe.position, foe.motion, foe.pk_safe_until = (PLAYER[0]+150, PLAYER[1]+100*i), None, 0
+            foe.cooldowns = dict.fromkeys(foe.cooldowns, 2**60)
+        self.cast(self.arena, 2, *foes[0].position, target=foes[0].id)
+        for foe, share in zip(foes, hp):  # The cast of this helper sets the target's HP.
+            foe.max_hp = D(2200)
+            foe.hp = foe.max_hp*D(str(share))
+        self.victims, hit = [], self.p._space_hit
+        def watch(cast, now):
+            before, packets = cast['slashes'], hit(cast, now)
+            if cast['slashes'] > before:
+                self.victims.append(cast['target'])
+            return packets
+        self.p._space_hit = watch
+        return foes
+
+    def test_space_hunts_the_weakest_70_percent_of_the_time(self):
+        foes = self.hunt(1, .5, .9)
+        self.arena.rng = random.Random(1)
+        picks = [self.p._space_next(self.p.position, self.clock()).id for _ in range(2000)]
+        self.assertAlmostEqual(picks.count(foes[1].id)/2000, .7, delta=.04)
+        self.assertEqual(set(picks), {foes[0].id, foes[1].id})  # Otherwise the one beside the weakest.
+        foes[2].hp = foes[2].max_hp*D('.1')
+        picks = [self.p._space_next(self.p.position, self.clock()).id for _ in range(300)]
+        self.assertEqual(max(set(picks), key=picks.count), foes[2].id)  # A new weakest takes over.
+
+    def test_space_kill_gives_a_slash_and_moves_on(self):
+        for kills, slashes in ((0, 6), (1, 7), (2, 8)):
+            with self.subTest(kills=kills):
+                foes = self.hunt(*[.001]*kills, *[1]*(4-kills))
+                damage = self.p.damage
+                self.p.damage = lambda raw, now, target=None, **kw: damage(raw if target in foes[:kills] else 0, now, target=target, **kw)
+                with unittest.mock.patch.object(self.arena.rng, 'random', return_value=.5):
+                    packets = self.tick(600+500*slashes+1200)
+                self.assertEqual(len(self.victims), slashes)
+                self.assertEqual(self.victims[:kills], [foe.id for foe in foes[:kills]])
+                self.assertEqual(self.waves(packets, FINALE_SKILL), 1)
+                self.assertIsNone(self.p.combo)
+                self.assertFalse(self.p.is_untargetable())
+
+    def test_space_extra_slashes_have_a_limit_and_need_his_own_kill(self):
+        foes = self.hunt(1, 1)
+        cast = self.p.combo
+        foes[1].damage_credit = (foes[0].id, foes[0].generation)
+        self.p.on_target_death(foes[1], self.clock())
+        self.assertEqual(cast['left'], 6)
+        foes[1].damage_credit = (self.p.id, self.p.generation)
+        for _ in range(9):
+            self.p.on_target_death(foes[1], self.clock())
+        self.assertEqual(cast['left'], 10)
+
+    def test_space_kill_before_the_finale_calls_it_back(self):
+        foes = self.hunt(1, 1)
+        self.p.damage = lambda raw, now, target=None, **kw: ([], False)
+        self.tick(600+500*5+800)
+        self.assertEqual((len(self.victims), self.p.combo['left']), (6, 0))
+        foes[1].damage_credit = (self.p.id, self.p.generation)
+        self.p.on_target_death(foes[1], self.clock())
+        self.assertEqual(self.waves(self.tick(900), FINALE_SKILL), 0)
+        self.assertEqual(len(self.victims), 7)
+        self.assertEqual(self.waves(self.tick(1000), FINALE_SKILL), 1)
 
     def test_space_early_final_once_and_hud_cooldown(self):
         for delay in (100, 700, 3900):

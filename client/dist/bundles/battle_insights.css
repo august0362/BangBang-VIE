@@ -1,8 +1,8 @@
 /* KDA, death recap and statistics. Frames and buttons come from entry/game-frames.css. */
 .battle-insights, .bi-results, .bi-pve-stats {
-  --bi-damage: url("/rez/zh_CN/gui_summer/controls/gameplay/7e3384f0871ace19883353a7fa7de754.png");
-  --bi-heal: url("/rez/zh_CN/gui_summer/controls/gameplay/031bcc87215f66d5680d09e39e9382cc.png");
-  --bi-guard: url("/rez/zh_CN/gui_summer/controls/gameplay/4e8025ce2e3b4ffb1a35e671b8ba0691.png");
+  --bi-damage: url("../../rez/zh_CN/gui_summer/controls/gameplay/7e3384f0871ace19883353a7fa7de754.png");
+  --bi-heal: url("../../rez/zh_CN/gui_summer/controls/gameplay/031bcc87215f66d5680d09e39e9382cc.png");
+  --bi-guard: url("../../rez/zh_CN/gui_summer/controls/gameplay/4e8025ce2e3b4ffb1a35e671b8ba0691.png");
   color: #fff;
   font: bold 13px/1.3 var(--bb-font);
   text-shadow: 0 1px 2px #06375ce6;
@@ -80,7 +80,7 @@
   position: absolute;
   z-index: -2;
   inset: 43px 12px 13px;
-  background: #5db8e9 url("/rez/zh_CN/gui_summer/controls/public/bd3d5971b2b16c1f8e9627fb073899be.png") center / 1000px 600px;
+  background: #5db8e9 url("../../rez/zh_CN/gui_summer/controls/public/bd3d5971b2b16c1f8e9627fb073899be.png") center / 1000px 600px;
 }
 .battle-insight-panel::after {
   content: "";
@@ -89,19 +89,19 @@
   inset: 0;
   pointer-events: none;
   background:
-    url("/rez/zh_CN/gui_summer/controls/public/95319e4de028e20458cb5bff575ce9f9.png") 50% 18px / 182px 28px,
-    url("/rez/zh_CN/gui_summer/controls/public/deff170c20dae4fcc21a13e081d45727.png") right 13px top 13px / 39px 39px,
-    url("/rez/zh_CN/gui_summer/controls/public/e33453bbabf8d4495e1a1bb771b60d9f.png") 35px 9px / 8px 5px,
-    url("/rez/zh_CN/gui_summer/controls/public/0f4a9f9078671bb75509816c713c2e79.png") right 35px top 9px / 8px 5px,
-    url("/rez/zh_CN/gui_summer/controls/public/b26e9cf3c145801466b1c8118ac94cfb.png") 43px 9px / calc(100% - 86px) 5px,
-    url("/rez/zh_CN/gui_summer/controls/public/7f539848f2124f2d6d8c75811e9a4d55.png") 0 0 / 34px 84px,
-    url("/rez/zh_CN/gui_summer/controls/public/a93edf50dfa776ccddbb936185998151.png") 100% 0 / 34px 84px,
-    url("/rez/zh_CN/gui_summer/controls/public/33a2ca00deabea113187a701cde43b03.png") 0 100% / 30px 63px,
-    url("/rez/zh_CN/gui_summer/controls/public/9726c7da77f7c9cb0bb4e7067d94d6ec.png") 100% 100% / 30px 63px,
-    url("/rez/zh_CN/gui_summer/controls/public/2b5b38e91b4c047448085078a52f93e8.png") 34px 0 / calc(100% - 68px) 52px,
-    url("/rez/zh_CN/gui_summer/controls/public/7766b324fb05bf13d7a2a7bb0d6411d6.png") 30px 100% / calc(100% - 60px) 24px,
-    url("/rez/zh_CN/gui_summer/controls/public/8fd3a5f385855cefba06d01b27bf6777.png") 0 84px / 30px calc(100% - 147px),
-    url("/rez/zh_CN/gui_summer/controls/public/cfa28133bc15f58ebdeadff5cfc5712d.png") 100% 84px / 30px calc(100% - 147px);
+    url("../../rez/zh_CN/gui_summer/controls/public/95319e4de028e20458cb5bff575ce9f9.png") 50% 18px / 182px 28px,
+    url("../../rez/zh_CN/gui_summer/controls/public/deff170c20dae4fcc21a13e081d45727.png") right 13px top 13px / 39px 39px,
+    url("../../rez/zh_CN/gui_summer/controls/public/e33453bbabf8d4495e1a1bb771b60d9f.png") 35px 9px / 8px 5px,
+    url("../../rez/zh_CN/gui_summer/controls/public/0f4a9f9078671bb75509816c713c2e79.png") right 35px top 9px / 8px 5px,
+    url("../../rez/zh_CN/gui_summer/controls/public/b26e9cf3c145801466b1c8118ac94cfb.png") 43px 9px / calc(100% - 86px) 5px,
+    url("../../rez/zh_CN/gui_summer/controls/public/7f539848f2124f2d6d8c75811e9a4d55.png") 0 0 / 34px 84px,
+    url("../../rez/zh_CN/gui_summer/controls/public/a93edf50dfa776ccddbb936185998151.png") 100% 0 / 34px 84px,
+    url("../../rez/zh_CN/gui_summer/controls/public/33a2ca00deabea113187a701cde43b03.png") 0 100% / 30px 63px,
+    url("../../rez/zh_CN/gui_summer/controls/public/9726c7da77f7c9cb0bb4e7067d94d6ec.png") 100% 100% / 30px 63px,
+    url("../../rez/zh_CN/gui_summer/controls/public/2b5b38e91b4c047448085078a52f93e8.png") 34px 0 / calc(100% - 68px) 52px,
+    url("../../rez/zh_CN/gui_summer/controls/public/7766b324fb05bf13d7a2a7bb0d6411d6.png") 30px 100% / calc(100% - 60px) 24px,
+    url("../../rez/zh_CN/gui_summer/controls/public/8fd3a5f385855cefba06d01b27bf6777.png") 0 84px / 30px calc(100% - 147px),
+    url("../../rez/zh_CN/gui_summer/controls/public/cfa28133bc15f58ebdeadff5cfc5712d.png") 100% 84px / 30px calc(100% - 147px);
   background-repeat: no-repeat;
 }
 .battle-insight-header { position: absolute; inset: 0 0 auto; height: 46px; }
@@ -177,7 +177,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: url("/rez/zh_CN/gui_summer/controls/gameplay/50175dac713a4b8ca199d434bc1b72c2.png") 0 0 / 100% 100%;
+  background: url("../../rez/zh_CN/gui_summer/controls/gameplay/50175dac713a4b8ca199d434bc1b72c2.png") 0 0 / 100% 100%;
 }
 .bi-portrait, .bi-layer { position: absolute; }
 .bi-portrait { left: 1px; top: 1px; transform-origin: 0 0; transform: scale(.19); }
@@ -375,6 +375,17 @@
   text-align: center;
 }
 .bi-pve-stats strong { display: block; color: var(--bb-self); font-size: 16px; }
+
+/* The title of the best losing player, written like the word pictures of the other medals. */
+.m86-feature-title {
+  font: 900 9px/9px "Segoe UI Black", "Arial Black", Arial, sans-serif;
+  color: #ff0;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: normal;
+  paint-order: stroke;
+  -webkit-text-stroke: 2px #07588c;
+}
 
 /* Clear the insight buttons and the enemy portrait column. */
 .m7-robo-hud .m7-kill-feed { top: 126px; right: 74px; }

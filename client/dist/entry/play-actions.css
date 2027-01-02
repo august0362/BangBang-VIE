@@ -1,6 +1,6 @@
 /* Everything sits on the hall's own blue board with the game's glossy pills: no box of our own around it. */
 #m8-shell {
-  --vie-main: url("/html5/assets_m84/flow/button_red_m_ec88166e8faf8a39.png") 23 24 fill / 23px 24px;
+  --vie-main: url("../assets_m84/flow/button_red_m_ec88166e8faf8a39.png") 23 24 fill / 23px 24px;
   --vie-title: 900 23px/1 "Segoe UI Black", Tahoma, Arial, sans-serif;
   --vie-edge: -2px 0 #a63400, 2px 0 #a63400, 0 -2px #a63400, 0 2px #a63400, -1px -1px #a63400, 1px -1px #a63400, -1px 2px #a63400, 1px 2px #a63400, 0 3px 3px #7a2600;
 }
@@ -29,7 +29,7 @@
   text-shadow: 0 1px 2px #06375c, 0 0 2px #06375c;
   cursor: pointer;
 }
-#m8-shell .vie-play-secondary { border-image: url("/html5/assets_m84/panels/ShopModuleFactory_45_cff89864e6e8.png") 17 18 fill / 14px 15px; }
+#m8-shell .vie-play-secondary { border-image: url("../assets_m84/panels/ShopModuleFactory_45_cff89864e6e8.png") 17 18 fill / 14px 15px; }
 
 /* One sunken bar with three sizes; the chosen one is the orange pill. */
 #m8-shell .vie-play-sizes {
@@ -49,7 +49,7 @@
   font-size: 14px;
 }
 #m8-shell .vie-play-size[aria-pressed="true"] {
-  border-image: url("/html5/assets_m8/public_orange120_1c305c2c5f2f.png") 17 18 fill / 13px 14px;
+  border-image: url("../assets_m8/public_orange120_1c305c2c5f2f.png") 17 18 fill / 13px 14px;
   color: #fff;
   text-shadow: 0 1px 2px #8d3f00, 0 0 2px #8d3f00;
 }
@@ -87,7 +87,7 @@
   flex: none;
   width: 32px;
   height: 31px;
-  background: url("/html5/assets_m84/flow/ico_pvp_7890d7967e29fc97.png") center / contain no-repeat;
+  background: url("../assets_m84/flow/ico_pvp_7890d7967e29fc97.png") center / contain no-repeat;
 }
 #m8-shell .m8-content:has(> .vie-play-actions) > .m8-art:is([src*="/quickplay_bk_4_"], [src*="/ico_pvp_"]) { display: none; }
 /* "Hủy tìm trận" while searching. */
@@ -131,9 +131,9 @@
 /* The card's own plate and frame, with only their straight middle made longer. */
 #m8-shell .vie-rank-party .m84-room-card::before,
 #m8-shell .vie-rank-party .m84-room-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-#m8-shell .vie-rank-party .m84-room-card::before { border-image: url("/rez/zh_CN/gui_summer/controls/gameroom/76aa09202404a29d7b9e975e91c16a3e.png") 20 fill / 20px; }
-#m8-shell .vie-rank-party .m84-room-card::after { z-index: 8; border-image: url("/html5/assets_m84/flow/pvp5v5_playerbox_blueteam_2cbd17633e48b75e.png") 20 / 20px; }
-#m8-shell .vie-rank-party .m84-room-card:has(> img[src*="/51d2ed122b54b809209757d188da83e7"])::after { border-image-source: url("/rez/zh_CN/gui_summer/controls/gameroom/51d2ed122b54b809209757d188da83e7.png"); }
+#m8-shell .vie-rank-party .m84-room-card::before { border-image: url("../../rez/zh_CN/gui_summer/controls/gameroom/76aa09202404a29d7b9e975e91c16a3e.png") 20 fill / 20px; }
+#m8-shell .vie-rank-party .m84-room-card::after { z-index: 8; border-image: url("../assets_m84/flow/pvp5v5_playerbox_blueteam_2cbd17633e48b75e.png") 20 / 20px; }
+#m8-shell .vie-rank-party .m84-room-card:has(> img[src*="/51d2ed122b54b809209757d188da83e7"])::after { border-image-source: url("../../rez/zh_CN/gui_summer/controls/gameroom/51d2ed122b54b809209757d188da83e7.png"); }
 #m8-shell .vie-rank-party .m84-room-card > :is(img[src*="/pvp5v5_playerbox_"], img[src*="/76aa09202404a29d7b9e975e91c16a3e"], img[src*="/51d2ed122b54b809209757d188da83e7"]) { display: none; }
 #m8-shell .vie-rank-party .m84-room-card > :is(img[src*="/f02b70af475a958b02ceab00707d06b0"], img[src*="/english/wait."]) { top: 98px !important; }
 #m8-shell .vie-rank-party .m84-room-card > .m81330-room-ornament-clip {
@@ -246,7 +246,7 @@
 #m8-shell :is(.vie-play-size, .vie-play-primary, .vie-play-secondary):disabled { opacity: 1; cursor: default; }
 #m8-shell .vie-play-primary:disabled { filter: saturate(.55) brightness(.9); }
 #m8-shell .vie-play-secondary:disabled {
-  border-image-source: url("/html5/assets_m84/flow/button_window_gray_9d8d5ea4082b6098.png");
+  border-image-source: url("../assets_m84/flow/button_window_gray_9d8d5ea4082b6098.png");
   color: #f1f1f1;
   text-shadow: 0 1px 2px #4a4a4a;
 }
@@ -263,3 +263,12 @@
 #m8-shell:has(.m84-native-chat) .m8-footer > [data-testid="m81314-nav-companions"] { left: 450px !important; }
 #m8-shell:has(.m84-native-chat) .m8-footer > [data-testid="m8-nav-inventory"] { left: 525px !important; }
 #m8-shell .m84-native-chat .m16-embedded-chat-input { width: 171px; }
+
+/* Event tab: the same three ways in as the other tabs, one beside the other. */
+#m8-shell .m15-ent-actions .m15-ent-create-btn { flex: 1; width: auto; padding: 0 8px 2px; text-transform: uppercase; }
+#m8-shell .m15-ent-side { height: 31px; padding: 0 12px 1px; }
+[lang="en"] #m8-shell .m15-ent-actions .m15-ent-create-btn { padding: 0 4px 2px; font-size: 12px; }
+[lang="en"] #m8-shell .m15-ent-side { padding: 0 6px 1px; font-size: 11px; }
+#m8-shell .m15-ent-chip { position: relative; }
+#m8-shell .m15-ent-wait { min-width: 14px; margin-left: 4px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #3fae1c; box-shadow: 0 0 0 1px #fff; color: #fff; font: bold 10px/14px Tahoma, Arial, sans-serif; text-shadow: none; }
+#m8-shell .m15-ent-wait:empty { display: none; }

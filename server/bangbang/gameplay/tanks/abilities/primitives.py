@@ -476,7 +476,7 @@ class AreaTargetAbility(Ability):
                 if ally.alive and ally.camp == actor.camp and not ally.info.get("npc_template"):
                     if self._in_shape(ally.position_at(now), origin, dest, center):
                         if heal_ratio > 0:
-                            packets.extend(ally.restore_hp(ally.max_hp * heal_ratio, now))
+                            packets.extend(ally.restore_hp(ally.max_hp * heal_ratio, now, actor))
                         if shield_ratio > 0 and sbuff:
                             packets.extend(ally.add_shield(sbuff, ally.max_hp * shield_ratio, now, caster=actor, duration=dur))
         return packets
@@ -539,7 +539,7 @@ class ShieldHealAbility(Ability):
             packets.extend(recipient.cleanse(now))
         heal_amt = recipient.max_hp * D(str(p.get("heal_max_hp_ratio", "0"))) + D(str(p.get("heal_flat", "0")))
         if heal_amt > 0:
-            packets.extend(recipient.restore_hp(heal_amt, now))
+            packets.extend(recipient.restore_hp(heal_amt, now, actor))
         sbuff = int(p.get("shield_buff_id", 0))
         shield_amt = recipient.max_hp * D(str(p.get("shield_max_hp_ratio", "0"))) + D(str(p.get("shield_flat", "0")))
         if sbuff and shield_amt > 0:

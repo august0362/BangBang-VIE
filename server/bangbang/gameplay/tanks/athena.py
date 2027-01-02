@@ -60,7 +60,7 @@ class AthenaActions(TankActions):
         if allies:
             target = min(allies,key=lambda a:(a.hp/a.max_hp,a.id))
             packets.append(scene(skills=(self._skill_event(359111,self.position_at(now),target.position_at(now),target.id),)))
-            packets.extend(self._buff(359112,now,target.id)+target.restore_hp(power*D('1.5'),now))
+            packets.extend(self._buff(359112,now,target.id)+target.restore_hp(power*D('1.5'),now,self))
         packets.extend(self._buff(359113,now))
         for i in range(1,6):
             self._queue(now+400*i,'athena_hot',self.generation,self.buff_versions[359113],power*D('.3'))
@@ -98,7 +98,7 @@ class AthenaActions(TankActions):
             target_id,generation,version,amount = data
             target = self.arena.actors.get(target_id)
             if target and target.alive and target.generation==generation and target.buff_versions.get(359302)==version:
-                return target.restore_hp(amount,now)
+                return target.restore_hp(amount,now,self)
             return []
         if kind=='athena_mark':
             cast, = data

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import OrderedDict, defaultdict, deque
 from copy import deepcopy
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -21,6 +22,7 @@ import time
 
 from bangbang.persistence.roster_policy import is_retired_tank
 from bangbang.services import bot_setup_service as bot_setup
+from bangbang.services import match_waits
 from bangbang.services import perf_metrics as perf
 from bangbang.services import ranked_service as ranked
 
@@ -42,6 +44,9 @@ READY_CHECK_GRACE = 1.5
 # Once every human has locked, the countdown is cut to this many seconds
 # (if more remain) so players can still pick a skin before the match.
 ALL_LOCKED_SECONDS = 10
+# The tank everybody of a camp plays in Đấu Nhân Bản is settled this long before the match, so
+# that ten full seconds are left to look at it after it has reached every screen.
+CLONE_SETTLE_SECONDS = 12
 RANK_TEAM_SIZE = 5
 PARTY_SIZE = 5
 # Nobody waits longer than this: bots take the free seats of an ordinary match.
@@ -64,7 +69,7 @@ _FIELDS = {
     'set_map': {'mode', 'revision', 'team_size', 'entertainment_mode'},
     'invite': {'account_id', 'camp', 'revision'},
     'accept': {'invite_id'}, 'decline': {'invite_id'},
-    'rank_queue': {'team_size', 'ranked', 'mode'}, 'rank_cancel': set(), 'rank_party': set(), 'rank_bots': set(),
+    'rank_queue': {'team_size', 'ranked', 'mode', 'entertainment_mode'}, 'rank_cancel': set(), 'rank_party': set(), 'rank_bots': set(),
     'rank_accept': {'check_id'}, 'rank_decline': {'check_id'},
     'asset_hello': {'protocol'},
     'battle_ready': {'manifest', 'config', 'ready'},
@@ -230,14 +235,20 @@ ANY_MAP = 'random_pk'
 
 def _party_maps(party):
     """Every map this party agreed to play: the one it picked, or all of a random choice."""
-    size = party['team_size']
-    return frozenset(key for key in bot_setup.RANDOM_POOLS.get(party['mode'], (party['mode'],))
+    size, mode = party['team_size'], party['mode']
+    pool = bot_setup.EVENT_MAPS.get(party['event']) if mode == ANY_MAP else None
+    return frozenset(key for key in pool or bot_setup.RANDOM_POOLS.get(mode, (mode,))
                      if size in bot_setup.MAP_REGISTRY[key]['team_sizes'])
+
+
+def _queue_kind(party):
+    """People only ever meet others who wait for the same of these."""
+    return party['team_size'], party['ranked'], party['event']
 
 
 def _shared_map(parties):
     """The random choice they all made, or one map that every party agreed to."""
-    if len({party['mode'] for party in parties}) == 1:
+    if len({party['mode'] for party in parties}) == 1 and parties[0]['event'] not in bot_setup.EVENT_MAPS:
         return parties[0]['mode']
     return secrets.choice(sorted(frozenset.intersection(*map(_party_maps, parties))))
 
@@ -361,6 +372,8 @@ class RoomHub:
         self._reserved = {}
         self._sequence = 0
         self._bot_id = 1900000000
+        self.finished_waits = deque(maxlen=5000)  # for match_waits, which also fills expected_waits
+        self.expected_waits = {}
         self._asset_stats = dict(prepared=0, ready=0, timed_out=0)
 
     def _peer(self, profile, generation=None, *, connected=True):
@@ -740,6 +753,9 @@ class RoomHub:
                 seat.update(connected=True, disconnected_at=None, grace_reported=False)
                 if room['phase'] in ('waiting', 'selecting'):
                     seat.update(public=deepcopy(peer['public']), private=deepcopy(peer['private']))
+                    if room['config'].get('clone_tanks'):
+                        from bangbang.gameplay.modes.entertainment.clone_mode import wear_clone
+                        wear_clone(seat, int(room['config']['clone_tanks'][str(seat['camp'])]))
                 self._broadcast(room, 'peer_reconnected', account_id=profile_id)
                 # A reconnect during selection may carry a new loadout; drop the
                 # prepared generation so requirements are recomputed, never stale.
@@ -1085,15 +1101,15 @@ class RoomHub:
         config = bot_setup.room_map_config('pk_robo', multiplayer=True, team_size=PARTY_SIZE)
         return self.create(profile_id, generation, config, rank_party=True)
 
-    def request_rank(self, profile_id, generation, team_size=None, ranked_match=False, mode=None):
+    def request_rank(self, profile_id, generation, team_size=None, ranked_match=False, mode=None, event=None):
         """team_size queues alone from the lobby; a room queues as the party it already is."""
         with self._guard:
             if profile_id in self._membership:
-                self.enqueue_rank(profile_id, generation, team_size, ranked_match, mode)
+                self.enqueue_rank(profile_id, generation, team_size, ranked_match, mode, event)
             elif team_size is None and not ranked_match:  # The game's own rank button only opens a party room.
                 self.open_rank_party(profile_id, generation)
             else:
-                self.enqueue_solo(profile_id, generation, team_size, ranked_match, mode)
+                self.enqueue_solo(profile_id, generation, team_size, ranked_match, mode, event)
 
     def _rank_key(self, profile_id):
         """Who the queue lists this player under: the captain of their party, or themselves."""
@@ -1115,20 +1131,23 @@ class RoomHub:
             season = now_season
         return dict(profile_id=profile, generation=peer['generation'], elo=elo, season_id=season)
 
-    def _enqueue(self, profiles, *, room_id, team_size, ranked_match, mode):
+    def _enqueue(self, profiles, *, room_id, team_size, ranked_match, mode, event):
         size = RANK_TEAM_SIZE if ranked_match else team_size or PARTY_SIZE
         mode = mode or ANY_MAP
         _need(mode == ANY_MAP or not ranked_match, 'rank_map', 'Đấu xếp hạng luôn chọn bản đồ ngẫu nhiên.')
-        _need(mode in bot_setup.RANDOM_POOLS or mode in bot_setup.PVP_MULTIPLAYER_MODES, 'invalid_map',
+        _need(not event or not ranked_match, 'rank_event', 'Sự kiện không tính điểm xếp hạng.')
+        own_maps = bot_setup.EVENT_MAPS.get(event)
+        _need(mode in (ANY_MAP, *own_maps) if own_maps
+              else mode in bot_setup.RANDOM_POOLS or mode in bot_setup.PVP_MULTIPLAYER_MODES, 'invalid_map',
               'Bản đồ này không dùng để tìm trận.')
         try:
-            bot_setup.resolve_mode(mode, multiplayer=True, team_size=size)
+            bot_setup.resolve_mode(own_maps[0] if own_maps and mode == ANY_MAP else mode, multiplayer=True, team_size=size)
         except ValueError as exc:
             raise RoomError('invalid_map', str(exc))
         season = ranked.season_number(self._wall())
         now = self._clock()
         self._queue[profiles[0]] = dict(profile_id=profiles[0], room_id=room_id, ranked=ranked_match,
-                                        team_size=size, mode=mode,
+                                        team_size=size, mode=mode, event=event,
                                         queued=now, bots_at=now + BOT_WAIT_SECONDS,
                                         members=[self._rank_member(profile, season) for profile in profiles])
         for profile in profiles:
@@ -1136,15 +1155,15 @@ class RoomHub:
             self._emit(profile, 'queue_changed')
         self._presence()
 
-    def enqueue_solo(self, profile_id, generation, team_size, ranked_match=False, mode=None):
+    def enqueue_solo(self, profile_id, generation, team_size, ranked_match=False, mode=None, event=None):
         with self._guard:
             peer = self._peer(profile_id, generation)
             if profile_id in self._queue or profile_id in self._reserved:
                 return
             _need(self._available(peer), 'player_busy', 'Hãy rời phòng hoặc trận hiện tại trước khi tìm trận.')
-            self._enqueue([profile_id], room_id=None, team_size=team_size, ranked_match=ranked_match, mode=mode)
+            self._enqueue([profile_id], room_id=None, team_size=team_size, ranked_match=ranked_match, mode=mode, event=event)
 
-    def enqueue_rank(self, profile_id, generation, team_size=None, ranked_match=False, mode=None):
+    def enqueue_rank(self, profile_id, generation, team_size=None, ranked_match=False, mode=None, event=None):
         with self._guard:
             self._peer(profile_id, generation)
             room = self._room_for(profile_id)
@@ -1160,7 +1179,7 @@ class RoomHub:
                   'Đấu 1v1 chỉ dành cho đội 1 hoặc 2 người.')
             seats.sort(key=lambda seat: (seat['account_id'] != profile_id, seat['slot']))
             self._enqueue([seat['account_id'] for seat in seats], room_id=room['room_id'],
-                          team_size=team_size, ranked_match=ranked_match, mode=mode)
+                          team_size=team_size, ranked_match=ranked_match, mode=mode, event=event)
 
     def _rank_party_valid(self, party):
         if party['room_id'] is None:
@@ -1225,7 +1244,7 @@ class RoomHub:
         pools = defaultdict(list)
         now, season = self._clock(), ranked.season_number(self._wall())
         for party in self._queue.values():
-            pools[(party['team_size'], party['ranked'])].append(party)
+            pools[_queue_kind(party)].append(party)
             season = max(season, *(member['season_id'] for member in party['members']))
         found = [match for pending in pools.values() for match in _rank_teams(pending, season, now)]
         for parties, sides in found:
@@ -1285,8 +1304,22 @@ class RoomHub:
             for slot, member in enumerate(side, base):
                 room['seats'][slot] = self._human(self._peer(member['profile_id'], member['generation']), slot)
 
-    def _open_match(self, room, parties):
+    def take_waits(self):
+        with self._guard:
+            waits = list(self.finished_waits)
+            self.finished_waits.clear()
+            return waits
+
+    def _expected_wait(self, party):
+        hours = self.expected_waits.get((party['team_size'], match_waits.kind(party['ranked'], party['event'])))
+        return hours[datetime.fromtimestamp(self._wall(), match_waits.VN).hour] if hours else None
+
+    def _open_match(self, room, parties, *, waited=True):
         for party in parties:
+            if waited:
+                self.finished_waits.extend([(int(self._wall() * 1000), party['team_size'],
+                                             match_waits.kind(party['ranked'], party['event']),
+                                             int((self._clock() - party['queued']) * 1000))] * len(party['members']))
             if party['room_id']:
                 self._delete_room(self._rooms[party['room_id']])
         self._rooms[room['room_id']] = room
@@ -1308,6 +1341,8 @@ class RoomHub:
             config = bot_setup.room_map_config(_shared_map(parties), multiplayer=True, team_size=reservation['team_size'])
             if reservation['ranked']:
                 config.update(name='Đấu rank', rank_season_id=reservation['season_id'])
+            elif parties[0]['event']:
+                config['entertainment_mode'] = parties[0]['event']
             room = self._new_room(config, ranked=reservation['ranked'])
             room['matched'] = True
             self._seat_match(room, reservation['sides'], parties)
@@ -1329,13 +1364,14 @@ class RoomHub:
         with self._guard:
             party = self._queue.get(profile_id)
             _need(party is not None, 'not_queued', 'Bạn không còn trong hàng chờ tìm trận.')
-            return dict(team_size=party['team_size'], mode=_shared_map(self._bot_company(party)))
+            return dict(team_size=party['team_size'], mode=_shared_map(self._bot_company(party)),
+                        **dict(entertainment_mode=party['event']) if party['event'] else {})
 
     def _bot_company(self, own):
         """own, then everyone waiting for the same kind of match who agrees on a map with those before."""
         company, maps = [own], _party_maps(own)
         for party in sorted(self._queue.values(), key=lambda party: party['queued']):
-            if (party is not own and (party['team_size'], party['ranked']) == (own['team_size'], own['ranked'])
+            if (party is not own and _queue_kind(party) == _queue_kind(own)
                     and maps & _party_maps(party)):
                 company.append(party)
                 maps &= _party_maps(party)
@@ -1380,7 +1416,7 @@ class RoomHub:
                   'Server chưa chuẩn bị đủ bot.')
             for party in parties:
                 del self._queue[party['profile_id']]
-            return self._open_match(room, parties)
+            return self._open_match(room, parties, waited=others)
 
     def set_rank_policies(self, room_id, policies):
         """Trusted coordinator publishes both human camps' ranked AI policy.
@@ -1448,21 +1484,37 @@ class RoomHub:
         self._changed(room, 'selection_started', room['owner_id'])
         self._broadcast(room, 'selection_started')
 
+    def _settle_clone(self, room):
+        """Đấu Nhân Bản: count the votes while there is still time to see the result."""
+        config = room['config']
+        if (room['phase'] != 'selecting' or config.get('entertainment_mode') != 'clone' or config.get('clone_tanks')
+                or self._clock() < room['selection_deadline'] - CLONE_SETTLE_SECONDS):
+            return
+        from bangbang.gameplay.modes.entertainment.clone_mode import apply_room_clone
+        apply_room_clone(room)
+        for seat in self._human_seats(room):
+            room['locked'].add(seat['account_id'])
+            seat['ready'] = True
+        self._changed(room, 'clone_settled')
+        self._broadcast(room, 'selection_all_locked')
+
     def select(self, profile_id, generation, *, public=None, private=None, appearance=False):
         with self._guard:
             peer = self._peer(profile_id, generation)
             room = self._room_for(profile_id)
+            self._settle_clone(room)
             locked = profile_id in room['locked']
             _need(room['phase'] == 'selecting' and not room['start_claim']
                   and (not locked or appearance) and self._clock() < room['selection_deadline'],
                   'selection_locked', 'Lượt chọn xe đã được khóa.')
             chosen_tank = (public or {}).get('tank_id') or (private or {}).get('state', {}).get('tank_id')
+            seat = next(s for s in self._human_seats(room) if s['account_id'] == profile_id)
             if locked:
                 # A locked player may only change the skin of the locked tank.
-                _need(int(chosen_tank or 0) == int(peer['public'].get('tank_id') or 0),
+                clones = room['config'].get('clone_tanks') or {}
+                _need(int(chosen_tank or 0) == int(clones.get(str(seat['camp'])) or peer['public'].get('tank_id') or 0),
                       'selection_locked', 'Đã chốt xe; chỉ có thể đổi skin.')
             _need(not is_retired_tank(chosen_tank), 'invalid_tank', 'Tank này đã ngừng hoạt động.')
-            seat = next(s for s in self._human_seats(room) if s['account_id'] == profile_id)
             if room['config'].get('entertainment_mode') == 'firepower' and chosen_tank:
                 taken = {
                     int((other.get('public') or {}).get('tank_id') or (other.get('private') or {}).get('tank_id') or 0)
@@ -1492,11 +1544,13 @@ class RoomHub:
                 self._changed(room, 'selection_locked', profile_id)
                 self._broadcast(room, 'selection_changed', account_id=profile_id, locked=True)
                 if all(s['account_id'] in room['locked'] for s in self._human_seats(room)):
-                    cut = self._clock() + ALL_LOCKED_SECONDS
+                    clone = room['config'].get('entertainment_mode') == 'clone'
+                    cut = self._clock() + (CLONE_SETTLE_SECONDS if clone else ALL_LOCKED_SECONDS)
                     if room['selection_deadline'] > cut:
                         room['selection_deadline'] = cut
                     self._changed(room, 'selection_all_locked', profile_id)
                     self._broadcast(room, 'selection_all_locked')
+                    self._settle_clone(room)
             return self._public_room(room)
 
     def _selection_done(self, room):
@@ -1688,6 +1742,7 @@ class RoomHub:
         for room in self._rooms.values():
             if room['phase'] not in ('selecting', 'battle'):
                 continue
+            self._settle_clone(room)
             state = room.get('asset_state') or {}
             if (room['phase'] == 'selecting' and state.get('prepared')
                     and state.get('deadline') is not None and now >= state['deadline']
@@ -1746,27 +1801,35 @@ class RoomHub:
         check = self._reservations.get(self._reserved.get(profile))
         searching = dict.fromkeys(bot_setup.TEAM_SIZES, 0)
         searching_ranked = 0
+        searching_events = {}
         for other in self._queue.values():
-            if other['ranked']:
+            if other['event']:
+                sizes = searching_events.setdefault(other['event'], {})
+                sizes[other['team_size']] = sizes.get(other['team_size'], 0) + len(other['members'])
+            elif other['ranked']:
                 searching_ranked += len(other['members'])
             else:
                 searching[other['team_size']] += len(other['members'])
         result = dict(active=bool(party or check), status='reserved' if check else 'waiting' if party else 'idle',
                       wait_remaining_ms=0, searching=searching, searching_ranked=searching_ranked,
+                      searching_events=searching_events,
                       captain=self._rank_key(profile) == profile)
         if check:
             party = next(party for party in check['parties']
                          if any(member['profile_id'] == profile for member in party['members']))
-            # Own team first. Only how many accepted is shown, never who the opponents are.
-            sides = sorted(check['sides'], key=lambda side: all(member['profile_id'] != profile for member in side))
+            # Own team first, and the player first in it.
+            ids = [sorted((member['profile_id'] for member in side), key=lambda account: account != profile)
+                   for side in sorted(check['sides'], key=lambda side: all(member['profile_id'] != profile for member in side))]
             result['check'] = dict(
                 id=self._reserved[profile], accepted=profile in check['accepted'],
                 seconds=READY_CHECK_SECONDS, remaining_ms=max(0, int((check['deadline'] - now) * 1000)),
-                teams=[sorted((member['profile_id'] in check['accepted'] for member in side), reverse=True)
-                       for side in sides])
+                teams=[[account in check['accepted'] for account in side] for side in ids],
+                players=[[{key: self._peers[account]['public'][key] for key in ('name', 'avatar_id')} for account in side]
+                         for side in ids])
         if party:
-            result.update(team_size=party['team_size'], ranked=party['ranked'], mode=party['mode'], party=len(party['members']),
-                          bots_ms=max(0, int((party['queued'] + BOT_WAIT_SECONDS - now) * 1000)),
+            result.update(team_size=party['team_size'], ranked=party['ranked'], mode=party['mode'],
+                          entertainment_mode=party['event'], party=len(party['members']),
+                          expected_ms=self._expected_wait(party),
                           waited_ms=max(0, int((now - party['queued']) * 1000)))
         if peer['rank_notice']:
             result['notice'] = dict(peer['rank_notice'])
@@ -1881,7 +1944,7 @@ class RoomHub:
                     self._invitation_action(profile_id, generation, request)
                 elif action == 'rank_queue':
                     self.request_rank(profile_id, generation, request.get('team_size'), request.get('ranked', False),
-                                      request.get('mode'))
+                                      request.get('mode'), request.get('entertainment_mode'))
                 elif action == 'rank_party':
                     self.open_rank_party(profile_id, generation)
                 elif action == 'rank_cancel':

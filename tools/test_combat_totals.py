@@ -56,7 +56,7 @@ class CombatTotalsTest(unittest.TestCase):
             self.change(hp)
         self.assertEqual(self.pk['stats'][1][13], 2)
 
-    def test_summon_credit_does_not_change_awards(self):
+    def test_summon_damage_stays_out_of_the_tank_column(self):
         self.arena.actors[3] = SimpleNamespace(id=3, camp=1, generation=0, info={'owner': 1})
         self.target.damage_credit = (3, 0)
         self.change(73)
@@ -65,7 +65,7 @@ class CombatTotalsTest(unittest.TestCase):
         self.assertEqual(self.pk['stats'][1][15], 27)
         self.assertEqual(self.pk['stats'][1][6], 0)
         self.assertEqual(self.pk['stats'][2][13], 60)
-        self.assertNotIn('contributors', self.pk)
+        self.assertEqual(self.pk['effort'][1]['damage'], 27)  # MVP counts what the summon did.
 
 
 if __name__ == '__main__':

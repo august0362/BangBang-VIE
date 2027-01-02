@@ -231,7 +231,7 @@ function validIntent(value) {
   const seen = new Set();
   return value.rewards.every(row => {
     if (!keys(row, ['kind', 'id', 'quantity']) || !integer(row.quantity, 0x7fffffff)) return false;
-    if (row.kind === 'currency' ? !['cash', 'golden', 'gift'].includes(row.id) : !['tank', 'item'].includes(row.kind) || !integer(row.id, 0xffffffff)) return false;
+    if (row.kind === 'currency' ? !['cash', 'golden', 'gift'].includes(row.id) : !['combo', 'tank', 'item'].includes(row.kind) || !integer(row.id, 0xffffffff)) return false;
     const key = keyFor(row);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -454,7 +454,7 @@ async function loadRecipients(reset = false) {
   }
 }
 
-const symbols = {currency: 'XU', tank: 'TK', crystal: 'TT', material: 'NL', helper: 'TH', avatar: 'AV', background: 'BG', halo: 'VS', skin: 'SK'};
+const symbols = {currency: 'XU', combo: 'CB', tank: 'TK', crystal: 'TT', material: 'NL', helper: 'TH', avatar: 'AV', background: 'BG', halo: 'VS', skin: 'SK'};
 
 function buildThumb(row, className = 'item-thumb') {
   if (row.icon_url) {
@@ -551,7 +551,7 @@ async function loadCatalog(reset = false) {
       const info = node('div', null, 'item-info');
       info.append(
         node('strong', row.name),
-        node('p', `${row.kind === 'currency' ? 'Tiền tệ' : `Mã ${row.id}`}${row.unique ? ' · Vĩnh viễn' : ''}${row.level ? ` · LV${row.level}` : ''}`),
+        node('p', `${row.kind === 'currency' ? 'Tiền tệ' : row.kind === 'combo' ? row.contents.join(' · ') : `Mã ${row.id}`}${row.unique ? ' · Vĩnh viễn' : ''}${row.level ? ` · LV${row.level}` : ''}`),
       );
       const add = node('button', '+ Thêm', 'btn btn-sm');
       add.type = 'button';
@@ -597,7 +597,7 @@ function renderCart() {
     const line = node('div', null, 'cart-row');
     line.append(buildThumb(row, 'cart-thumb'));
     const name = node('strong', row.name);
-    name.append(node('small', row.kind === 'currency' ? 'Tiền tệ' : `Mã ${row.id}`));
+    name.append(node('small', row.kind === 'currency' ? 'Tiền tệ' : row.kind === 'combo' ? row.contents.join(' · ') : `Mã ${row.id}`));
     const input = node('input');
     input.type = 'number'; input.min = '1'; input.max = String(row.max_quantity || 1); input.step = '1';
     input.value = row.quantity; input.inputMode = 'numeric';

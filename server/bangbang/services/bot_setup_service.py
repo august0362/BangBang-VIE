@@ -148,6 +148,8 @@ RANDOM_POOLS={
     'random_escort':tuple(k for k in PVP_MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']=='escort'),
     'random_death':tuple(k for k in PVP_MULTIPLAYER_MODES if MAP_REGISTRY[k]['category']=='death'),
 }
+# Events that are played on maps of their own; the others use the ordinary maps.
+EVENT_MAPS={'happy':('happy_farm','happy_christmas'),'fireball':('fireball_lava',)}
 MODE_MAPS={'escort_bomb':70,'death_city':40,'death_mine':30,'base_polar':169,'base_ruins':14,'base_mineral':12,'base_town':50,'pk_mine':36,'pk_fortress':35,'pk_polar':34,'pk_lightning':21,'pk_fastfood':17,'pk_snow':4,'pk_maya':1,'occupy_quicksand':170,'occupy_military':37,'occupy_freight':10,'occupy_tomb':9,'occupy_desert':7,'pk_robo':19,'pk_cow':20,'pk_totem':18,'happy_farm':80,'happy_christmas':81,'fireball_lava':130,'test':101,'test_desert':7}
 for _rand_key in RANDOM_POOLS:
     MODE_MAPS[_rand_key]=0

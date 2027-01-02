@@ -65,7 +65,7 @@ test("Ids and sizes match the server", () => {
   assert.equal(value("SPACE_RANGE"), 288);
   for (const id of [375301, 675301]) assert.equal(scene.skills[id].iRange, value("SPACE_RANGE"));
   const space = scene.skills[375301].szDesc2.replace(/#COLOR_\w{6}_|_END#/g, "");
-  assert.match(space, /288.*6 nhát.*245%.*408.*Space.*350%.*15%/);
+  assert.match(space, /288.*6 nhát.*245%.*Space.*408.*70%.*30%.*350%.*15%/);
   assert.match(space, new RegExp(`${Math.round(value("SLASH_POWER") * 100)}%.*rộng ${value("FINALE_RADIUS")} .*${Math.round(value("FINALE_POWER") * 100)}%.*đẩy lùi ${value("FINALE_PUSH")}`, "s"));
 });
 

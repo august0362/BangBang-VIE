@@ -107,13 +107,13 @@ class ParityTest(shared.CopyBase):
                     buffs.append((at-now, template, recipient, kw.get('duration')))
             return buff(actor, template, at, owner, **kw)
 
-        def record_heal(actor, amount, at):
+        def record_heal(actor, amount, at, source=None):
             if actor.id in (1, 3) and tank in (2, 29, 34, 37):
                 # Native Hulk regens every 3 s. Hulu's allied pulse also runs
                 # every 3 s from spawn, independently of the area.
                 if copied or not (tank == 34 and amount == 600 or tank == 37 and (at-now) % 500):
                     heals.append((at-now, actor.id, amount))
-            return restore(actor, amount, at)
+            return restore(actor, amount, at, source)
 
         with patch.object(TankActions, 'damage', record_damage), patch.object(TankActions, '_buff', record_buff), \
                 patch.object(TankActions, 'restore_hp', record_heal):

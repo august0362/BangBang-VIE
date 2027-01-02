@@ -68,7 +68,7 @@ class ChopperActions(TankActions):
             packets = []
             for target in self.arena.actors.values():
                 if target.alive and target.camp==self.camp and math.dist(self.position_at(now),target.position_at(now))<=300:
-                    packets.extend(target.restore_hp(cast['power']*D('.7'),now))
+                    packets.extend(target.restore_hp(cast['power']*D('.7'),now,self))
                     packets.extend(self._buff(304312,now,target.id))
             if now==cast['end']:
                 self.aura = None
@@ -152,7 +152,7 @@ class ChopperActions(TankActions):
                               school='energy',basic=slot==0)+[self._cooldown(slot)]
         if slot==1:
             packets = [scene(skills=(self._skill_event(304201,start,target.position_at(now),target.id),))]
-            packets.extend(target.restore_hp(power*D('2.6'),now))
+            packets.extend(target.restore_hp(power*D('2.6'),now,self))
             packets.extend(self._buff(304202,now,target.id))
         else:
             self.aura = dict(generation=self.generation,end=now+6000,power=power)

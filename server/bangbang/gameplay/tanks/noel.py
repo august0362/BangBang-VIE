@@ -117,7 +117,7 @@ class NoelActions(TankActions):
             for _,_,target,key in sorted(contacts):
                 if target.camp!=self.camp and self.projectile_blocked(target,now):return packets+[scene(expired_bullets=(struct.pack('<I',flight['id']),))]
                 flight['hits'].add(key)
-                packets.extend(target.restore_hp(flight['raw'],now) if target.camp==self.camp else self.damage(flight['raw'],now,target=target,school='energy')[0])
+                packets.extend(target.restore_hp(flight['raw'],now,self) if target.camp==self.camp else self.damage(flight['raw'],now,target=target,school='energy')[0])
             if now>=flight['finish']:return packets+[scene(expired_bullets=(struct.pack('<I',flight['id']),))]
         else:
             packets=[]
@@ -133,7 +133,7 @@ class NoelActions(TankActions):
                     for target in list(self.arena.actors.values()):
                         if not target.alive or not target.is_area_targetable() or math.dist(flight['end'],target.position_at(now))>120:continue
                         if target.camp==self.camp:
-                            if target is not self or flight['source_generation']==self.generation:packets.extend(target.restore_hp(flight['raw'],now))
+                            if target is not self or flight['source_generation']==self.generation:packets.extend(target.restore_hp(flight['raw'],now,self))
                         else:
                             packets.extend(self.damage(flight['raw'],now,target=target,school='energy')[0])
                             packets.extend(self._buff(329402,now,target.id))

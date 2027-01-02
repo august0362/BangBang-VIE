@@ -205,7 +205,7 @@ class ZhaoYunTest(unittest.TestCase):
 
     def test_r_hit_absorbed_by_shield_still_refunds_e(self):
         self.target.position = (1000, 540)
-        self.target.shields = (Shield(shield_id='test', school='all', remaining=Decimal(1000),
+        self.target.shields = (Shield(shield_id='347331', school='all', remaining=Decimal(1000),
                                       expires_ms=self.clock() + 5000),)
         self.cast(860, slot=1)
         original = self.player.e_next_charge

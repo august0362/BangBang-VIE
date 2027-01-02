@@ -116,7 +116,7 @@ class SelectionShop(unittest.TestCase):
         containers['6'] = []
         inventory_service.save(containers, self.db)
         wallet = shop.cosmetic_shop.snapshot(self.db)
-        wallet['currency'][0] = 4200
+        wallet['currency'][0], wallet['currency'][2] = 4200, 3000
         shop.cosmetic_shop._set(self.db, shop.cosmetic_shop.PROFILE, wallet)
         self.db.commit()
         self.ctx = shop.session()
@@ -145,7 +145,8 @@ class SelectionShop(unittest.TestCase):
         self.assertTrue(receipt['ok'], receipt)
         self.assertTrue(self.buy('apply', proof=preview['proof'])['duplicate'])
         after = self.shop._snapshot(self.db)
-        self.assertEqual(after['wallet']['currency'][0], before-1800)
+        self.assertEqual(after['wallet']['currency'][0], before-1250)
+        self.assertEqual(after['wallet']['currency'][2], 500)
         self.assertEqual([item['template_id'] for item in after['containers']['6']], [2904401])
 
 

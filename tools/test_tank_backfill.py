@@ -52,15 +52,16 @@ class TankBackfillTest(unittest.TestCase):
         character_service.initialize()
         for ident, (rows, world) in before.items():
             after = self.rows(ident)
-            self.assertEqual(set(after) - set(rows), OPENED)
+            opened = OPENED if ident == self.idents[0] else {10000072}  # admin có mọi tank, người khác có tank khởi đầu
+            self.assertEqual(set(after) - set(rows), opened)
             self.assertEqual({t: after[t] for t in rows}, rows)
             self.assertEqual(self.world(ident), world)
-            for tank_id in OPENED:
+            for tank_id in opened:
                 tank = json.loads(after[tank_id][2])
                 self.assertEqual((tank['level'], tank['cont_type'], tank['tank_id']), (1, 0, tank_id))
                 self.assertGreater(after[tank_id][0], max(r[0] for r in rows.values()))
             with storage.for_profile(ident):
-                self.assertLessEqual(OPENED, {r['tank_id'] for r in storage.garage()})
+                self.assertLessEqual(opened, {r['tank_id'] for r in storage.garage()})
         with storage.connection(write=True) as db:
             self.assertEqual(starter_profile.grant_missing_tanks(db), 0)
 

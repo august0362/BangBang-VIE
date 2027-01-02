@@ -102,7 +102,7 @@ class AngelActions(TankActions):
             if target.camp!=self.camp and self.projectile_blocked(target,now):
                 return packets+[scene(expired_bullets=(ident,))]
             packets.append(scene(blown_bullets=(ident,)))
-            packets.extend(target.restore_hp(flight['raw'],now) if target.camp==self.camp
+            packets.extend(target.restore_hp(flight['raw'],now,self) if target.camp==self.camp
                            else self.damage(flight['raw'],now,target=target,school='energy')[0])
             return packets+self._next_bounce(flight['context'],dest,now)
         if now>=flight['finish']:return packets+[scene(expired_bullets=(ident,))]
@@ -139,7 +139,7 @@ class AngelActions(TankActions):
                 if not target.alive or math.dist(pos,target.position_at(now))>240:continue
                 if target.camp==self.camp:
                     packets.extend(self._buff(336311,now,target.id))
-                    packets.extend(target.restore_hp(cast['power']*D('2.96'),now))
+                    packets.extend(target.restore_hp(cast['power']*D('2.96'),now,self))
                     packets.extend(target.cleanse(now))
                 elif not target.is_untargetable() and not target.cc_immune(now):
                     start,stopped=prepare_displacement(target,now)

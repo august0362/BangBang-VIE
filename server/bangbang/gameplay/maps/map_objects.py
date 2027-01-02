@@ -129,7 +129,7 @@ class MapObject(TankActions):
         self.motion=(self.spawn,self.spawn,now,now+1)
         return 1
     def move_destination(self,start,dest):return self.spawn
-    def restore_hp(self,amount,now):return []
+    def restore_hp(self,amount,now,source=None):return []
     def add_shield(self,template,amount,now,**kwargs):return []
     def update(self,now):return []
 

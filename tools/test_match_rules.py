@@ -18,10 +18,10 @@ from bangbang.services import bot_setup_service as bots
 from bangbang.services.room_service import RoomHub
 
 
-def make_arena(map_id=19, *, bot_attacks=False):
+def make_arena(map_id=19, *, bot_attacks=False, tank_test=True):
     clock = VirtualClock()
     state = dict(char_id=555, name='Tester', tank_id=10000019, tank_level=1,
-                 room=dict(map_id=map_id, camp=1, mode=3, room_type=2, tank_test=True),
+                 room=dict(map_id=map_id, camp=1, mode=3, room_type=2, tank_test=tank_test),
                  battle=dict(scene_id=589), bots=[dict(object_id=2, acct_id=1234,
                      tank_id=10000019, tank_level=1, name='Opponent', side='enemies')])
     return BattleArena(state, clock=clock, rng=random.Random(42), bot_attacks=bot_attacks), clock

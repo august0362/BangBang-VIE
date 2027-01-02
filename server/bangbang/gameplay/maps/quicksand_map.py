@@ -40,7 +40,7 @@ class Tornado(TankActions):
     def update(self,now):return []
     def sync_speed(self,now):return []
     def commit_hp(self,hp,now,*,critical=False):return []
-    def restore_hp(self,amount,now):return []
+    def restore_hp(self,amount,now,source=None):return []
     def add_shield(self,*args,**kwargs):return []
     def cc_immune(self,now,*,slow=False):return True
     def reject_buff(self,row,source,now):return not (source is self and int(row['nBuffId'])==10400192)

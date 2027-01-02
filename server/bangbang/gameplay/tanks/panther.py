@@ -37,7 +37,11 @@ WAVE_START = 40            # the front leaves the edge of his tank and runs outw
 WAVE_MS = 240
 SLASH_POWER = D('2.45')    # Space: each of the six slashes
 SPACE_RANGE = 288
+SLASHES = 6
+SLASH_GAP_MS = 500
 CHAIN_RANGE = 408
+WEAKEST_CHANCE = .70       # each later slash goes for the weakest enemy in reach, otherwise for the one beside him
+KILL_SLASHES = 4           # most extra slashes from kills, one each
 FINALE_POWER = D('3.50')   # the last one, plus 15% of the HP the target has lost
 FINALE_RADIUS = 200
 FINALE_PUSH = 180
@@ -436,6 +440,32 @@ class PantherActions(TankActions):
             choices.append((*priority,target.id,target))
         return min(choices)[-1] if choices else None
 
+    def _space_next(self, center, now):
+        """Who the next slash hunts, on any side of him. Tanks come before minions."""
+        from bangbang.ai.legacy_policy import team_visible
+        near = [a for a in self.arena.actors.values() if self._space_enemy(a)
+                and math.dist(center,a.position_at(now))<=CHAIN_RANGE and team_visible(self.arena,self,a,now)]
+        near = [a for a in near if not a.info.get('npc_template')] or near
+        if not near:
+            return None
+        weakest = min(near,key=lambda a:(a.hp/a.max_hp,a.id))
+        others = [a for a in near if a is not weakest]
+        if not others or self.arena.rng.random()<WEAKEST_CHANCE:
+            return weakest
+        pos = weakest.position_at(now)
+        return min(others,key=lambda a:(math.dist(pos,a.position_at(now)),a.id))
+
+    def _space_schedule(self, cast, now):
+        """Queue the next slash, or the finale after the last one. An older plan no longer counts."""
+        packets = self.remove_buff(375313,now) if (self.id,375313) in self.active_buffs else []
+        cast['plan'] = plan = cast.get('plan',0)+1
+        if cast['left']:
+            self._queue(now+SLASH_GAP_MS,'panther_space_hit',cast,plan)
+        else:
+            self._queue(now+700,'panther_space_final_ready',cast,plan)
+            self._queue(now+1300,'panther_space_final',cast,plan)
+        return packets
+
     def _space_final(self, cast, now):
         if not self._valid(cast) or cast.get('final'):
             return []
@@ -465,41 +495,54 @@ class PantherActions(TankActions):
             packets.extend(self._buff(375309,now,target.id))
         return packets
 
-    def _space_hit(self, cast, index, now):
+    def _space_hit(self, cast, now):
         if not self._valid(cast):
             return []
-        center = self.position_at(now)
-        target = self._space_target(center,cast['aim'],CHAIN_RANGE,now,cast)
+        center,first = self.position_at(now),not cast['slashes']
+        target = self._space_target(center,cast['aim'],CHAIN_RANGE,now,cast) if first else None
+        target = target or self._space_next(center,now)
         if target is None:
             return self._space_final(cast,now)
         pos = target.position_at(now)
         self.position,self.motion = self.blink_destination(center,pos),None
-        cast.update(target=target.id,target_generation=target.generation,resolving=True)
+        cast.update(target=target.id,target_generation=target.generation,resolving=True,
+                    slashes=cast['slashes']+1,left=cast['left']-1)
         packets = [scene(moves=(self._move_event(self.position,0,5),))]
-        if index==0:
+        if first:
             packets.extend(self.remove_buff(375302,now))
-            packets.extend(self._buff(375305,now))
-            packets.extend(self._buff(375306,now,duration=3800))
+        if first or cast.pop('longer',False):  # He stays hidden until the finale.
+            packets.extend(self._buff(375305,now,duration=SLASH_GAP_MS*cast['left']+700))
+            packets.extend(self._buff(375306,now,duration=SLASH_GAP_MS*cast['left']+1300))
+        if first:
+            packets.extend(self._buff(375304,now,target.id))
         else:
             # Original follow-up slash has a projectile exhibit. It is a visual
             # event only; this scheduled strike owns the damage exactly once.
             packets.extend(self.shoot(375310,center,pos,now,0,school='physical',target=target))
-        packets.extend(self._buff(375304 if index==0 else 375312,now,target.id))
+            packets.extend(self._buff(375312,now,target.id))
         for victim in list(self.arena.actors.values()):
             if self._space_enemy(victim) and math.dist(pos,victim.position_at(now))<=72:
                 packets.extend(self.damage(cast['power']*SLASH_POWER,now,target=victim)[0])
                 packets.extend(self._buff(375309,now,victim.id))
         cast['resolving'] = False
-        if (self._valid(cast) and not target.alive
-                and not self._space_target(self.position,cast['aim'],CHAIN_RANGE,now,cast)):
-            packets.extend(self._space_final(cast,now))
+        if self._valid(cast):
+            if not target.alive and not self._space_next(self.position,now):
+                packets.extend(self._space_final(cast,now))
+            else:
+                packets.extend(self._space_schedule(cast,now))
         return packets
 
     def on_target_death(self, target, now):
         cast = self.combo
-        if (cast and cast['kind']=='space' and not cast.get('resolving')
-                and target.id==cast['target']
-                and not self._space_target(self.position_at(now),cast['aim'],CHAIN_RANGE,now,cast)):
+        if not cast or cast['kind']!='space':
+            return []
+        if (not target.info.get('npc_template') and target.camp!=self.camp and cast['extra']<KILL_SLASHES
+                and getattr(target,'damage_credit',None)==(self.id,self.generation)):
+            cast.update(extra=cast['extra']+1,left=cast['left']+1,longer=True)
+            if cast['left']==1 and cast['slashes'] and not cast.get('resolving'):
+                return self._space_schedule(cast,now)  # The finale was already on its way.
+        if (not cast.get('resolving') and target.id==cast['target']
+                and not self._space_next(self.position_at(now),now)):
             return self._space_final(cast,now)
         return []
 
@@ -524,8 +567,10 @@ class PantherActions(TankActions):
                 return self._buff(375406,now)
             if kind=='panther_bombs':
                 return self._bombs(cast,now)
+            if kind.startswith('panther_space') and data[1]!=cast['plan']:
+                return []
             if kind=='panther_space_hit':
-                return self._space_hit(cast,data[1],now)
+                return self._space_hit(cast,now)
             if kind=='panther_space_final_ready':
                 return self._buff(375313,now)
             if kind=='panther_space_final':
@@ -595,7 +640,7 @@ class PantherActions(TankActions):
             packets.extend(self.shoot(375401,start,target.position_at(now),now,0,
                 school='physical',target=target,power=power,through_walls=True,context=cast))
         else:
-            cast.update(target=target.id,target_generation=target.generation,
+            cast.update(target=target.id,target_generation=target.generation,slashes=0,left=SLASHES,extra=0,plan=0,
                         was_immune=self.info.get('damage_immune',False),
                         was_untargetable=self.info.get('untargetable',False))
             self.position,self.motion = start,None
@@ -603,8 +648,5 @@ class PantherActions(TankActions):
             packets.append(self._cooldown(2))
             packets.extend(self._buff(375302,now)+self._buff(375308,now,target.id))
             packets.extend(self._object(375307,start,700,now))
-            for index in range(6):
-                self._queue(now+600+index*500,'panther_space_hit',cast,index)
-            self._queue(now+3800,'panther_space_final_ready',cast)
-            self._queue(now+4400,'panther_space_final',cast)
+            self._queue(now+600,'panther_space_hit',cast,0)
         return packets+self.sync_speed(now)

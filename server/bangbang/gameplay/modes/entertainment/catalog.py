@@ -263,7 +263,7 @@ def get_entertainment_catalog() -> dict[str, Any]:
             "ruleHighlights": [
                 "Mỗi thành viên bỏ phiếu bằng cách chọn và khóa tank ở màn chọn xe.",
                 "Mỗi phe lấy tank có đa số phiếu (từ 2 thành viên trùng nhau trở lên); nếu không có ít nhất 2 thành viên trùng nhau hoặc hòa phiếu sẽ chọn ngẫu nhiên.",
-                "Toàn bộ thành viên cùng phe đồng loạt xuất trận bằng đúng 1 mẫu tank.",
+                "Tank chung được chốt trước 10 giây cuối của màn chọn xe; sau đó chỉ còn đổi được skin.",
             ],
             "originalRule": _clean_rule_text(rules.get(25, {}).get("szRule", "")),
             "schedules": [],

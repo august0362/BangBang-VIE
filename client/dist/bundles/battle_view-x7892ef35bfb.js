@@ -1,4 +1,4 @@
-import {BattleInsights} from "./battle_insights.js?v=combat-7";
+import {BattleInsights} from "./battle_insights.js?v=combat-9";
 import {
   ZHAOYUN_GUARD_BUFF, ZHAOYUN_GUARD_DURATION_MS, zhaoYunGuardAtlases,
   zhaoYunGuardFrame, zhaoYunGuardPreview,

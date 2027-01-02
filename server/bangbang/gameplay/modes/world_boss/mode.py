@@ -319,8 +319,8 @@ class WorldBossNpc(PveNpc):
     def cc_immune(self,now,*,slow=False):
         return self.info['world_boss_main'] or super().cc_immune(now,slow=slow)
 
-    def restore_hp(self,amount,now):
-        return [] if self.info['world_boss_main'] else super().restore_hp(amount,now)
+    def restore_hp(self,amount,now,source=None):
+        return [] if self.info['world_boss_main'] else super().restore_hp(amount,now,source)
 
     def commit_hp(self,hp,now,*,critical=False):
         if self.info['world_boss_main'] and hp>self.hp:return []

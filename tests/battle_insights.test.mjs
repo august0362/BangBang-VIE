@@ -111,11 +111,12 @@ test("control is shown on the skill that caused it, also when it did no damage",
   assert.deepEqual(groups[1].rows[0].controls, [{title: "Định thân", duration: -1, count: 1}]);
 });
 
-test("live honors use player kills, leading camp KDA, damage and object id", () => {
+test("live honors use player kills, the server's MVP and support points, damage and object id", () => {
+  const points = (row, support, mvp) => Object.assign(row, {16: support, 17: mvp});
   const rows = scoreboardRows({
     actors: Object.fromEntries([1,2,3,4].map(id => [id, {objectId:id, accountId:20-id, camp:id === 1 ? 1 : 2}])),
-    stats: {19:{stats:[0,5,5,3,0,0,10]}, 18:{stats:[2,1,99,6,0,0,20]},
-            17:{stats:[2,1,1,6,0,0,30]}, 16:{stats:[2,1,1,6,0,0,30]}},
+    stats: {19:{stats:points([0,5,5,3,0,0,10],300,900)}, 18:{stats:points([2,1,99,9,0,0,20],600,300)},
+            17:{stats:points([2,1,1,6,0,0,30],650,310)}, 16:{stats:points([2,1,1,6,0,0,30],650,310)}},
   });
   assert.deepEqual(liveHonors(rows, {camp1:2,camp2:4}).map(x=>x.objectId), [3,1,3]);
   assert.equal(liveHonors(rows, {camp1:2,camp2:2})[0].objectId, 1);
@@ -137,6 +138,9 @@ test("medals beside the tanks and personal KDA update without opening Tab and hi
     actors: {1: {objectId: 1, accountId: 7, name: "A", camp: 1}, 2: {objectId: 2, accountId: 8, name: "B", camp: 2}},
     stats: {7: {stats: [1,2,9,0]}, 8: {stats: [2,1,7,4]}},
   };
+  const points = (account, support, mvp) => Object.assign(scene.stats[account].stats, {16: support, 17: mvp});
+  points(7, 0, 800);
+  points(8, 400, 500);
   hud.update(scene);
   assert.equal(hud.root.hidden, false);
   assert.equal(hud.backdrop.hidden, true);

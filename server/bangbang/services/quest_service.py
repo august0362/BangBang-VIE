@@ -15,7 +15,7 @@ from bangbang.gameplay.modes.pve import pve_catalog
 from bangbang.persistence import storage
 from bangbang.persistence.roster_policy import is_retired_tank
 from bangbang.services import cosmetic_shop_service as cosmetic_shop
-from bangbang.services import crystal_service, inventory_service, mail_rewards, pve_stamina, quest_templates
+from bangbang.services import crystal_service, inventory_service, mail_rewards, pve_stamina, quest_templates, tank_cards
 from bangbang.services.mail_rewards import RewardError
 from bangbang.services.ranked_service import progress_packets
 from bangbang.services import match_settlement_contract
@@ -249,7 +249,7 @@ def _load_snapshot_context(db, profile_id: int, state: dict | None, now_ts: int)
     garage_rows = [
         json.loads(r[0])
         for r in db.execute('SELECT data, tank_id FROM garage WHERE profile_id=?', (profile_id,))
-        if not is_retired_tank(int(r[1]))
+        if not is_retired_tank(int(r[1])) and not json.loads(r[0]).get('exist_time')  # not a tank on trial
     ]
     tank_levels = {int(t['tank_id']): int(t.get('level', 1)) for t in garage_rows}
     max_tank_level = max(tank_levels.values(), default=0)
@@ -1093,6 +1093,33 @@ def _serialize_reward(r: quest_templates.QuestReward) -> dict:
     return {'kind': r.kind, 'id': r.id, 'qty': r.quantity, 'name': r.name}
 
 
+def _spent_key(profile_id: int) -> str:
+    return f'ach_spent_v1:{profile_id}'
+
+
+def spent_points(db, profile_id: int) -> int:
+    row = db.execute('SELECT value FROM settings WHERE name=?', (_spent_key(profile_id),)).fetchone()
+    return int(row[0]) if row else 0
+
+
+def exchange_skin(db, state: dict, item_id: int, pid: int, now_ts: int) -> tuple[str, list]:
+    """Pay a shop skin with achievement points. The score of the profile page stays; only the spent part grows."""
+    from bangbang.services import normal_shop_service
+    offer = next((o for o in normal_shop_service.catalog()['offers']
+                  if o['itemId'] == item_id and o['grantKind'] == 'skin' and o.get('points')), None)
+    if offer is None:
+        raise QuestError('skin_unknown', 'Skin này chưa đổi được bằng điểm thành tựu.')
+    if state.get('battle') or state.get('started_room') or state.get('tank_selection'):
+        raise QuestError('exchange_phase', 'Về sảnh để đổi skin.')
+    points = get_snapshot(db, pid, state=state, category='achievements', now=now_ts, sync=False)['summary']['ach_points']
+    if points < offer['points']:
+        raise QuestError('points_short', f"Cần {offer['points']} điểm thành tựu, bạn còn {points}.")
+    value = mail_rewards.plan(db, pid, [dict(kind='item', id=item_id, quantity=1)])
+    db.execute('INSERT INTO settings(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value',
+               (_spent_key(pid), str(spent_points(db, pid) + offer['points'])))
+    return f"Đã đổi {offer['points']} điểm lấy skin {offer['name']}.", mail_rewards.commit_plan(db, state, value)
+
+
 def get_snapshot(
     db,
     profile_id: int,
@@ -1220,6 +1247,7 @@ def get_snapshot(
         'fizz': daily['fizz'],
         'online_minutes': daily['online_seconds'] // 60,
         'achievement_score': ach_score,
+        'ach_points': max(0, ach_score - spent_points(db, profile_id)),
         'honors': honors,
         'shown_honor': shown_honor(db, profile_id)[0],
     }
@@ -1246,7 +1274,8 @@ def decode_request(body: bytes) -> dict:
     if not isinstance(req_id, str) or not _ID.match(req_id):
         raise ValueError('Mã yêu cầu nhiệm vụ không hợp lệ.')
     action = value.get('action')
-    if action not in ('list', 'claim_quest', 'claim_achievement', 'claim_all', 'show_honor', 'ui_action', 'heartbeat'):
+    if action not in ('list', 'claim_quest', 'claim_achievement', 'claim_all', 'show_honor', 'ui_action', 'heartbeat',
+                      'exchange_skin', 'tank_card'):
         raise ValueError('Thao tác nhiệm vụ không hợp lệ.')
     if action == 'list':
         cat = value.get('category', 'all')
@@ -1265,6 +1294,11 @@ def decode_request(body: bytes) -> dict:
         hid = value.get('honor_id')
         if type(hid) is not int or not 0 <= hid <= 0xffffffff:
             raise ValueError('Mã danh hiệu không hợp lệ.')
+    elif action in ('exchange_skin', 'tank_card'):
+        if type(value.get('item_id')) is not int or value['item_id'] <= 0:
+            raise ValueError('Mã vật phẩm không hợp lệ.')
+        if action == 'tank_card' and value.get('op') not in ('tank', 'trial', 'sell'):
+            raise ValueError('Cách dùng thẻ không hợp lệ.')
     elif action == 'claim_all':
         if value.get('scope') not in ('quests', 'achievements'):
             raise ValueError('Danh mục nhận tất cả không hợp lệ.')
@@ -1336,7 +1370,22 @@ def handle_request(db, state: dict, body: bytes, now: int | None = None) -> tupl
 
         if action == 'list':
             snap = get_snapshot(db, pid, state=state, category=req.get('category', 'all'), now=now_ts, sync=True)
-            return [_compact_list_reply(req_id, snap)], []
+            return [_compact_list_reply(req_id, snap)], tank_cards.expire(db, state, now_ts)
+
+        if action in ('exchange_skin', 'tank_card'):
+            ensure_schema(db)
+            db.execute('BEGIN IMMEDIATE')
+            try:
+                message, packets = (exchange_skin(db, state, req['item_id'], pid, now_ts) if action == 'exchange_skin'
+                                    else tank_cards.use(db, state, req['op'], req['item_id'], now_ts))
+                snap = get_snapshot(db, pid, state=state, category='achievements', now=now_ts, sync=False)
+                reply = _reply_packet({'v': VERSION, 'ok': True, 'action': action, 'request_id': req_id, 'message': message,
+                                       'summary': snap['summary'], 'server_time': now_ts})
+                db.commit()
+            except BaseException:
+                db.rollback()
+                raise
+            return [reply], packets
 
         if action == 'show_honor':
             ensure_schema(db)

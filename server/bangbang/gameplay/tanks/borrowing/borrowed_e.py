@@ -162,8 +162,8 @@ class BorrowedE:
                 and not target.info.get('npc_template')):self._session['kill']=True
         return result
 
-    def restore_hp(self, amount, now):
-        return self._host.restore_hp(amount,now) if self.alive else []
+    def restore_hp(self, amount, now, source=None):
+        return self._host.restore_hp(amount,now,source) if self.alive else []
 
     def commit_hp(self, hp, now, *, critical=False):
         return self._host.commit_hp(hp,now,critical=critical) if self.alive else []

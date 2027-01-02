@@ -1582,6 +1582,10 @@ class TankActions:
         self.active_buffs[key] = ident, end
         if harmful and is_cc and duration != 0:
             battle_recap.record_control(target, self, template, effect, duration, now)
+            if self.arena.pk:
+                (_pk_rules_mod or _get_pk_rules()).honors.controlled(self.arena, target, self, duration, now, slow=effect==201)
+        elif not harmful and self.id != target.id and self.arena.pk:
+            (_pk_rules_mod or _get_pk_rules()).honors.buffed(self.arena, target, self, now)
         self.arena._buff_rev = getattr(self.arena, '_buff_rev', 0) + 1
         revs = getattr(self.arena, '_actor_buff_revs', None)
         if revs is not None:
@@ -1728,7 +1732,8 @@ class TankActions:
             self.shields = active_others
         return packets+[self.shield_packet(now)]
 
-    def restore_hp(self, amount, now):
+    def restore_hp(self, amount, now, source=None):
+        # source: the tank that heals. Only needed when it heals somebody else.
         if not self.alive or self.in_stasis():
             return []  # Heal/late lifesteal cannot resurrect a dead tank.
         rs = self.arena.ruleset
@@ -1763,6 +1768,8 @@ class TankActions:
         actual_restored = max(_ZERO, self.hp - before_hp)
         if actual_restored > _ZERO:
             self.heal_window.append((now, actual_restored))
+            if source is not None and self.arena.pk:
+                (_pk_rules_mod or _get_pk_rules()).honors.healed(self.arena, self, source, actual_restored, now)
         return packets
 
     def map_haste_cdr(self, now=None):
@@ -2227,6 +2234,11 @@ class TankActions:
         hold=getattr(target,'caocao_hostage',None)
         if hold and hold['end']>now:credit=(hold['owner'],hold['generation'])
         target.damage_credit=credit if hit.hp_loss>0 else None
+        if hit.shield_absorbed>0 and self.arena.pk:
+            striker = self.arena.actors.get(credit[0])
+            (_pk_rules_mod or _get_pk_rules()).honors.absorbed(
+                self.arena, target, striker if striker and striker.generation==credit[1] else None,
+                old_shields, hit.shields, now)
         # Reuse the existing roll or a kit's already-applied critical.
         # critical_handled only suppresses a second roll; it is NOT a hit result.
         display_critical = bool(crit or critical_display) and school!='true' and not reflected and resolved_damage is None
